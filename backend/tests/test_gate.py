@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 
+from app.decision import wording
 from app.decision.gate import (
     CLOSED,
     NOT_EVALUABLE,
@@ -11,7 +12,6 @@ from app.decision.gate import (
     OPEN_REQUIRES_ACK,
     evaluate,
 )
-from app.decision import wording
 
 FETCHED = datetime(2026, 12, 10, 1, 0)
 SINCE = datetime(2026, 10, 2)

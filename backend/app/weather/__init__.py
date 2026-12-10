@@ -3,11 +3,15 @@
 Semua panggilan ke BMKG/Open-Meteo lewat backend dan disimpan di cache. Setiap
 hasil membawa atribusi sumber; tidak ada hasil cuaca yang boleh menaikkan
 status resmi MAGMA (lihat `decision/gate.py`).
+
+Cache diperbarui di tempat (satu baris per sumber+titik), dan bila sumber sedang
+gagal, data lama masih bisa disajikan dengan penanda `stale` (stale-if-error)
+alih-alih menghilangkan panel cuaca sama sekali.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import current_app
 
@@ -20,13 +24,15 @@ class WeatherError(Exception):
     """Sumber cuaca tidak dapat dihubungi atau membalas data tak terpakai."""
 
 
-def cached_row(source: str, point_key: str, max_age_seconds: int) -> WeatherCache | None:
+def cached_row(
+    source: str, point_key: str, max_age_seconds: int, allow_stale: bool = False
+) -> WeatherCache | None:
     row = (
         WeatherCache.query.filter_by(source=source, point_key=point_key)
         .order_by(WeatherCache.fetched_at.desc())
         .first()
     )
-    if row and not is_stale(row.fetched_at, max_age_seconds):
+    if row and (allow_stale or not is_stale(row.fetched_at, max_age_seconds)):
         return row
     return None
 
@@ -41,19 +47,29 @@ def store(
     fetched_at: datetime | None = None,
     issued_at: datetime | None = None,
 ) -> WeatherCache:
-    row = WeatherCache(
-        source=source,
-        point_key=point_key,
-        latitude=latitude,
-        longitude=longitude,
-        elevation_m=elevation_m,
-        payload=payload,
-        issued_at=issued_at,
-        fetched_at=fetched_at or utcnow(),
-    )
-    db.session.add(row)
+    row = WeatherCache.query.filter_by(source=source, point_key=point_key).first()
+    if row is None:
+        row = WeatherCache(source=source, point_key=point_key)
+        db.session.add(row)
+    row.latitude = latitude
+    row.longitude = longitude
+    row.elevation_m = elevation_m
+    row.payload = payload
+    row.issued_at = issued_at
+    row.fetched_at = fetched_at or utcnow()
     db.session.commit()
     return row
+
+
+def prune_cache(days: int = 14) -> int:
+    """Buang cache cuaca yang tidak disentuh lagi (titik/jalur dihapus)."""
+    cutoff = utcnow() - timedelta(days=days)
+    deleted = (
+        WeatherCache.query.filter(WeatherCache.fetched_at < cutoff)
+        .delete(synchronize_session=False)
+    )
+    db.session.commit()
+    return int(deleted)
 
 
 def forecast(source: str, point_key: str, **kwargs) -> dict:

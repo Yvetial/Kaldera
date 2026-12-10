@@ -36,9 +36,13 @@ def build_row(trail, evacuation_count: int = 0, crater=None) -> dict:
 
 
 def compare(trails: list, evacuation_counts: dict[int, int] | None = None,
-            crater=None) -> dict:
+            craters: dict[int, tuple[float, float]] | None = None) -> dict:
     counts = evacuation_counts or {}
-    rows = [build_row(trail, counts.get(trail.id, 0), crater=crater) for trail in trails]
+    craters = craters or {}
+    rows = [
+        build_row(trail, counts.get(trail.id, 0), crater=craters.get(trail.mountain_id))
+        for trail in trails
+    ]
     return {
         "trails": rows,
         "note": "Perbandingan faktor per jalur. Tidak ada skor tunggal dan tidak "

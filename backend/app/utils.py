@@ -7,7 +7,7 @@ akhiran Z. Konversi ke WIB/WITA/WIT hanya dilakukan di lapisan tampilan.
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 from flask import current_app, jsonify
@@ -18,14 +18,14 @@ SOURCE_DISCLAIMER = "Bukan kanal peringatan resmi PVMBG."
 
 def utcnow() -> datetime:
     """Waktu sekarang sebagai naive UTC (aman untuk SQLite)."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def as_utc(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     if value.tzinfo is not None:
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.astimezone(UTC).replace(tzinfo=None)
     return value
 
 

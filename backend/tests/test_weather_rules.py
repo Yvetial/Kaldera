@@ -61,3 +61,13 @@ def test_temperature_lapse_rate_assumption():
     # 6.5 C per 1000 m: 20 C di 0 m -> 0.5 C di 3000 m
     assert adjust_temperature(20.0, 0, 3000) == 0.5
     assert adjust_temperature(20.0, None, 3000) == 20.0
+
+
+def test_summit_temperature_only_applies_to_summit(rules):
+    # Di puncak, suhu dingin dinilai dari temperature_c (kunci tidak ada).
+    assert rules.classify_hour({"temperature_c": 2.0})["severity"] == BAD
+    # Di basecamp, trails mengisi summit_temp_c=None secara eksplisit.
+    non_summit = {"temperature_c": 2.0, "summit_temp_c": None}
+    assert rules.classify_hour(non_summit)["severity"] == OK
+    # Suhu hangat di puncak tidak memicu ambang.
+    assert rules.classify_hour({"temperature_c": 20.0})["severity"] == OK

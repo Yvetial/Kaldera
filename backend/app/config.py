@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import ClassVar
 
 from dotenv import load_dotenv
 
@@ -39,10 +40,19 @@ def env_list(name: str, default: str = "") -> list[str]:
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 
+    # Lingkungan: production menolak nilai default yang tidak aman.
+    APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+    IS_PRODUCTION = APP_ENV == "production"
+    # Jumlah hop reverse proxy tepercaya (Caddy=1). 0 berarti tidak ada proxy.
+    TRUSTED_PROXY_HOPS = env_int("TRUSTED_PROXY_HOPS", 0)
+    FORCE_HTTPS = env_bool("FORCE_HTTPS", False)
+    PUBLIC_CACHE_SECONDS = env_int("PUBLIC_CACHE_SECONDS", 60)
+
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'kaldera.db'}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {"pool_pre_ping": True}
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, batas unggah GPX
 
     # --- MAGMA ---
@@ -63,7 +73,7 @@ class Config:
 
     # Interval polling (detik). Tidak ada yang di bawah 60 detik.
     POLLER_ENABLED = env_bool("POLLER_ENABLED", False)
-    POLL_INTERVALS = {
+    POLL_INTERVALS: ClassVar[dict[str, int]] = {
         "volcano_list": 24 * 60 * 60,
         "status_date": 10 * 60,
         "var": 30 * 60,
@@ -72,6 +82,11 @@ class Config:
         "cap_feed": 60,
         "ground_movement": 10 * 60,
         "earthquake": 10 * 60,
+        "press": 30 * 60,
+        "visual": 15 * 60,
+        "helicorder": 15 * 60,
+        "statistics": 60 * 60,
+        "rektek": 60 * 60,
     }
 
     # --- Cuaca ---
@@ -83,17 +98,24 @@ class Config:
         "OPENMETEO_BASE_URL", "https://api.open-meteo.com/v1/forecast"
     )
     WEATHER_CACHE_SECONDS = 3 * 60 * 60
+    WEATHER_FETCH_WORKERS = env_int("WEATHER_FETCH_WORKERS", 4)
+    WEATHER_STALE_FALLBACK = env_bool("WEATHER_STALE_FALLBACK", True)
     WEATHER_RULES_PATH = Path(
         os.getenv("WEATHER_RULES_PATH", str(PROJECT_ROOT / "config" / "weather_rules.yaml"))
     )
 
     # --- Ambang kedaluwarsa data (detik) ---
-    STALE_THRESHOLDS = {
+    STALE_THRESHOLDS: ClassVar[dict[str, int]] = {
         "volcano": env_int("STALE_VOLCANO_SECONDS", 30 * 60),
         "cap": env_int("STALE_CAP_SECONDS", 5 * 60),
         "var": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
-        "ven": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
-        "vona": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
+        "ven": env_int("STALE_VEN_SECONDS", 2 * 60 * 60),
+        "vona": env_int("STALE_VONA_SECONDS", 2 * 60 * 60),
+        "hazard": env_int("STALE_HAZARD_SECONDS", 60 * 60),
+        "press": env_int("STALE_PRESS_SECONDS", 6 * 60 * 60),
+        "visual": env_int("STALE_VISUAL_SECONDS", 30 * 60),
+        "helicorder": env_int("STALE_HELICORDER_SECONDS", 30 * 60),
+        "statistics": env_int("STALE_STATISTICS_SECONDS", 2 * 60 * 60),
         "weather_bmkg": env_int("STALE_WEATHER_SECONDS", 6 * 60 * 60),
         "weather_openmeteo": env_int("STALE_WEATHER_SECONDS", 6 * 60 * 60),
     }
@@ -110,6 +132,9 @@ class Config:
     SMTP_USER = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "kaldera@localhost")
+    SMTP_TIMEOUT_SECONDS = env_int("SMTP_TIMEOUT_SECONDS", 8)
+    SMTP_STARTTLS = env_bool("SMTP_STARTTLS", True)
+    EMAIL_ASYNC = env_bool("EMAIL_ASYNC", True)
 
     # --- Path data ---
     DATA_DIR = Path(os.getenv("DATA_DIR", str(PROJECT_ROOT / "data")))
@@ -119,7 +144,8 @@ class Config:
     # --- Batas laju ---
     RATELIMIT_ENABLED = env_bool("RATELIMIT_ENABLED", True)
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
-    RATELIMIT_DEFAULT = "200 per minute"
+    RATELIMIT_DEFAULT = os.getenv("RATELIMIT_DEFAULT", "200 per minute")
+    RATELIMIT_HEADERS_ENABLED = True
     RATE_LIMIT_PLAN_CREATE = "10 per hour"
     RATE_LIMIT_CHECKIN = "60 per minute"
     RATE_LIMIT_SOS = "10 per minute"
@@ -128,8 +154,10 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     MAGMA_MODE = "mock"
     POLLER_ENABLED = False
     WEATHER_ENABLED = False
     RATELIMIT_ENABLED = False
+    EMAIL_ASYNC = False

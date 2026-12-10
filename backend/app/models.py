@@ -66,6 +66,9 @@ class VarReport(db.Model, SerializerMixin):
     seismicity = db.Column(db.JSON)
     raw = db.Column(db.JSON)
     fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (
+        db.Index("ix_var_code_date", "volcano_code", "tanggal"),
+    )
 
 
 class VenEvent(db.Model, SerializerMixin):
@@ -82,6 +85,9 @@ class VenEvent(db.Model, SerializerMixin):
     description = db.Column(db.JSON)
     raw = db.Column(db.JSON)
     fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (
+        db.Index("ix_ven_code_time", "volcano_code", "local_datetime"),
+    )
 
 
 class VonaNotice(db.Model, SerializerMixin):
@@ -98,6 +104,9 @@ class VonaNotice(db.Model, SerializerMixin):
     description = db.Column(db.Text)
     raw = db.Column(db.JSON)
     fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (
+        db.Index("ix_vona_code_time", "volcano_code", "issued_utc"),
+    )
 
 
 class CapAlert(db.Model, SerializerMixin):
@@ -114,6 +123,32 @@ class CapAlert(db.Model, SerializerMixin):
     raw_xml = db.Column(db.Text)
     notified = db.Column(db.Boolean, default=False)
     fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (db.Index("ix_cap_sent", "sent"),)
+
+
+class RemoteRecord(db.Model, SerializerMixin):
+    """Item MAGMA non-inti (press, gerakan tanah, gempa, visual, statistik).
+
+    Satu tabel generik agar endpoint P1 dapat ditambah tanpa migrasi baru;
+    `kind` membedakan domain, `ref` adalah ID stabil dari sumber (UUID/natural
+    key), dan `occurred_at` dipakai untuk urutan terbaru.
+    """
+
+    __tablename__ = "remote_record"
+
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(32), nullable=False)
+    ref = db.Column(db.String(120), nullable=False)
+    volcano_code = db.Column(db.String(8), index=True)
+    occurred_at = db.Column(db.DateTime)
+    title = db.Column(db.String(300))
+    payload = db.Column(db.JSON)
+    fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (
+        db.UniqueConstraint("kind", "ref", name="uq_remote_kind_ref"),
+        db.Index("ix_remote_kind_time", "kind", "occurred_at"),
+        db.Index("ix_remote_code_kind", "volcano_code", "kind"),
+    )
 
 
 class Mountain(db.Model, SerializerMixin):
@@ -189,6 +224,9 @@ class WeatherCache(db.Model, SerializerMixin):
     payload = db.Column(db.JSON)
     issued_at = db.Column(db.DateTime)
     fetched_at = db.Column(db.DateTime, default=utcnow)
+    __table_args__ = (
+        db.Index("ix_weather_source_key", "source", "point_key"),
+    )
 
 
 class ClimateProb(db.Model, SerializerMixin):
@@ -228,6 +266,9 @@ class HikePlan(db.Model, SerializerMixin):
     overdue_notified_at = db.Column(db.DateTime)
 
     trail = db.relationship("Trail")
+    __table_args__ = (
+        db.Index("ix_plan_status_deadline", "status", "expected_down_at"),
+    )
 
 
 class Checkin(db.Model, SerializerMixin):
@@ -241,7 +282,10 @@ class Checkin(db.Model, SerializerMixin):
     longitude = db.Column(db.Float)
     kind = db.Column(db.String(32), default="manual")
     received_at = db.Column(db.DateTime, default=utcnow)
-    __table_args__ = (db.UniqueConstraint("plan_id", "client_event_id"),)
+    __table_args__ = (
+        db.UniqueConstraint("plan_id", "client_event_id"),
+        db.Index("ix_checkin_plan_time", "plan_id", "checked_at"),
+    )
 
 
 class SosEvent(db.Model, SerializerMixin):
@@ -254,7 +298,8 @@ class SosEvent(db.Model, SerializerMixin):
     longitude = db.Column(db.Float)
     client_time = db.Column(db.DateTime)
     received_at = db.Column(db.DateTime, default=utcnow)
-    status = db.Column(db.String(40), default="received")  # received|forwarded
+    status = db.Column(db.String(40), default="received")  # received|forwarded|closed
+    plan = db.relationship("HikePlan")
     __table_args__ = (db.UniqueConstraint("plan_id", "client_event_id"),)
 
 

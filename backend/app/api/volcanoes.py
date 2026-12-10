@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from flask import Blueprint, current_app, jsonify
+from flask import Blueprint, current_app, jsonify, request
 
 from ..extensions import db
-from ..models import VarReport, VenEvent, Volcano, VonaNotice
-from ..utils import disaster_response, error, freshness, iso, is_stale
+from ..models import RemoteRecord, VarReport, VenEvent, Volcano, VonaNotice
+from ..utils import disaster_response, error, freshness, is_stale, iso
 
 bp = Blueprint("volcanoes", __name__)
 
@@ -37,6 +37,14 @@ def _latest_fetch(volcanoes: list[Volcano]):
     stamps = [item.fetched_at for item in volcanoes if item.fetched_at]
     return max(stamps) if stamps else None
 
+
+
+def _latest_remote(code: str, kind: str) -> RemoteRecord | None:
+    return (
+        RemoteRecord.query.filter_by(kind=kind, volcano_code=code)
+        .order_by(RemoteRecord.occurred_at.desc().nullslast())
+        .first()
+    )
 
 @bp.get("/api/volcanoes")
 def list_volcanoes():
@@ -115,10 +123,95 @@ def volcano_detail(code: str):
         if vona
         else None
     )
+    press = _latest_remote(volcano.code, "press")
+    payload["latest_press"] = (
+        {
+            "id": press.ref,
+            "title": press.title,
+            "occurred_at": iso(press.occurred_at),
+            "data": press.payload,
+            **freshness(press.fetched_at, press.occurred_at, "press"),
+        }
+        if press
+        else None
+    )
 
     return jsonify(
         {
             "data": payload,
             **freshness(volcano.fetched_at, volcano.level_since, "volcano"),
+        }
+    )
+
+
+@bp.get("/api/volcanoes/<code>/visual")
+def volcano_visual(code: str):
+    """Frame CCTV/IRCAM/thermal terbaru per gunung (F12)."""
+    limit = request.args.get("limit", default=6, type=int)
+    limit = max(1, min(limit or 6, 20))
+    volcano = Volcano.query.filter_by(code=code.upper()).first()
+    if volcano is None:
+        return error("Gunung tidak ditemukan di cache MAGMA.", 404)
+
+    rows = (
+        RemoteRecord.query.filter_by(kind="visual", volcano_code=volcano.code)
+        .order_by(RemoteRecord.occurred_at.desc().nullslast())
+        .limit(limit)
+        .all()
+    )
+    threshold = current_app.config["STALE_THRESHOLDS"]["visual"]
+    stamps = [row.fetched_at for row in rows if row.fetched_at]
+    return jsonify(
+        {
+            "data": [
+                {
+                    "id": row.ref,
+                    "title": row.title,
+                    "captured_at": iso(row.occurred_at),
+                    "fetched_at": iso(row.fetched_at),
+                    "stale": is_stale(row.fetched_at, threshold),
+                    "data": row.payload,
+                }
+                for row in rows
+            ],
+            **freshness(max(stamps) if stamps else None, kind="visual"),
+            "note": "Frame immutable: URL yang sama selalu menunjuk gambar yang sama. "
+            "captured_at basi berarti kamera bermasalah, bukan bug klien.",
+        }
+    )
+
+
+@bp.get("/api/volcanoes/<code>/helicorder")
+def volcano_helicorder(code: str):
+    """Seismometer + gambar helicorder terbaru per gunung."""
+    limit = request.args.get("limit", default=6, type=int)
+    limit = max(1, min(limit or 6, 20))
+    volcano = Volcano.query.filter_by(code=code.upper()).first()
+    if volcano is None:
+        return error("Gunung tidak ditemukan di cache MAGMA.", 404)
+
+    rows = (
+        RemoteRecord.query.filter_by(kind="helicorder", volcano_code=volcano.code)
+        .order_by(RemoteRecord.occurred_at.desc().nullslast())
+        .limit(limit)
+        .all()
+    )
+    threshold = current_app.config["STALE_THRESHOLDS"]["helicorder"]
+    stamps = [row.fetched_at for row in rows if row.fetched_at]
+    return jsonify(
+        {
+            "data": [
+                {
+                    "scnl": row.ref,
+                    "title": row.title,
+                    "fetched_at": iso(row.fetched_at),
+                    "stale": is_stale(row.fetched_at, threshold),
+                    "data": row.payload,
+                }
+                for row in rows
+            ],
+            **freshness(max(stamps) if stamps else None, kind="helicorder"),
+            "note": "Gambar helicorder dirender on-demand dan berubah tiap beberapa "
+            "menit; jangan cache URL lebih dari beberapa menit.",
         }
     )

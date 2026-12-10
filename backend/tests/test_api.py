@@ -48,6 +48,7 @@ def test_alerts_and_source_page(client, seeded):
     alerts = client.get("/api/alerts").get_json()
     assert len(alerts["data"]) == 2
     assert alerts["data"][0]["stale"] in (True, False)
+    assert alerts["source_time"] is not None
 
     source = client.get("/api/source").get_json()
     krakatau = next(
@@ -69,6 +70,18 @@ def test_trails_conditions_gate_closed_at_level_three(client, seeded):
     assert conditions["data"]["weather"] is None
 
 
+def test_trail_detail_has_exposure_summary(client, seeded):
+    trail = client.get("/api/trails").get_json()["data"][0]
+    body = client.get(f"/api/trails/{trail['id']}").get_json()["data"]
+
+    exposure = body["exposure"]
+    assert exposure["point_count"] == 5
+    assert exposure["max_krb_level"] == 3
+    assert "krb_3" in exposure["percent_by_krb"]
+    # Kawah diambil dari cache MAGMA (KRA), bukan dikarang.
+    assert exposure["distance_to_crater_m"] is not None
+
+
 def test_compare_has_no_single_score(client, seeded):
     trails = client.get("/api/trails").get_json()["data"]
     ids = ",".join(str(trail["id"]) for trail in trails)
@@ -76,6 +89,7 @@ def test_compare_has_no_single_score(client, seeded):
     assert len(body["data"]["trails"]) == 2
     assert "Tidak ada skor tunggal" in body["data"]["note"]
     assert "skor" not in body["data"]["trails"][0]
+    assert body["data"]["trails"][0]["exposure"]["distance_to_crater_m"] is not None
 
 
 def test_offline_manifest_absent(client, seeded):

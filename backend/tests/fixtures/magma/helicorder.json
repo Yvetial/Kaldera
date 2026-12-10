@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "data": {
+    "total": 1,
+    "offset": 0,
+    "limit": 5,
+    "data": [
+      {
+        "id": 1155,
+        "volcano_code": "KRA",
+        "volcano_name": "Anak Krakatau",
+        "scnl": "KRA1_EHZ_VG_00",
+        "station": "KRA1",
+        "channel": "EHZ",
+        "network": "VG",
+        "location": "00",
+        "hit": 6,
+        "preview": {
+          "token": null,
+          "original_file_name": "KRA1_EHZ_VG_00.png",
+          "url": "https://vsi.esdm.go.id/data/api/public/data-feed/1155/image?size=thumb",
+          "caption": null
+        }
+      }
+    ]
+  }
+}

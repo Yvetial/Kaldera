@@ -4,6 +4,7 @@ APIdocs.md
 .env
 .venv/
 backend/.cache/
+.cache/
 backend/snapshots/
 
 # Python
@@ -14,8 +15,11 @@ __pycache__/
 
 # basis data & log lokal
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 *.log
+backend/instance/
 
 # node (frontend nanti)
 node_modules/

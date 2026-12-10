@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import secrets
+import time
+from math import ceil
 
 import click
 from flask import current_app
@@ -26,6 +28,8 @@ def register_cli(app) -> None:
     app.cli.add_command(poll_magma)
     app.cli.add_command(check_overdue_command)
     app.cli.add_command(purge_plans)
+    app.cli.add_command(compute_exposure)
+    app.cli.add_command(prune_weather)
 
 
 @click.command("init-db")
@@ -195,3 +199,88 @@ def purge_plans():
     from .plans.overdue import purge_expired
 
     click.echo(f"{purge_expired()} rencana dihapus.")
+
+
+@click.command("compute-exposure")
+@click.option("--trail", "trail_ids", type=int, multiple=True, help="ID jalur (boleh berulang).")
+@click.option("--max-points", default=120, show_default=True, help="Titik sampling maksimal per jalur.")
+@click.option("--sleep", "sleep_seconds", default=0.1, show_default=True, help="Jeda antar panggilan (detik).")
+@with_appcontext
+def compute_exposure(trail_ids, max_points: int, sleep_seconds: float):
+    """Pra-hitung paparan jalur memakai `my-location` (butuh MAGMA_MODE=live)."""
+    from .magma.client import MagmaError, MagmaRateLimited
+    from .models import Trail, TrailExposure
+    from .utils import get_magma_client
+
+    client = get_magma_client()
+    if client.mode != "live":
+        raise click.ClickException(
+            "compute-exposure butuh MAGMA_MODE=live; fixture mock tidak memetakan "
+            "poligon hazard untuk koordinat sembarang."
+        )
+
+    query = Trail.query
+    if trail_ids:
+        query = query.filter(Trail.id.in_(trail_ids))
+    trails = query.order_by(Trail.id).all()
+    if not trails:
+        raise click.ClickException("Tidak ada jalur yang cocok.")
+
+    total_points = 0
+    for trail in trails:
+        geometry = trail.geometry or []
+        step = max(1, ceil(len(geometry) / max(1, max_points)))
+        samples = geometry[::step]
+        if not samples:
+            click.echo(f"Jalur {trail.id}: geometri kosong, dilewati.")
+            continue
+
+        TrailExposure.query.filter_by(trail_id=trail.id).delete(synchronize_session=False)
+        for index, item in enumerate(samples):
+            try:
+                lat, lon = (item["lat"], item["lon"]) if isinstance(item, dict) else (item[0], item[1])
+            except (TypeError, KeyError, IndexError):
+                continue
+            try:
+                payload, _ = client.my_location(float(lat), float(lon))
+            except MagmaRateLimited as exc:
+                wait = exc.retry_after or 60
+                click.echo(f"Batas laju MAGMA; menunggu {wait} detik.")
+                time.sleep(min(wait, 65))
+                continue
+            except MagmaError as exc:
+                raise click.ClickException(f"my-location gagal: {exc}") from exc
+
+            data = payload.get("data") or {}
+            volcano = data.get("volcano") or {}
+            movement = data.get("ground_movement") or {}
+            quake = data.get("earthquake") or {}
+            tsunami = data.get("tsunami") or {}
+            db.session.add(
+                TrailExposure(
+                    trail_id=trail.id,
+                    point_index=index,
+                    latitude=float(lat),
+                    longitude=float(lon),
+                    krb_level=int(volcano.get("indga") or 0),
+                    ground_movement_zone=movement.get("zona") or movement.get("unsur"),
+                    earthquake_zone=quake.get("kelas"),
+                    tsunami_zone=tsunami.get("unsur"),
+                )
+            )
+            total_points += 1
+            time.sleep(max(0.0, sleep_seconds))
+        db.session.commit()
+        click.echo(f"Jalur {trail.id}: {len(samples)} titik diproses.")
+
+    click.echo(f"Selesai: {total_points} titik paparan disimpan.")
+
+
+@click.command("prune-weather")
+@click.option("--days", default=14, show_default=True)
+@with_appcontext
+def prune_weather(days: int):
+    """Buang cache cuaca yang lebih tua dari N hari."""
+    from .weather import prune_cache
+
+    click.echo(f"{prune_cache(days)} baris cache cuaca dihapus.")

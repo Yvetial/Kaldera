@@ -35,7 +35,7 @@ class WeatherRules:
     version: int = 1
 
     @classmethod
-    def load(cls, path: str | Path) -> "WeatherRules":
+    def load(cls, path: str | Path) -> WeatherRules:
         with open(path, encoding="utf-8") as handle:
             payload = yaml.safe_load(handle) or {}
 
@@ -75,11 +75,15 @@ class WeatherRules:
                 return BAD
             return OK
 
-        value = hour.get(key)
-        if value is None:
-            value = hour.get("temperature_c") if key == "summit_temp_c" else None
-        if value is None:
-            return OK
+        # `summit_temp_c` hanya berlaku di titik puncak. Bila kunci tidak ada,
+        # pakai suhu titik itu; bila kunci ada tetapi None (titik non-puncak),
+        # jangan periksa suhu sama sekali.
+        if key in hour:
+            value = hour.get(key)
+        elif key == "summit_temp_c":
+            value = hour.get("temperature_c")
+        else:
+            value = None
         try:
             value = float(value)
         except (TypeError, ValueError):

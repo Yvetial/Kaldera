@@ -3,22 +3,36 @@
 Semua panggilan MAGMA terjadi di sini (bukan di request handler publik), dengan
 satu antrean berjenjang agar tidak ada lonjakan. Data mentah dan terurai
 disimpan bersama `fetched_at` supaya bisa disajikan sebagai snapshot.
+
+Penjadwal juga menjalankan dua pekerjaan pemeliharaan: purge rencana lama
+(retensi data pribadi) dan prune cache (cuaca + remote record) agar basis data
+tidak tumbuh tanpa batas.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import date
-from urllib.parse import urlparse
 
 from ..extensions import db
-from ..models import CapAlert, VarReport, VenEvent, Volcano, VonaNotice
-from ..utils import get_magma_client, parse_datetime, utcnow
+from ..models import CapAlert, RemoteRecord, VarReport, VenEvent, Volcano, VonaNotice
+from ..utils import get_magma_client, iso, parse_datetime, utcnow
 from . import cap as cap_parser
 from . import parsers
 from .client import MagmaError, MagmaRateLimited
 
 log = logging.getLogger(__name__)
+
+REMOTE_KINDS = (
+    "press",
+    "ground",
+    "quake",
+    "visual",
+    "helicorder",
+    "statistics",
+    "rektek",
+)
+REMOTE_KEEP = 200
 
 
 def _as_date(value) -> date | None:
@@ -60,6 +74,25 @@ def sync_volcanoes(client=None) -> int:
 
     db.session.commit()
     return len(volcanoes)
+
+
+def sync_statuses(client=None) -> int:
+    """Segarkan label level + tanggal berlaku (tanpa mengunduh ulang daftar)."""
+    client = client or get_magma_client()
+    payload, meta = client.status_dates()
+    statuses = parsers.parse_status_dates(payload)
+    fetched_at = meta["fetched_at"]
+    updated = 0
+    for row in Volcano.query.all():
+        status = statuses["by_name"].get(parsers.normalize_name(row.name))
+        if not status:
+            continue
+        row.level_label = status.get("label")
+        row.level_since = _as_date(status.get("date") or row.level_since)
+        row.fetched_at = fetched_at
+        updated += 1
+    db.session.commit()
+    return updated
 
 
 def sync_var(code: str, client=None) -> int:
@@ -138,6 +171,8 @@ def sync_vona_latest(client=None) -> int:
 def _relative_path(link: str | None, base_url: str) -> str | None:
     if not link:
         return None
+    from urllib.parse import urlparse
+
     parsed = urlparse(link)
     path = parsed.path
     base_path = urlparse(base_url).path.rstrip("/")
@@ -183,12 +218,116 @@ def sync_cap_feed(client=None, fetch_details: int = 5) -> int:
     return stored
 
 
+# -- remote record (endpoint P1) ------------------------------------------
+
+def _store_remote(kind: str, records: list[dict], fetched_at) -> int:
+    stored = 0
+    for item in records:
+        row = RemoteRecord.query.filter_by(kind=kind, ref=item["ref"]).first()
+        if row is None:
+            row = RemoteRecord(kind=kind, ref=item["ref"])
+            db.session.add(row)
+        row.volcano_code = item.get("volcano_code")
+        row.occurred_at = parse_datetime(item.get("occurred_at")) or fetched_at
+        row.title = item.get("title")
+        row.payload = item.get("payload")
+        row.fetched_at = fetched_at
+        stored += 1
+    db.session.commit()
+    return stored
+
+
+def _store_single(kind: str, ref: str, payload, fetched_at, title: str | None = None) -> int:
+    row = RemoteRecord.query.filter_by(kind=kind, ref=ref).first()
+    if row is None:
+        row = RemoteRecord(kind=kind, ref=ref)
+        db.session.add(row)
+    row.occurred_at = fetched_at
+    row.title = title
+    row.payload = payload
+    row.fetched_at = fetched_at
+    db.session.commit()
+    return 1
+
+
+def sync_press(client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.press_releases(limit=20)
+    return _store_remote("press", parsers.parse_press(payload), meta["fetched_at"])
+
+
+def sync_ground_movements(client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.ground_movements(page=1)
+    return _store_remote(
+        "ground", parsers.parse_ground_movements(payload), meta["fetched_at"]
+    )
+
+
+def sync_earthquakes(client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.earthquakes(page=1)
+    return _store_remote(
+        "quake", parsers.parse_earthquakes(payload), meta["fetched_at"]
+    )
+
+
+def sync_visual(code: str, client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.visual(code, size=5, page=0)
+    return _store_remote("visual", parsers.parse_visual(payload), meta["fetched_at"])
+
+
+def sync_helicorder(code: str, client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.helicorder(code, size=5, page=0)
+    return _store_remote(
+        "helicorder", parsers.parse_helicorder(payload), meta["fetched_at"]
+    )
+
+
+def sync_statistics(client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.dashboard_statistics(period=1)
+    return _store_single(
+        "statistics", "period=1", payload, meta["fetched_at"], title="Statistik 1 hari"
+    )
+
+
+def sync_rektek(client=None) -> int:
+    client = client or get_magma_client()
+    payload, meta = client.dashboard_rektek()
+    return _store_single(
+        "rektek", "latest", payload, meta["fetched_at"], title="Rekomendasi teknis"
+    )
+
+
+def prune_remote(keep: int = REMOTE_KEEP) -> int:
+    """Simpan hanya `keep` record terbaru per kind (cegah DB tumbuh)."""
+    deleted = 0
+    for kind in REMOTE_KINDS:
+        rows = (
+            RemoteRecord.query.filter_by(kind=kind)
+            .order_by(RemoteRecord.occurred_at.desc().nullslast(), RemoteRecord.id.desc())
+            .offset(keep)
+            .all()
+        )
+        for row in rows:
+            db.session.delete(row)
+            deleted += 1
+    db.session.commit()
+    return deleted
+
+
+# -- siklus manual --------------------------------------------------------
+
 def run_cycle(codes: list[str] | None = None) -> dict:
     """Satu siklus lengkap, dipakai CLI `flask poll-magma`."""
     client = get_magma_client()
     result: dict[str, object] = {}
     try:
         result["volcanoes"] = sync_volcanoes(client)
+        result["statuses"] = sync_statuses(client)
     except MagmaRateLimited as exc:
         return {"skipped": "rate_limited", "retry_after": exc.retry_after}
 
@@ -198,18 +337,33 @@ def run_cycle(codes: list[str] | None = None) -> dict:
         except MagmaError as exc:
             result[f"var_{code}"] = f"gagal: {exc}"
 
-    for name, func in (("ven", sync_ven_latest), ("vona", sync_vona_latest)):
+    steps = (
+        ("ven", sync_ven_latest),
+        ("vona", sync_vona_latest),
+        ("cap", sync_cap_feed),
+        ("press", sync_press),
+        ("ground", sync_ground_movements),
+        ("quake", sync_earthquakes),
+        ("statistics", sync_statistics),
+        ("rektek", sync_rektek),
+    )
+    for name, func in steps:
         try:
             result[name] = func(client)
         except MagmaError as exc:
             result[name] = f"gagal: {exc}"
 
-    try:
-        result["cap"] = sync_cap_feed(client)
-    except MagmaError as exc:
-        result["cap"] = f"gagal: {exc}"
+    for code in codes or []:
+        try:
+            result[f"visual_{code}"] = sync_visual(code, client)
+        except MagmaError as exc:
+            result[f"visual_{code}"] = f"gagal: {exc}"
+        try:
+            result[f"helicorder_{code}"] = sync_helicorder(code, client)
+        except MagmaError as exc:
+            result[f"helicorder_{code}"] = f"gagal: {exc}"
 
-    result["finished_at"] = utcnow().isoformat() + "Z"
+    result["finished_at"] = iso(utcnow())
     return result
 
 
@@ -225,55 +379,61 @@ def start_scheduler(app) -> None:
     scheduler = BackgroundScheduler(timezone="UTC")
     intervals = app.config["POLL_INTERVALS"]
     codes = app.config["WATCHED_VOLCANO_CODES"]
+    state: dict[str, dict] = app.extensions.setdefault("poller_state", {})
 
-    def job(func, *args):
+    def job(name, func, *args):
         with app.app_context():
+            entry = {"last_run": iso(utcnow())}
+            state[name] = entry
             try:
                 func(*args)
+                entry.update({"ok": True, "error": None, "last_ok": iso(utcnow())})
             except MagmaRateLimited as exc:
+                entry.update({"ok": False, "error": "rate_limited", "retry_after": exc.retry_after})
                 log.warning("MAGMA rate limited, lewati siklus (retry_after=%s)", exc.retry_after)
             except MagmaError as exc:
+                entry.update({"ok": False, "error": str(exc)})
                 log.warning("Siklus MAGMA gagal, cache lama tetap disajikan: %s", exc)
-            except Exception:  # noqa: BLE001 - penjadwal tidak boleh mati
+            except Exception as exc:
+                entry.update({"ok": False, "error": type(exc).__name__})
                 log.exception("Siklus MAGMA gagal tak terduga")
 
-    def push(function, seconds):
+    def push(name, function, seconds, jitter=None):
         scheduler.add_job(
             job,
             "interval",
             seconds=seconds,
-            args=[function],
-            jitter=min(30, seconds // 4),
+            args=[name, function],
+            jitter=jitter if jitter is not None else min(30, max(1, seconds // 4)),
             max_instances=1,
             coalesce=True,
+            id=name,
+            replace_existing=True,
         )
 
-    push(sync_volcanoes, intervals["volcano_list"])
-    push(sync_ven_latest, intervals["ven"])
-    push(sync_vona_latest, intervals["vona"])
-    push(sync_cap_feed, intervals["cap_feed"])
+    push("volcanoes", sync_volcanoes, intervals["volcano_list"])
+    push("statuses", sync_statuses, intervals["status_date"])
+    push("ven", sync_ven_latest, intervals["ven"])
+    push("vona", sync_vona_latest, intervals["vona"])
+    push("cap", sync_cap_feed, intervals["cap_feed"])
+    push("press", sync_press, intervals["press"])
+    push("ground", sync_ground_movements, intervals["ground_movement"])
+    push("quake", sync_earthquakes, intervals["earthquake"])
+    push("statistics", sync_statistics, intervals["statistics"])
+    push("rektek", sync_rektek, intervals["rektek"])
     for code in codes:
-        scheduler.add_job(
-            job,
-            "interval",
-            seconds=intervals["var"],
-            args=[sync_var, code],
-            jitter=60,
-            max_instances=1,
-            coalesce=True,
-        )
+        push(f"var:{code}", sync_var, intervals["var"], jitter=60)
+        push(f"visual:{code}", sync_visual, intervals["visual"], jitter=60)
+        push(f"helicorder:{code}", sync_helicorder, intervals["helicorder"], jitter=60)
 
-    from ..plans.overdue import check_overdue
+    from ..plans.overdue import check_overdue, purge_expired
+    from ..weather import prune_cache
 
-    scheduler.add_job(
-        job,
-        "interval",
-        seconds=app.config["OVERDUE_CHECK_SECONDS"],
-        args=[check_overdue],
-        max_instances=1,
-        coalesce=True,
-    )
+    push("overdue", check_overdue, app.config["OVERDUE_CHECK_SECONDS"])
+    push("retention", purge_expired, 6 * 60 * 60)
+    push("prune", prune_remote, 6 * 60 * 60)
+    push("weather-prune", prune_cache, 24 * 60 * 60)
 
     scheduler.start()
     app.extensions["scheduler"] = scheduler
-    log.info("Penjadwal MAGMA aktif.")
+    log.info("Penjadwal MAGMA aktif (%s job).", len(scheduler.get_jobs()))

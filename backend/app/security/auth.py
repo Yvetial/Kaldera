@@ -47,7 +47,12 @@ def _user_from_request() -> ManagerUser | None:
         payload = _serializer().loads(token, max_age=TOKEN_MAX_AGE)
     except (BadSignature, SignatureExpired):
         return None
-    return db.session.get(ManagerUser, payload.get("uid"))
+    if not isinstance(payload, dict) or not isinstance(payload.get("uid"), int):
+        return None
+    user = db.session.get(ManagerUser, payload["uid"])
+    if user is None or user.role not in {"manager", "admin"}:
+        return None
+    return user
 
 
 def require_manager(view):

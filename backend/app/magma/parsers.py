@@ -45,8 +45,7 @@ def normalize_name(value: str | None) -> str:
     if not value:
         return ""
     name = " ".join(str(value).split()).upper()
-    if name.startswith("GUNUNG "):
-        name = name[len("GUNUNG "):]
+    name = name.removeprefix("GUNUNG ")
     return name
 
 
@@ -178,3 +177,96 @@ def parse_fetched_at(value: Any):
 def var_source_url(base_url: str, code: str, noticenumber: str) -> str:
     """Tautan disusun sendiri; field `url` pada sebagian contoh VAR keliru."""
     return f"{base_url.rstrip('/')}/api/v2/volcano/var/{code}/{noticenumber}"
+
+
+# -- endpoint P1 (disimpan sebagai RemoteRecord) ---------------------------
+
+def _record(ref, title, occurred_at, payload, volcano_code=None) -> dict:
+    return {
+        "ref": str(ref) if ref is not None else None,
+        "volcano_code": volcano_code,
+        "occurred_at": occurred_at,
+        "title": (str(title)[:300] if title else None),
+        "payload": payload,
+    }
+
+
+def parse_press(payload: Any) -> list[dict]:
+    """`/press-release` (data/links/meta) -> daftar laporan khusus."""
+    records = []
+    for row in _rows(payload):
+        volcano = row.get("volcano") or {}
+        code = volcano.get("code") if isinstance(volcano, dict) else None
+        records.append(
+            _record(row.get("id"), row.get("title"), row.get("date"), row, code)
+        )
+    return [item for item in records if item["ref"]]
+
+
+def parse_ground_movements(payload: Any) -> list[dict]:
+    records = []
+    for row in _rows(payload):
+        records.append(
+            _record(
+                row.get("id"),
+                row.get("judul"),
+                row.get("local_datetime") or row.get("iso_datetime"),
+                row,
+            )
+        )
+    return [item for item in records if item["ref"]]
+
+
+def parse_earthquakes(payload: Any) -> list[dict]:
+    records = []
+    for row in _rows(payload):
+        records.append(
+            _record(
+                row.get("id"),
+                row.get("judul"),
+                row.get("local_datetime") or row.get("date"),
+                row,
+            )
+        )
+    return [item for item in records if item["ref"]]
+
+
+def parse_visual(payload: Any) -> list[dict]:
+    records = []
+    for row in _rows(payload):
+        title = " · ".join(
+            part
+            for part in (row.get("volcano_name"), row.get("station"), row.get("sensor"))
+            if part
+        )
+        records.append(
+            _record(
+                row.get("id"),
+                title,
+                row.get("captured_at"),
+                row,
+                row.get("volcano_code"),
+            )
+        )
+    return [item for item in records if item["ref"]]
+
+
+def parse_helicorder(payload: Any) -> list[dict]:
+    """`/volcano/helicorder` -> daftar seismometer + URL gambar."""
+    records = []
+    for row in _rows(payload):
+        title = " · ".join(
+            part
+            for part in (row.get("volcano_name"), row.get("scnl"))
+            if part
+        )
+        records.append(
+            _record(
+                row.get("scnl"),
+                title,
+                None,
+                row,
+                row.get("volcano_code"),
+            )
+        )
+    return [item for item in records if item["ref"]]

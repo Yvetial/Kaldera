@@ -1,0 +1,27 @@
+{
+  "data": [
+    {
+      "id": "499c72d6-27f3-4c2c-82f7-5ecbde2f2644",
+      "judul": "ANALISIS GEOLOGI KEJADIAN GEMPA BUMI DI 98 KM BARATDAYA MELONGUANE",
+      "deskripsi": "<p>Gempa bumi terjadi pada hari Minggu, 22 November 2026.</p>",
+      "rekomendasi": "<p>Masyarakat diimbau tetap tenang.</p>",
+      "date": "2026-11-22 14:54:39",
+      "local_datetime": "2026-11-22 14:54:39",
+      "time_zone": "WIB",
+      "magnitude": 5.4,
+      "kedalaman": 10.0,
+      "latitude": 3.12,
+      "longitude": 126.57,
+      "lokasi": "MELONGUANE",
+      "kota_terdekat": "98 km BaratDaya MELONGUANE",
+      "zone": "WIB",
+      "intensitas": null,
+      "berpotensi_tsunami": false,
+      "url": "https://vsi.esdm.go.id/data/api/v2/earthquake-tsunami/499c72d6-27f3-4c2c-82f7-5ecbde2f2644",
+      "thumbnail": "https://vsi.esdm.go.id/data/api/files/fixture-quake",
+      "share": {"url": "https://magma.esdm.go.id/earthquake/event-study/499c72d6-27f3-4c2c-82f7-5ecbde2f2644/detail", "description": "ANALISIS GEOLOGI KEJADIAN GEMPA BUMI"}
+    }
+  ],
+  "links": {"first": "https://vsi.esdm.go.id/data/api/v2/earthquake-tsunami?page=1", "last": "https://vsi.esdm.go.id/data/api/v2/earthquake-tsunami?page=1", "prev": null, "next": null},
+  "meta": {"current_page": 1, "from": 1, "last_page": 1, "path": "https://vsi.esdm.go.id/data/api/v2/earthquake-tsunami", "per_page": 15, "to": 1, "total": 1}
+}

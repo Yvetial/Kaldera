@@ -2,13 +2,19 @@
 
 Atribusi wajib: "Weather data by Open-Meteo.com" dengan tautan.
 Data CC BY 4.0. Pemakaian gratis hanya untuk non-komersial.
+
+Waktu diminta dalam UTC (`timezone=UTC`) dan dinormalkan ke ISO 8601 UTC agar
+konsisten dengan BMKG dan dengan jendela waktu `start`. Bila panggilan gagal,
+cache lama dipakai dengan `stale=True` (stale-if-error) supaya panel cuaca tidak
+hilang; umur data tetap terlihat oleh klien.
 """
 
 from __future__ import annotations
 
 import httpx
 
-from ..utils import utcnow
+from .. import http as shared_http
+from ..utils import is_stale, parse_datetime, utcnow
 from . import WeatherError, cached_row, store
 
 SOURCE = "openmeteo"
@@ -26,11 +32,20 @@ HOURLY_FIELDS = [
 ]
 
 
+def _utc_iso(value: str | None) -> str | None:
+    moment = parse_datetime(value)
+    if moment is None:
+        return value
+    return moment.replace(microsecond=0).isoformat() + "Z"
+
+
 class OpenMeteoClient:
     def __init__(self, config):
         self.base_url = config["OPENMETEO_BASE_URL"]
         self.cache_seconds = config["WEATHER_CACHE_SECONDS"]
         self.timeout = config["MAGMA_TIMEOUT_SECONDS"]
+        self.stale_threshold = config["STALE_THRESHOLDS"]["weather_openmeteo"]
+        self.allow_stale = config.get("WEATHER_STALE_FALLBACK", True)
 
     def forecast(
         self,
@@ -40,7 +55,7 @@ class OpenMeteoClient:
         elevation_m: float | None = None,
         forecast_days: int = 3,
     ) -> dict:
-        key = f"openmeteo:{point_key}"
+        key = f"openmeteo:v2:{point_key}"
         row = cached_row(SOURCE, key, self.cache_seconds)
         if row is not None:
             return self._result(row.payload, row.fetched_at, cached=True)
@@ -49,17 +64,22 @@ class OpenMeteoClient:
             "latitude": latitude,
             "longitude": longitude,
             "hourly": ",".join(HOURLY_FIELDS),
-            "timezone": "Asia/Jakarta",
+            "timezone": "UTC",
             "forecast_days": forecast_days,
         }
         if elevation_m is not None:
             params["elevation"] = elevation_m
 
         try:
-            response = httpx.get(self.base_url, params=params, timeout=self.timeout)
+            response = shared_http.client().get(
+                self.base_url, params=params, timeout=self.timeout
+            )
             response.raise_for_status()
             payload = response.json()
         except (httpx.HTTPError, ValueError) as exc:
+            fallback = self._fallback(key, exc)
+            if fallback is not None:
+                return fallback
             raise WeatherError(
                 f"Open-Meteo tidak dapat dihubungi: {type(exc).__name__}"
             ) from None
@@ -77,18 +97,32 @@ class OpenMeteoClient:
         )
         return self._result(normalized, row.fetched_at, cached=False)
 
+    def _fallback(self, key: str, exc: Exception) -> dict | None:
+        if not self.allow_stale:
+            return None
+        old = cached_row(SOURCE, key, 0, allow_stale=True)
+        if old is None:
+            return None
+        return self._result(
+            old.payload,
+            old.fetched_at,
+            cached=True,
+            stale=True,
+            error=type(exc).__name__,
+        )
+
     def normalize(self, payload: dict) -> list[dict]:
         hourly = payload.get("hourly") or {}
         times = hourly.get("time") or []
         points = []
         for index, time_value in enumerate(times):
-            def value(field):
+            def value(field, index=index):
                 series = hourly.get(field) or []
                 return series[index] if index < len(series) else None
 
             points.append(
                 {
-                    "time": time_value,
+                    "time": _utc_iso(time_value),
                     "temperature_c": value("temperature_2m"),
                     "rain_mm": value("precipitation"),
                     "rain_probability": value("precipitation_probability"),
@@ -102,7 +136,14 @@ class OpenMeteoClient:
             )
         return points
 
-    def _result(self, payload: dict, fetched_at, cached: bool) -> dict:
+    def _result(
+        self,
+        payload: dict,
+        fetched_at,
+        cached: bool,
+        stale: bool | None = None,
+        error: str | None = None,
+    ) -> dict:
         return {
             "source": "Open-Meteo",
             "attribution": ATTRIBUTION,
@@ -111,6 +152,8 @@ class OpenMeteoClient:
             "fetched_at": fetched_at,
             "issued_at": None,
             "cached": cached,
-            "note": "Prakiraan per jam dengan koreksi ketinggian.",
+            "stale": is_stale(fetched_at, self.stale_threshold) if stale is None else stale,
+            "error": error,
+            "note": "Prakiraan per jam dengan koreksi ketinggian; waktu UTC.",
             "as_of": utcnow(),
         }

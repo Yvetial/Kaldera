@@ -1,60 +1,126 @@
 # KALDERA — Backend (Flask)
 
-Kerangka backend sesuai Plan §6, §9, dan §11. Semua panggilan MAGMA dilakukan
-dari server; API ini hanya membaca cache di basis data dan tidak pernah
-memegang kredensial di klien.
+Backend sesuai Plan §6, §9, dan §11. Semua panggilan MAGMA dilakukan dari
+server; API membaca cache di basis data dan tidak pernah memegang kredensial di
+klien.
 
 ## Menjalankan
 
 ```bash
 cd backend
 python -m venv ../.venv && ../.venv/bin/pip install -r ../requirements.txt
-cp ../.env.example ../.env                # isi bila memakai MAGMA_MODE=live
+cp ../.env.example ../.env                # isi MAGMA_MODE=live + kredensial
 
 export PYTHONPATH=.
 ../.venv/bin/python -m flask --app run.py init-db
 ../.venv/bin/python -m flask --app run.py seed-demo --email manager@kaldera.local --password 'ganti-saya-123'
-../.venv/bin/python -m flask --app run.py poll-magma     # mode mock: baca fixture
+../.venv/bin/python -m flask --app run.py poll-magma     # mock: fixture; live: API asli
 ../.venv/bin/python run.py                               # http://127.0.0.1:5000
 ```
 
-Akun pengelola lain: `flask --app run.py create-manager --email ... --password ...`.
+`DATABASE_URL=sqlite:///kaldera.db` (path relatif) disimpan oleh
+Flask-SQLAlchemy di `backend/instance/kaldera.db`; keduanya diabaikan git.
+
+Produksi: jalankan `gunicorn -w 1 --threads 4 run:app` (satu proses pemegang
+penjadwal), `TRUSTED_PROXY_HOPS=1` di belakang Caddy, dan `RATELIMIT_STORAGE_URI`
+Redis bila proses lebih dari satu. `FLASK_DEBUG` harus tetap `false`.
+
+Akun pengelola: `flask --app run.py create-manager --email ... --password ...`.
 
 ## Mode MAGMA
 
 - `MAGMA_MODE=mock` (default): respons contoh dari `backend/tests/fixtures/magma`.
-  Berguna sebelum kredensial tersedia.
-- `MAGMA_MODE=live`: butuh `MAGMA_APP_ID` dan `MAGMA_SECRET_KEY` di `.env`.
+- `MAGMA_MODE=live`: butuh `MAGMA_APP_ID` + `MAGMA_SECRET_KEY`.
 
 ### Aturan token
 
-1. Token tersimpan (memori dan berkas `MAGMA_TOKEN_FILE`, izin `0600`) dipakai
-   lebih dulu pada setiap request.
-2. Login hanya terjadi bila token belum ada, atau server membalas **401**.
-   Setelah 401, klien login ulang **tepat satu kali** lalu mengulang request itu.
-3. Login tidak pernah paralel (satu lock); thread lain memakai token hasil login
-   yang sama.
-4. `429` tidak diulang: klien melempar `MagmaRateLimited` dengan `Retry-After`
-   dan worker melewati siklus tersebut. `403` berarti kredensial dicabut.
-5. Kredensial tidak pernah masuk log atau pesan error.
+1. **Coba token dulu.** Setiap request memakai token tersimpan (memori/berkas
+   `0600`). Login hanya bila token belum ada, sudah melewati `expired_at`, atau
+   server membalas **401** — login dibatasi 1x sukses per jam.
+2. Setelah 401: login **tepat satu kali**, lalu request diulang. 401 kedua =
+   kredensial bermasalah (berhenti, tanpa loop).
+3. Login tidak pernah paralel (satu lock); token hasil login dipakai bersama.
+4. `429` tidak diulang: `MagmaRateLimited` + `Retry-After` + cooldown global,
+   sehingga job berikutnya tidak menembak sebelum jendela pulih.
+5. `5xx`/timeout: backoff eksponensial berbatas + jitter.
+6. Kredensial tidak pernah masuk log, pesan error, atau respons.
 
 ## Endpoint
 
+Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
+`fetched_at`, `stale`, `disclaimer`.
+
 | Endpoint | Isi |
 |---|---|
-| `GET /api/health` | status layanan, mode MAGMA, flag cuaca |
-| `GET /api/volcanoes`, `GET /api/volcanoes/{code}` | status, label, laporan resmi apa adanya |
-| `GET /api/alerts` | peringatan CAP dari cache |
+| `GET /api/health` | status DB, penjadwal, job terakhir, status token MAGMA |
+| `GET /api/volcanoes`, `GET /api/volcanoes/{code}` | status, label, VAR/VEN/VONA/press resmi apa adanya |
+| `GET /api/volcanoes/{code}/visual` | frame CCTV/IRCAM/thermal terbaru (immutable) |
+| `GET /api/volcanoes/{code}/helicorder` | seismometer + URL gambar helicorder |
+| `GET /api/alerts`, `GET /api/alerts/{identifier}` | peringatan CAP + isi CAP terurai |
+| `GET /api/hazards` | gerakan tanah, gempa, statistik, rektek terbaru |
+| `GET /api/hazards/{ground|quake}/{id}` | detail item geohazard dari cache |
+| `GET /api/press`, `GET /api/press/{id}` | siaran pers PVMBG (metadata) |
 | `GET /api/trails`, `GET /api/trails/{id}` | jalur, fasilitas, paparan KRB |
-| `GET /api/trails/{id}/conditions?start=` | kelas cuaca per jam + hasil gerbang keputusan |
+| `GET /api/trails/{id}/conditions?start=&hours=` | kelas cuaca per jam + gerbang keputusan |
 | `GET /api/compare?trails=a,b` | perbandingan faktor, tanpa skor tunggal |
-| `GET /api/source` | nilai mentah MAGMA untuk pencocokan panitia |
-| `GET /api/offline/{mountain}/manifest` | daftar berkas paket offline |
+| `GET /api/source?code=&limit=` | nilai mentah MAGMA untuk pencocokan panitia |
+| `GET /api/offline`, `GET /api/offline/{mountain}/manifest` | paket offline |
 | `POST /api/plans`, `/checkin`, `/close`, `POST /api/sos` | rencana, check-in, SOS idempoten |
-| `POST /api/auth/login`, `GET /api/manager/*` | dashboard pengelola (wajib login) |
+| `POST /api/auth/login`, `GET /api/manager/*`, `POST /api/manager/sos/{id}/close` | dashboard pengelola (login) |
 
-Setiap respons data kebencanaan memuat `source`, `source_time`, `fetched_at`,
-`stale`, dan `disclaimer`.
+## Keamanan
+
+- `ProxyFix` dengan `TRUSTED_PROXY_HOPS` eksplisit: rate limit per IP benar di
+  belakang Caddy; tanpa ini semua klien berbagi IP proxy.
+- Rate limit default 200/menit per IP + limit khusus (login 10/jam, buat
+  rencana 10/jam, check-in 60/menit, SOS 10/menit, conditions 30/menit).
+  Header `X-RateLimit-*` aktif; 429 menyertakan `Retry-After`.
+- `SECRET_KEY` default ditolak saat `APP_ENV=production`; `MAGMA_MODE=live`
+  tanpa kredensial juga ditolak di production.
+- Header: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy`, HSTS bila `FORCE_HTTPS`/HTTPS.
+- Cache: publik `max-age=PUBLIC_CACHE_SECONDS`; endpoint berisi token/PII
+  (`/api/plans`, `/api/manager`, `/api/sos`, `/api/auth`) selalu `no-store`.
+- Input divalidasi pydantic (`extra=forbid`), termasuk penolakan karakter
+  kontrol pada nama (mencegah header injection email). Token rencana
+  divalidasi bentuknya sebelum query; payload dibatasi `MAX_CONTENT_LENGTH`.
+- Pengelola dibatasi `volcano_codes`: rencana, SOS, dan penutupan jalur hanya
+  untuk gunung yang dikelolanya (`admin`/daftar kosong = semua).
+- Email: header dibersihkan dari CR/LF, alamat divalidasi, `SMTP_SSL` untuk port
+  465, timeout pendek, alamat penerima tidak dicatat di log. SOS dikirim di
+  latar belakang bila SMTP aktif sehingga request SOS tidak menunggu SMTP.
+
+## Kecepatan, availability, reliability
+
+- Satu `httpx.Client` bersama (keep-alive, batas koneksi) untuk MAGMA/cuaca.
+- Prakiraan cuaca 3-4 titik diambil paralel (`WEATHER_FETCH_WORKERS`), bukan
+  berurutan; hasil disimpan satu baris per titik (upsert), bukan menumpuk.
+- Stale-if-error cuaca: bila BMKG/Open-Meteo gagal, cache lama disajikan dengan
+  `stale=true` + `error`, bukan panel kosong.
+- Waktu BMKG/Open-Meteo dinormalkan ke UTC sebelum dibandingkan dengan `start`.
+- SQLite: WAL, `busy_timeout`, `foreign_keys`, `synchronous=NORMAL`; indeks
+  komposit untuk query panas (VAR/VEN/VONA/cuaca/rencana/checkin).
+- Job pemeliharaan: purge rencana (retensi PII) tiap 6 jam, prune
+  `remote_record` (200/kind) tiap 6 jam, prune cache cuaca harian.
+- Overdue: email dicoba ulang maksimal 6 kali; `overdue_notified_at` hanya
+  diisi setelah email benar-benar terkirim.
+- Health check tidak menembak jaringan dan tidak terkena rate limit.
+
+## Pemanfaatan API MAGMA
+
+Endpoint yang dipanggil poller (jadwal di `POLL_INTERVALS`): `volcano/list`,
+`list/status-date`, `var/{code}`, `ven/latest`, `vona/latest`, `cap/feed` +
+`cap/ven|vona/{id}` untuk notis baru, `press-release`, `ground-movement`,
+`earthquake-tsunami`, `geohazard-dashboard/statistics|rektek`,
+`volcano/visual`, `volcano/helicorder`. `my-location` dipakai CLI
+`compute-exposure` (pra-hitung paparan jalur).
+
+Sengaja **tidak** diproksikan (bukan data cache; akan memakan kuota/berisiko
+melanggar batas): semua endpoint `filter` (butuh rentang tanggal live),
+`area/*` (dataset statis besar), `map-layer/wms` (izin layer masih
+[KONFIRMASI]), dan isi lengkap `press-release/{route}` (HTML besar; backend
+hanya menyimpan metadata). Semua endpoint tersebut sudah diverifikasi bentuk
+responsnya dan pemetaannya ke data cache didokumentasikan di `APIdocs.md`.
 
 ## Pengujian
 
@@ -63,10 +129,16 @@ cd backend
 PYTHONPATH=. ../.venv/bin/python -m pytest -q
 ```
 
+Mencakup: aturan token, parser respons MAGMA, tabel gerbang keputusan, ambang
+cuaca (termasuk suhu puncak hanya di puncak), alur rencana/check-in/SOS,
+scoping pengelola, endpoint hazards/press/visual/helicorder, kebijakan cache,
+dan penolakan header injection.
+
 ## Batas yang masih terbuka
 
-- Klien BMKG/Open-Meteo sudah ada tetapi nama field BMKG wajib diverifikasi ke
-  dokumentasi sebelum `WEATHER_ENABLED=true` dipakai di demo.
-- Pra-hitung `my-location` per jalur (`tools/compute_exposure.py`) dan pembuat
-  paket offline belum termasuk; endpoint membaca tabel/berkas hasilnya.
-- Model cuaca (`ml/`), WMS proxy, dan notifikasi Web Push belum diimplementasi.
+- Nama field BMKG mengikuti respons publik; verifikasi ulang bila BMKG berubah.
+- Pra-hitung paparan jalur (`tools/compute_exposure.py`) dan pembuat paket
+  offline belum termasuk; CLI `compute-exposure` mengisi `trail_exposure` bila
+  `MAGMA_MODE=live`.
+- Saran jam mulai (F6, P1), model cuaca (`ml/`), WMS proxy, dan Web Push belum
+  diimplementasi.

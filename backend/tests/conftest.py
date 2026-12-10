@@ -20,17 +20,33 @@ def seeded(app):
     with app.app_context():
         from app.magma.poller import (
             sync_cap_feed,
+            sync_earthquakes,
+            sync_ground_movements,
+            sync_helicorder,
+            sync_press,
+            sync_rektek,
+            sync_statistics,
+            sync_statuses,
             sync_var,
             sync_ven_latest,
+            sync_visual,
             sync_volcanoes,
             sync_vona_latest,
         )
 
         sync_volcanoes()
+        sync_statuses()
         sync_var("KRA")
         sync_ven_latest()
         sync_vona_latest()
         sync_cap_feed()
+        sync_press()
+        sync_ground_movements()
+        sync_earthquakes()
+        sync_visual("KRA")
+        sync_helicorder("KRA")
+        sync_statistics()
+        sync_rektek()
 
         runner = app.test_cli_runner()
         result = runner.invoke(

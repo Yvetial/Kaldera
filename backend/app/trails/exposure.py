@@ -8,6 +8,7 @@ supaya jalur yang rapat di satu bagian tidak mendominasi.
 from __future__ import annotations
 
 from collections import defaultdict
+from itertools import pairwise
 
 from ..utils import haversine_m
 
@@ -17,7 +18,7 @@ def summarize(points: list[dict], crater: tuple[float, float] | None = None) -> 
     total = 0.0
     by_level: dict[int, float] = defaultdict(float)
 
-    for first, second in zip(points, points[1:]):
+    for first, second in pairwise(points):
         try:
             distance = haversine_m(
                 float(first["lat"]), float(first["lon"]),
@@ -28,8 +29,13 @@ def summarize(points: list[dict], crater: tuple[float, float] | None = None) -> 
         if distance < tolerance:
             continue
         total += distance
-        level = first.get("krb_level")
-        by_level[int(level) if level is not None else 0] += distance
+        # Segmen dihitung pada level tertinggi dari kedua ujungnya: bagian yang
+        # melintasi batas KRB tidak boleh terbaca lebih rendah dari kenyataan.
+        levels = []
+        for point in (first, second):
+            level = point.get("krb_level")
+            levels.append(int(level) if level is not None else 0)
+        by_level[max(levels)] += distance
 
     percentages = {
         f"krb_{level}": round(distance / total * 100, 1) if total else 0.0
@@ -50,7 +56,10 @@ def summarize(points: list[dict], crater: tuple[float, float] | None = None) -> 
             default=None,
         )
 
-    max_level = max(by_level, default=0)
+    point_levels = [
+        int(point["krb_level"]) for point in points if point.get("krb_level") is not None
+    ]
+    max_level = max(by_level.keys() | set(point_levels), default=0)
     return {
         "total_length_km": round(total / 1000, 2),
         "percent_by_krb": percentages,

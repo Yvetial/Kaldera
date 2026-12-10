@@ -1,7 +1,7 @@
 """Rencana pendakian, check-in, penutupan, dan SOS (F7/F9, Plan §9)."""
 
-from __future__ import annotations
-
+import re
+import threading
 from datetime import timedelta
 
 from flask import Blueprint, current_app, jsonify
@@ -15,6 +15,13 @@ from .notify import send_email
 from .overdue import deadline
 
 bp = Blueprint("plans", __name__)
+
+PLAN_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+
+
+def _token_ok(token: str) -> bool:
+    """Tolak token berbentuk aneh sebelum menyentuh basis data."""
+    return bool(token and PLAN_TOKEN_RE.fullmatch(token))
 
 def plan_public(plan: HikePlan) -> dict:
     """Data rencana untuk pemegang token. Kontak tepercaya tidak dibuka."""
@@ -41,7 +48,7 @@ def plan_public(plan: HikePlan) -> dict:
 
 
 @bp.post("/api/plans")
-@limiter.limit("10 per hour")
+@limiter.limit(lambda: current_app.config["RATE_LIMIT_PLAN_CREATE"])
 def create_plan():
     model, failure = validate(PlanCreate)
     if failure:
@@ -65,6 +72,8 @@ def create_plan():
         return error(f"Toleransi maksimal {max_tolerance} menit.", 422)
     if expected_down_at - start_at > timedelta(days=7):
         return error("Rencana maksimal 7 hari.", 422)
+    if start_at < utcnow() - timedelta(days=1):
+        return error("Waktu mulai tidak boleh lebih dari 24 jam lalu.", 422)
 
     plan = HikePlan(
         token=new_plan_token(),
@@ -98,20 +107,69 @@ def create_plan():
 
 
 def _active_plan(token: str) -> HikePlan | None:
+    if not _token_ok(token):
+        return None
     plan = get_plan(token)
     if plan is None or plan.status == "closed":
         return None
     return plan
 
 
+def _sos_body(plan: HikePlan, event: SosEvent) -> str:
+    position = (
+        f"{event.latitude:.5f}, {event.longitude:.5f}"
+        if event.latitude is not None and event.longitude is not None
+        else "koordinat tidak tersedia"
+    )
+    return (
+        f"SOS dari {plan.hiker_name or 'pendaki'} di jalur "
+        f"{plan.trail.name if plan.trail else '-'}.\n"
+        f"Waktu klien: {iso(event.client_time)}.\n"
+        f"Koordinat terakhir: {position}.\n\n"
+        "Ini pemberitahuan dari KALDERA, bukan kanal peringatan resmi PVMBG. "
+        "Lakukan verifikasi sebelum bertindak."
+    )
+
+
+def _deliver_sos_sync(plan: HikePlan, event: SosEvent) -> bool:
+    """Kirim email SOS di request yang sama; dipakai saat async dimatikan."""
+    if not plan.contact_email:
+        return False
+    return send_email(
+        plan.contact_email,
+        f"[KALDERA] SOS — {plan.hiker_name or 'pendaki'}",
+        _sos_body(plan, event),
+    )
+
+
+def _deliver_sos_async(app, sos_id: int) -> None:
+    """Kirim email SOS di latar belakang agar request SOS tidak menunggu SMTP."""
+    with app.app_context():
+        event = db.session.get(SosEvent, sos_id)
+        if event is None or event.status == "forwarded" or event.plan is None:
+            return
+        if _deliver_sos_sync(event.plan, event):
+            event.status = "forwarded"
+            db.session.commit()
+
+
 @bp.get("/api/plans/<token>")
+@limiter.limit("60 per minute")
 def plan_detail(token: str):
+    if not _token_ok(token):
+        return error("Rencana tidak ditemukan.", 404)
     plan = get_plan(token)
     if plan is None:
         return error("Rencana tidak ditemukan.", 404)
     checkins = (
         Checkin.query.filter_by(plan_id=plan.id)
         .order_by(Checkin.checked_at.asc())
+        .all()
+    )
+    sos = (
+        SosEvent.query.filter_by(plan_id=plan.id)
+        .order_by(SosEvent.received_at.desc())
+        .limit(20)
         .all()
     )
     return jsonify(
@@ -128,6 +186,7 @@ def plan_detail(token: str):
                     }
                     for item in checkins
                 ],
+                "sos": [sos_public(item) for item in sos],
             }
         }
     )
@@ -151,6 +210,9 @@ def plan_checkin(token: str):
         return jsonify({"data": plan_public(plan), "duplicate": True, "server_time": iso(utcnow())})
 
     checked_at = as_utc(model.checked_at) or utcnow()
+    # Waktu klien boleh mundur (offline), tetapi tidak boleh di masa depan.
+    if checked_at > utcnow() + timedelta(minutes=5):
+        checked_at = utcnow()
     checkin = Checkin(
         plan_id=plan.id,
         client_event_id=model.client_event_id,
@@ -171,7 +233,10 @@ def plan_checkin(token: str):
 
 
 @bp.post("/api/plans/<token>/close")
+@limiter.limit("30 per minute")
 def plan_close(token: str):
+    if not _token_ok(token):
+        return error("Rencana tidak ditemukan.", 404)
     plan = get_plan(token)
     if plan is None:
         return error("Rencana tidak ditemukan.", 404)
@@ -201,7 +266,11 @@ def create_sos():
             {
                 "data": sos_public(existing),
                 "duplicate": True,
-                "status_label": "Terkirim ke server",
+                "status_label": (
+                    "Diteruskan ke kontak"
+                    if existing.status == "forwarded"
+                    else "Terkirim ke server"
+                ),
             }
         )
 
@@ -224,25 +293,14 @@ def create_sos():
 
     # Jujur soal status: "diteruskan" hanya setelah email benar-benar terkirim.
     label = "Terkirim ke server"
-    if plan.contact_email:
-        position = (
-            f"{event.latitude:.5f}, {event.longitude:.5f}"
-            if event.latitude is not None and event.longitude is not None
-            else "koordinat tidak tersedia"
-        )
-        body = (
-            f"SOS dari {plan.hiker_name or 'pendaki'} di jalur "
-            f"{plan.trail.name if plan.trail else '-'}.\n"
-            f"Waktu klien: {iso(event.client_time)}.\n"
-            f"Koordinat terakhir: {position}.\n\n"
-            "Ini pemberitahuan dari KALDERA, bukan kanal peringatan resmi PVMBG. "
-            "Lakukan verifikasi sebelum bertindak."
-        )
-        if send_email(
-            plan.contact_email,
-            f"[KALDERA] SOS — {plan.hiker_name or 'pendaki'}",
-            body,
-        ):
+    if plan.contact_email and current_app.config.get("SMTP_HOST"):
+        if current_app.config.get("EMAIL_ASYNC") and not current_app.config.get("TESTING"):
+            app = current_app._get_current_object()
+            threading.Thread(
+                target=_deliver_sos_async, args=(app, event.id), daemon=True
+            ).start()
+            label = "Terkirim ke server; email dalam antrean"
+        elif _deliver_sos_sync(plan, event):
             event.status = "forwarded"
             db.session.commit()
             label = "Diteruskan ke kontak"

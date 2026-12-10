@@ -1,11 +1,10 @@
-"""Uji aturan token MAGMA: coba token dulu, login hanya setelah 401."""
+"""Uji aturan token MAGMA: coba token dulu, login hanya bila tidak valid."""
 
 import json
 import stat
 
 import pytest
 
-from app.magma import client as client_module
 from app.magma.client import MagmaClient, MagmaRateLimited, MagmaUnauthorized
 
 
@@ -24,6 +23,27 @@ class FakeResponse:
             raise RuntimeError(f"status {self.status_code}")
 
 
+class FakeHttp:
+    """Transport tiruan: mencatat panggilan, tanpa jaringan."""
+
+    def __init__(self, calls):
+        self.calls = calls
+
+    def post(self, url, params=None, timeout=None):
+        self.calls["login"] += 1
+        self.calls["login_params"] = params
+        return FakeResponse(
+            200, {"token": "new-token", "expired_at": "2028-04-09 00:00:00"}
+        )
+
+    def request(self, method, url, params=None, headers=None, timeout=None):
+        self.calls["request"] += 1
+        self.calls["auth_headers"].append(headers.get("Authorization"))
+        if self.calls["responses"]:
+            return self.calls["responses"].pop(0)
+        return FakeResponse(200, [{"ga_code": "KRA"}])
+
+
 def make_config(tmp_path, **overrides):
     config = {
         "MAGMA_BASE_URL": "https://magma.test/data",
@@ -40,30 +60,14 @@ def make_config(tmp_path, **overrides):
 
 
 @pytest.fixture()
-def live(monkeypatch, tmp_path):
-    """Rekam panggilan login dan request tanpa jaringan."""
-    calls = {"login": 0, "request": 0, "auth_headers": []}
-    responses = {"request": []}
-
-    def fake_post(url, params=None, timeout=None):
-        calls["login"] += 1
-        return FakeResponse(200, {"token": "new-token", "expired_at": "2028-04-09 00:00:00"})
-
-    def fake_request(method, url, params=None, headers=None, timeout=None):
-        calls["request"] += 1
-        calls["auth_headers"].append(headers.get("Authorization"))
-        if responses["request"]:
-            return responses["request"].pop(0)
-        return FakeResponse(200, [{"ga_code": "KRA"}])
-
-    monkeypatch.setattr(client_module.httpx, "post", fake_post)
-    monkeypatch.setattr(client_module.httpx, "request", fake_request)
-    return client_module, calls, responses, make_config(tmp_path)
+def live(tmp_path):
+    calls = {"login": 0, "request": 0, "auth_headers": [], "responses": []}
+    return FakeHttp(calls), calls, make_config(tmp_path)
 
 
 def test_existing_token_is_used_without_login(live):
-    _module, calls, _responses, config = live
-    magma = MagmaClient(config)
+    fake, calls, config = live
+    magma = MagmaClient(config, http=fake)
     magma._token = "old-token"
 
     magma.get_json("/api/v2/volcano/list")
@@ -73,9 +77,12 @@ def test_existing_token_is_used_without_login(live):
 
 
 def test_login_only_after_401_and_new_token_reused(live):
-    _module, calls, responses, config = live
-    responses["request"] = [FakeResponse(401), FakeResponse(200, [{"ga_code": "KRA"}])]
-    magma = MagmaClient(config)
+    fake, calls, config = live
+    calls["responses"] = [
+        FakeResponse(401),
+        FakeResponse(200, [{"ga_code": "KRA"}]),
+    ]
+    magma = MagmaClient(config, http=fake)
     magma._token = "rejected-token"
 
     magma.get_json("/api/v2/volcano/list")
@@ -87,9 +94,9 @@ def test_login_only_after_401_and_new_token_reused(live):
 
 
 def test_second_401_stops_without_login_loop(live):
-    _module, calls, responses, config = live
-    responses["request"] = [FakeResponse(401), FakeResponse(401)]
-    magma = MagmaClient(config)
+    fake, calls, config = live
+    calls["responses"] = [FakeResponse(401), FakeResponse(401)]
+    magma = MagmaClient(config, http=fake)
     magma._token = "rejected-token"
 
     with pytest.raises(MagmaUnauthorized):
@@ -100,8 +107,8 @@ def test_second_401_stops_without_login_loop(live):
 
 
 def test_login_once_when_no_token(live):
-    _module, calls, _responses, config = live
-    magma = MagmaClient(config)
+    fake, calls, config = live
+    magma = MagmaClient(config, http=fake)
 
     magma.get_json("/api/v2/volcano/list")
 
@@ -109,9 +116,23 @@ def test_login_once_when_no_token(live):
     assert calls["auth_headers"] == ["Bearer new-token"]
 
 
+def test_expired_token_is_not_sent(live):
+    fake, calls, config = live
+    magma = MagmaClient(config, http=fake)
+    magma._token = "expired-token"
+    magma._token_expires_at = __import__("datetime").datetime(2000, 1, 1)
+
+    magma.get_json("/api/v2/volcano/list")
+
+    # Token kedaluwarsa tidak dicoba ke jaringan; login langsung satu kali.
+    assert calls["request"] == 1
+    assert calls["login"] == 1
+    assert calls["auth_headers"] == ["Bearer new-token"]
+
+
 def test_token_survives_restart_via_protected_file(live, tmp_path):
-    _module, calls, _responses, config = live
-    first = MagmaClient(config)
+    fake, calls, config = live
+    first = MagmaClient(config, http=fake)
     first.get_json("/api/v2/volcano/list")  # memicu login + simpan
     assert calls["login"] == 1
 
@@ -121,19 +142,34 @@ def test_token_survives_restart_via_protected_file(live, tmp_path):
     stored = json.loads(token_file.read_text(encoding="utf-8"))
     assert stored["token"] == "new-token"
 
-    second = MagmaClient(config)  # simulasi proses baru
+    second = MagmaClient(config, http=fake)  # simulasi proses baru
     second.get_json("/api/v2/volcano/list")
     assert calls["login"] == 1  # tidak ada login tambahan
 
 
-def test_login_429_blocks_further_attempts(live, monkeypatch):
-    module, _calls, _responses, config = live
+def test_expired_token_file_is_discarded(live, tmp_path):
+    _fake, _calls, config = live
+    token_file = tmp_path / "magma_token.json"
+    token_file.write_text(
+        json.dumps({"token": "stale", "expires_at": "2000-01-01T00:00:00Z"}),
+        encoding="utf-8",
+    )
+
+    magma = MagmaClient(config, http=live[0])
+    assert magma._token is None
+    assert not token_file.exists()
+
+
+def test_login_429_blocks_further_attempts(live):
+    fake, _calls, config = live
 
     def limited_post(url, params=None, timeout=None):
-        return FakeResponse(429, {"message": "Login limit reached"}, headers={"Retry-After": "1800"})
+        return FakeResponse(
+            429, {"message": "Login limit reached"}, headers={"Retry-After": "1800"}
+        )
 
-    monkeypatch.setattr(module.httpx, "post", limited_post)
-    magma = MagmaClient(config)
+    fake.post = limited_post
+    magma = MagmaClient(config, http=fake)
 
     with pytest.raises(MagmaRateLimited) as excinfo:
         magma.login()
@@ -144,9 +180,24 @@ def test_login_429_blocks_further_attempts(live, monkeypatch):
         magma.login()
 
 
+def test_request_429_sets_cooldown_without_loop(live):
+    fake, calls, config = live
+    calls["responses"] = [FakeResponse(429, headers={"Retry-After": "120"})]
+    magma = MagmaClient(config, http=fake)
+    magma._token = "token"
+
+    with pytest.raises(MagmaRateLimited):
+        magma.get_json("/api/v2/volcano/list")
+    assert calls["request"] == 1
+
+    with pytest.raises(MagmaRateLimited):
+        magma.get_json("/api/v2/volcano/list")
+    assert calls["request"] == 1  # cooldown: tidak ada request kedua
+
+
 def test_invalidate_token_removes_file(live, tmp_path):
-    _module, _calls, _responses, config = live
-    magma = MagmaClient(config)
+    fake, _calls, config = live
+    magma = MagmaClient(config, http=fake)
     magma.get_json("/api/v2/volcano/list")
     token_file = tmp_path / "magma_token.json"
     assert token_file.exists()

@@ -1,32 +1,61 @@
 """Halaman sumber (F13): nilai mentah MAGMA berdampingan dengan tampilan KALDERA.
 
 Panitia memakai endpoint ini untuk mencocokkan nilai level, tanggal berlaku,
-dan noticenumber dengan sumber resmi.
+dan noticenumber dengan sumber resmi. Payload dibatasi (per gunung dan total)
+supaya endpoint publik ini tidak menjadi amplifier memori/bandwidth.
 """
 
 from __future__ import annotations
 
-from flask import Blueprint, current_app, jsonify
+from flask import Blueprint, current_app, jsonify, request
 
 from ..magma.parsers import var_source_url
 from ..models import VarReport, VenEvent, Volcano, VonaNotice
-from ..utils import freshness, iso
+from ..utils import error, freshness, iso
 
 bp = Blueprint("source", __name__)
+
+MAX_SCAN = 500
+
+
+def _limit(default: int = 3, maximum: int = 20) -> int:
+    value = request.args.get("limit", default=default, type=int)
+    return max(1, min(value or default, maximum))
 
 
 @bp.get("/api/source")
 def source_values():
-    volcanoes = Volcano.query.order_by(Volcano.name).all()
+    limit = _limit()
+    code = (request.args.get("code") or "").strip().upper()
+
+    volcano_query = Volcano.query
+    if code:
+        volcano_query = volcano_query.filter(Volcano.code == code)
+    volcanoes = volcano_query.order_by(Volcano.name).all()
+    if code and not volcanoes:
+        return error("Gunung tidak ditemukan di cache MAGMA.", 404)
+
     stamps = [item.fetched_at for item in volcanoes if item.fetched_at]
     base_url = current_app.config["MAGMA_BASE_URL"]
 
+    var_query = VarReport.query
+    if code:
+        var_query = var_query.filter(VarReport.volcano_code == code)
     var_rows = (
-        VarReport.query.order_by(VarReport.volcano_code, VarReport.noticenumber).all()
+        var_query.order_by(
+            VarReport.volcano_code,
+            VarReport.tanggal.desc(),
+            VarReport.noticenumber.desc(),
+        )
+        .limit(MAX_SCAN)
+        .all()
     )
-    raw_var = {}
+    raw_var: dict[str, list] = {}
     for row in var_rows:
-        raw_var.setdefault(row.volcano_code, []).append(
+        bucket = raw_var.setdefault(row.volcano_code, [])
+        if len(bucket) >= limit:
+            continue
+        bucket.append(
             {
                 "noticenumber": row.noticenumber,
                 "tanggal": row.tanggal.isoformat() if row.tanggal else None,
@@ -37,6 +66,12 @@ def source_values():
                 "raw": row.raw,
             }
         )
+
+    ven_query = VenEvent.query
+    vona_query = VonaNotice.query
+    if code:
+        ven_query = ven_query.filter(VenEvent.volcano_code == code)
+        vona_query = vona_query.filter(VonaNotice.volcano_code == code)
 
     return jsonify(
         {
@@ -65,7 +100,7 @@ def source_values():
                         "fetched_at": iso(row.fetched_at),
                         "raw": row.raw,
                     }
-                    for row in VenEvent.query.order_by(VenEvent.local_datetime.desc())
+                    for row in ven_query.order_by(VenEvent.local_datetime.desc())
                     .limit(20)
                     .all()
                 ],
@@ -77,7 +112,7 @@ def source_values():
                         "fetched_at": iso(row.fetched_at),
                         "raw": row.raw,
                     }
-                    for row in VonaNotice.query.order_by(VonaNotice.issued_utc.desc())
+                    for row in vona_query.order_by(VonaNotice.issued_utc.desc())
                     .limit(20)
                     .all()
                 ],

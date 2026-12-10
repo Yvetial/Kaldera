@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "id": "b04c7399-826e-47a5-9ae2-4516e935ab92",
+      "title": "PENINGKATAN TINGKAT AKTIVITAS GUNUNGAPI ANAK KRAKATAU",
+      "route": "peningkatan-tingkat-aktivitas-gunungapi-anak-krakatau",
+      "letter_number": "1999.Lap/GL.03/BGL/2026",
+      "date": "2026-12-06T00:00:00Z",
+      "author": "Kachfi Somantri, A.Md.",
+      "volcano": {"code": "KRA", "name": "Anak Krakatau"},
+      "thumbnail": "https://vsi.esdm.go.id/data/api/files/fixture-kra",
+      "detail_url": "https://vsi.esdm.go.id/press-release/peningkatan-tingkat-aktivitas-gunungapi-anak-krakatau"
+    },
+    {
+      "id": "2bcbd82f-55e0-421b-a7a1-0a43924ae40f",
+      "title": "LAPORAN EVALUASI ANALISIS GEOLOGI GEMPA BUMI MERUSAK",
+      "route": "laporan-evaluasi-analisis-geologi-gempa-bumi-merusak",
+      "letter_number": "",
+      "date": "2026-10-16T05:00:00Z",
+      "author": "Kachfi Somantri, A.Md.",
+      "volcano": null,
+      "thumbnail": "https://vsi.esdm.go.id/data/api/files/fixture-quake",
+      "detail_url": "https://vsi.esdm.go.id/press-release/laporan-evaluasi-analisis-geologi-gempa-bumi-merusak"
+    }
+  ],
+  "links": {"first": "https://vsi.esdm.go.id/data/api/v2/press-release?page=1", "last": "https://vsi.esdm.go.id/data/api/v2/press-release?page=1", "prev": null, "next": null},
+  "meta": {"current_page": 1, "from": 1, "last_page": 1, "path": "https://vsi.esdm.go.id/data/api/v2/press-release", "per_page": 2, "to": 2, "total": 2}
+}

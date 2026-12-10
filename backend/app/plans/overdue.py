@@ -1,7 +1,11 @@
-"""Alarm overdue (F7, Plan §10.7).
+"""Alarm overdue (F7, Plan §10.7) dan retensi rencana.
 
 Worker memeriksa tiap menit. Pesan menyebut posisi terakhir yang diketahui
 beserta waktunya, bukan posisi sekarang.
+
+Email dicoba ulang beberapa kali bila SMTP sedang gagal; percobaan dibatasi
+supaya log tidak banjir. `overdue_notified_at` hanya diisi setelah email benar-
+benar terkirim, jadi status "terkirim" tidak pernah bohong.
 """
 
 from __future__ import annotations
@@ -10,11 +14,14 @@ import logging
 from datetime import datetime, timedelta
 
 from ..extensions import db
-from ..models import Checkin, HikePlan
+from ..models import Checkin, HikePlan, SosEvent
 from ..utils import iso, utcnow
 from .notify import send_email
 
 log = logging.getLogger(__name__)
+
+MAX_NOTIFY_ATTEMPTS = 6
+_attempts: dict[int, int] = {}
 
 
 def deadline(plan: HikePlan) -> datetime:
@@ -30,9 +37,17 @@ def last_checkin(plan: HikePlan) -> Checkin | None:
 
 
 def find_overdue(now: datetime | None = None) -> list[HikePlan]:
+    """Rencana aktif yang melewati batas, plus yang belum berhasil diberitahu."""
     now = now or utcnow()
-    plans = HikePlan.query.filter(HikePlan.status == "active").all()
-    return [plan for plan in plans if deadline(plan) < now]
+    plans = HikePlan.query.filter(
+        HikePlan.status.in_(["active", "overdue"])
+    ).all()
+    return [
+        plan
+        for plan in plans
+        if deadline(plan) < now
+        and (plan.status == "active" or plan.overdue_notified_at is None)
+    ]
 
 
 def overdue_message(plan: HikePlan) -> str:
@@ -57,14 +72,27 @@ def overdue_message(plan: HikePlan) -> str:
 def check_overdue(now: datetime | None = None) -> dict:
     now = now or utcnow()
     plans = find_overdue(now)
+    if len(_attempts) > 1000:  # jaga memori worker
+        _attempts.clear()
     sent = 0
     for plan in plans:
         plan.status = "overdue"
-        plan.overdue_notified_at = now
-        if plan.contact_email:
-            subject = f"[KALDERA] Rencana pendakian belum ditutup — {plan.hiker_name or 'pendaki'}"
-            if send_email(plan.contact_email, subject, overdue_message(plan)):
-                sent += 1
+        if plan.overdue_notified_at is not None:
+            continue
+        if not plan.contact_email:
+            continue  # tidak ada kanal email; cukup tampil di dashboard
+        if _attempts.get(plan.id, 0) >= MAX_NOTIFY_ATTEMPTS:
+            continue
+        subject = (
+            f"[KALDERA] Rencana pendakian belum ditutup — "
+            f"{plan.hiker_name or 'pendaki'}"
+        )
+        if send_email(plan.contact_email, subject, overdue_message(plan)):
+            plan.overdue_notified_at = now
+            _attempts.pop(plan.id, None)
+            sent += 1
+        else:
+            _attempts[plan.id] = _attempts.get(plan.id, 0) + 1
     db.session.commit()
     if plans:
         log.info("Alarm overdue: %s rencana, %s email terkirim.", len(plans), sent)
@@ -81,11 +109,13 @@ def purge_expired(now: datetime | None = None) -> int:
         HikePlan.created_at < cutoff,
         HikePlan.status.in_(["closed", "overdue"]),
     ).all()
-    for plan in plans:
-        Checkin.query.filter_by(plan_id=plan.id).delete()
-        from ..models import SosEvent
-
-        SosEvent.query.filter_by(plan_id=plan.id).delete()
-        db.session.delete(plan)
-    db.session.commit()
-    return len(plans)
+    ids = [plan.id for plan in plans]
+    if ids:
+        Checkin.query.filter(Checkin.plan_id.in_(ids)).delete(synchronize_session=False)
+        SosEvent.query.filter(SosEvent.plan_id.in_(ids)).delete(synchronize_session=False)
+        for plan in plans:
+            db.session.delete(plan)
+        db.session.commit()
+        for plan_id in ids:
+            _attempts.pop(plan_id, None)
+    return len(ids)

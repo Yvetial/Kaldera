@@ -1,0 +1,48 @@
+{
+  "data": [
+    {
+      "id": "65e862d6-9f63-4bca-9e76-f2088a01c3dc",
+      "judul": "Laporan Pemeriksaan Lahan Relokasi di Kecamatan Batahan",
+      "pelapor": "Iskandar, S.T.",
+      "local_datetime": "2026-11-25 12:21:00",
+      "updated_at": "2026-11-25 13:27:02",
+      "time_zone": "WIB",
+      "iso_datetime": "2026-11-25T12:21:00+07:00",
+      "latitude": 0.347016,
+      "longitude": 99.196242,
+      "provinsi": "SUMATERA UTARA",
+      "kabupaten_kota": "KABUPATEN MANDAILING NATAL",
+      "kecamatan": "BATAHAN",
+      "kelurahan": "BATAHAN III",
+      "deskripsi": "Laporan hasil penyelidikan calon lahan relokasi.",
+      "kerentanan": "Morfologi dataran rendah.",
+      "rekomendasi": "Kesimpulan dan rekomendasi teknis.",
+      "url": "https://vsi.esdm.go.id/data/api/v2/ground-movement",
+      "thumbnail": "https://vsi.esdm.go.id/data/api/files/fixture-ground",
+      "share": {"url": "https://magma.esdm.go.id/landslide/investigation/65e862d6-9f63-4bca-9e76-f2088a01c3dc/detail", "description": "Laporan hasil penyelidikan calon lahan relokasi."}
+    },
+    {
+      "id": "f193f627-0c47-425f-b862-862fbcc3db07",
+      "judul": "Laporan Penyelidikan Gerakan Tanah di Kecamatan Singajaya",
+      "pelapor": "Kibar Muhammad Suryadana, S.T.",
+      "local_datetime": "2026-11-03 07:35:00",
+      "updated_at": "2026-11-03 10:13:04",
+      "time_zone": "WIB",
+      "iso_datetime": "2026-11-03T07:35:00+07:00",
+      "latitude": -7.467332,
+      "longitude": 107.886408,
+      "provinsi": "JAWA BARAT",
+      "kabupaten_kota": "KABUPATEN GARUT",
+      "kecamatan": "SINGAJAYA",
+      "kelurahan": "GIRIMUKTI",
+      "deskripsi": "Laporan penyelidikan lapangan rencana lahan relokasi.",
+      "kerentanan": null,
+      "rekomendasi": null,
+      "url": "https://vsi.esdm.go.id/data/api/v2/ground-movement",
+      "thumbnail": null,
+      "share": {"url": "https://magma.esdm.go.id/landslide/investigation/f193f627-0c47-425f-b862-862fbcc3db07/detail", "description": "Laporan penyelidikan lapangan."}
+    }
+  ],
+  "links": {"first": "https://vsi.esdm.go.id/data/api/v2/ground-movement?page=1", "last": "https://vsi.esdm.go.id/data/api/v2/ground-movement?page=1", "prev": null, "next": null},
+  "meta": {"current_page": 1, "from": 1, "last_page": 1, "path": "https://vsi.esdm.go.id/data/api/v2/ground-movement", "per_page": 15, "to": 2, "total": 2}
+}

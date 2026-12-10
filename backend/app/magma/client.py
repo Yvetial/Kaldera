@@ -1,18 +1,22 @@
 """Klien MAGMA Open API v2.
 
 Aturan yang dijaga klien ini (Plan §3.1, §7.1, §7.3):
-- token dipakai ulang; login hanya dilakukan bila belum punya token atau server
-  membalas 401 (bukan setiap request, karena login dibatasi 1x sukses per jam);
-- token disimpan di memori dan berkas terlindungi (0600) agar restart proses
-  tidak memaksa login baru;
-- login tidak pernah paralel (satu lock), dan hasil login dipakai bersama;
-- 401 -> login ulang tepat sekali; 403 -> kredensial dicabut, berhenti;
-- 429 -> angkat MagmaRateLimited dengan Retry-After, tanpa loop;
-- 5xx/timeout -> backoff eksponensial berbatas;
-- kredensial tidak pernah masuk log atau pesan error.
+
+- **Coba token dulu.** Setiap request memakai token tersimpan. Login hanya
+  dilakukan bila token belum ada, sudah kedaluwarsa menurut `expired_at`, atau
+  server membalas 401. Login dibatasi 1x sukses per jam, jadi tidak boleh
+  spekulatif.
+- **Satu login untuk satu 401.** Setelah 401, klien login tepat satu kali lalu
+  mengulang request itu; 401 kedua berarti kredensial bermasalah.
+- **Tidak ada login paralel.** Satu lock; thread lain memakai token hasil login
+  yang sama.
+- 403 -> kredensial dicabut, berhenti. 429 -> `MagmaRateLimited` dengan
+  `Retry-After`, tanpa loop, plus cooldown agar job berikutnya tidak menembak.
+- 5xx/timeout -> backoff eksponensial berbatas + jitter.
+- Kredensial tidak pernah masuk log, pesan error, atau respons.
 
 Mode `mock` membaca respons contoh dari `backend/tests/fixtures/magma`, sehingga
-pengembangan dan pengujian berjalan tanpa kredensial.
+pengembangan dan pengujian berjalan tanpa kredensial dan tanpa jaringan.
 """
 
 from __future__ import annotations
@@ -20,12 +24,16 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import threading
 import time
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import httpx
 
+from .. import http as http_client
+from ..config import PROJECT_ROOT
 from ..utils import iso, parse_datetime, utcnow
 
 log = logging.getLogger(__name__)
@@ -36,11 +44,20 @@ MOCK_FILES = {
     "/api/v2/volcano/list": "volcano_list.json",
     "/api/v2/volcano/list/status": "status.json",
     "/api/v2/volcano/list/status-date": "status_date.json",
+    "/api/v2/volcano/ven": "ven_list.json",
     "/api/v2/volcano/ven/latest": "ven_latest.json",
+    "/api/v2/volcano/vona": "vona_list.json",
     "/api/v2/volcano/vona/latest": "vona_latest.json",
     "/api/v2/volcano/var": "var.json",
+    "/api/v2/press-release": "press_list.json",
+    "/api/v2/ground-movement": "ground_movement_list.json",
     "/api/v2/ground-movement/latest": "ground_movement_latest.json",
+    "/api/v2/earthquake-tsunami": "earthquake_list.json",
     "/api/v2/earthquake-tsunami/latest": "earthquake_latest.json",
+    "/api/v2/geohazard-dashboard/statistics": "statistics.json",
+    "/api/v2/geohazard-dashboard/rektek": "rektek.json",
+    "/api/v2/volcano/visual": "visual.json",
+    "/api/v2/volcano/helicorder": "helicorder.json",
     "/api/public/cap/feed": "cap_feed.xml",
 }
 
@@ -73,9 +90,27 @@ def _rate_limit_headers(headers) -> dict:
     return {key: headers.get(key) for key in keys if headers.get(key) is not None}
 
 
+def _retry_after(response: httpx.Response) -> int | None:
+    raw = response.headers.get("Retry-After")
+    if not raw:
+        return None
+    try:
+        return max(1, int(raw))
+    except (TypeError, ValueError):
+        pass
+    try:  # Retry-After juga boleh berupa HTTP-date
+        moment = parsedate_to_datetime(raw)
+        delta = (moment - utcnow().replace(tzinfo=moment.tzinfo)).total_seconds()
+        return max(1, int(delta))
+    except (TypeError, ValueError, OverflowError):
+        return 3600
+
+
 class MagmaClient:
-    def __init__(self, config):
+    def __init__(self, config, http=None):
         self.config = config
+        # `http` bisa diinjeksi pada pengujian; default memakai klien bersama.
+        self._http = http or http_client.client()
         self.base_url = str(config.get("MAGMA_BASE_URL", "")).rstrip("/")
         self.mode = str(config.get("MAGMA_MODE", "mock")).lower()
         self.app_id = config.get("MAGMA_APP_ID", "")
@@ -87,9 +122,18 @@ class MagmaClient:
         self._lock = threading.Lock()
         self._token: str | None = None
         self._token_expires_at = None
-        self._token_restored = False
-        self._login_blocked_until: float = 0.0
+        self._login_blocked_until = 0.0
+        self._request_blocked_until = 0.0
         self._last_rate_limit: dict = {}
+        self.stats = {
+            "mode": self.mode,
+            "logins": 0,
+            "requests": 0,
+            "errors": 0,
+            "last_success_at": None,
+            "last_error": None,
+            "last_status": None,
+        }
 
         if self.mode != "mock":
             self._restore_token()
@@ -97,21 +141,39 @@ class MagmaClient:
     # -- token ---------------------------------------------------------
     @property
     def token(self) -> str:
-        """Token tersimpan dicoba lebih dulu; login hanya bila belum ada."""
+        """Token tersimpan dicoba lebih dulu; login hanya bila tidak valid."""
         if self._token:
-            return self._token
+            if not self._token_expired():
+                return self._token
+            log.info("Token MAGMA melewati expired_at; login ulang satu kali.")
+            self.invalidate_token()
         return self.login()
+
+    def _token_expired(self) -> bool:
+        return bool(self._token_expires_at and utcnow() >= self._token_expires_at)
+
+    def token_status(self) -> dict:
+        """Ringkasan aman (tanpa token) untuk health check."""
+        return {
+            "present": bool(self._token),
+            "expires_at": iso(self._token_expires_at),
+            "expired": self._token_expired(),
+            "login_blocked_for": max(0, int(self._login_blocked_until - time.monotonic())),
+            "request_blocked_for": max(0, int(self._request_blocked_until - time.monotonic())),
+            "last_rate_limit": dict(self._last_rate_limit),
+            **(self.stats),
+        }
 
     def login(self) -> str:
         with self._lock:
-            if self._token:
+            if self._token and not self._token_expired():
                 return self._token
             return self._login_locked()
 
     def _refresh_token(self, failed_token: str | None) -> str:
         """Dipanggil setelah 401. Jika thread lain sudah memperbarui, pakai itu."""
         with self._lock:
-            if self._token and self._token != failed_token:
+            if self._token and self._token != failed_token and not self._token_expired():
                 return self._token
             self._token = None
             self._token_expires_at = None
@@ -128,21 +190,29 @@ class MagmaClient:
             raise MagmaError("Kredensial MAGMA belum diisi di variabel lingkungan.")
 
         try:
-            response = httpx.post(
+            response = self._http.post(
                 self.base_url + LOGIN_PATH,
                 params={"app_id": self.app_id, "secret_key": self._secret_key},
                 timeout=self.timeout,
             )
         except httpx.HTTPError as exc:  # pesan tanpa kredensial
+            self.stats["errors"] += 1
             raise MagmaUnavailable(f"Login MAGMA gagal: {type(exc).__name__}") from None
 
+        self.stats["last_status"] = response.status_code
         if response.status_code == 429:
             retry_after = _retry_after(response)
+            # Hormati batas login: jangan coba lagi sebelum jendela berakhir.
             self._login_blocked_until = time.monotonic() + (retry_after or 3600)
+            self.stats["errors"] += 1
+            self.stats["last_error"] = "login_rate_limited"
             raise MagmaRateLimited("Batas login MAGMA tercapai.", retry_after)
         if response.status_code in (401, 403):
+            self.stats["errors"] += 1
+            self.stats["last_error"] = "unauthorized"
             raise MagmaUnauthorized("Kredensial MAGMA ditolak atau dinonaktifkan.")
         if response.status_code >= 500:
+            self.stats["errors"] += 1
             raise MagmaUnavailable(f"MAGMA membalas {response.status_code} saat login.")
         response.raise_for_status()
 
@@ -153,7 +223,8 @@ class MagmaClient:
 
         self._token = token
         self._token_expires_at = parse_datetime(payload.get("expired_at"))
-        self._token_restored = False
+        self.stats["logins"] += 1
+        self.stats["last_error"] = None
         self._persist_token()
         return token
 
@@ -166,7 +237,11 @@ class MagmaClient:
     # -- penyimpanan token antar-restart ------------------------------
     def _token_path(self) -> Path | None:
         raw = self.config.get("MAGMA_TOKEN_FILE")
-        return Path(raw) if raw else None
+        if not raw:
+            return None
+        path = Path(raw)
+        # Path relatif di .env harus stabil, bukan bergantung direktori kerja.
+        return path if path.is_absolute() else PROJECT_ROOT / path
 
     def _restore_token(self) -> None:
         path = self._token_path()
@@ -178,11 +253,15 @@ class MagmaClient:
             log.warning("Berkas token MAGMA tidak terbaca; akan login ulang bila perlu.")
             return
         token = payload.get("token")
+        expires = parse_datetime(payload.get("expires_at"))
         if not token:
             return
+        if expires and utcnow() >= expires:
+            log.info("Token MAGMA di berkas sudah kedaluwarsa; dibuang.")
+            self._delete_stored_token()
+            return
         self._token = token
-        self._token_expires_at = parse_datetime(payload.get("expired_at"))
-        self._token_restored = True
+        self._token_expires_at = expires
         log.info("Token MAGMA dipulihkan dari berkas; tidak perlu login ulang.")
 
     def _persist_token(self) -> None:
@@ -190,14 +269,19 @@ class MagmaClient:
         if path is None:
             return
         try:
+            existed = path.parent.exists()
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(
+            if not existed:
+                os.chmod(path.parent, 0o700)
+            temp = path.with_name(path.name + ".tmp")
+            temp.write_text(
                 json.dumps(
                     {"token": self._token, "expires_at": iso(self._token_expires_at)}
                 ),
                 encoding="utf-8",
             )
-            os.chmod(path, 0o600)
+            os.chmod(temp, 0o600)
+            os.replace(temp, path)  # atomik: tidak ada berkas setengah jadi
         except OSError:
             log.warning("Token MAGMA tidak dapat disimpan ke berkas.")
 
@@ -225,6 +309,12 @@ class MagmaClient:
         if self.mode == "mock":
             return self._mock_request(path)
 
+        blocked_for = self._request_blocked_until - time.monotonic()
+        if blocked_for > 0:
+            raise MagmaRateLimited(
+                "Permintaan MAGMA ditunda karena batas dari server.", int(blocked_for)
+            )
+
         token = self.token  # token tersimpan, atau login sekali bila kosong
         relogged = False
         attempt = 0
@@ -233,7 +323,7 @@ class MagmaClient:
         while attempt <= self.max_retries:
             headers = {"Authorization": f"Bearer {token}"}
             try:
-                response = httpx.request(
+                response = self._http.request(
                     method,
                     self.base_url + path,
                     params=params,
@@ -247,34 +337,47 @@ class MagmaClient:
                     f"Gagal memanggil MAGMA: {type(exc).__name__}."
                 )
             else:
+                self.stats["requests"] += 1
+                self.stats["last_status"] = response.status_code
                 self._last_rate_limit = _rate_limit_headers(response.headers)
 
                 if response.status_code == 403:
+                    self.stats["errors"] += 1
+                    self.stats["last_error"] = "unauthorized"
                     # app_id dinonaktifkan: login ulang tidak akan menolong.
                     raise MagmaUnauthorized("Kredensial MAGMA dinonaktifkan.")
-                if response.status_code == 401 and not relogged:
-                    # Try dulu: token lama ditolak -> minta token baru sekali.
-                    log.warning("Token MAGMA kedaluwarsa; login ulang sekali.")
-                    relogged = True
-                    token = self._refresh_token(token)
-                    continue
                 if response.status_code == 401:
+                    if not relogged:
+                        log.warning("Token MAGMA ditolak; login ulang tepat sekali.")
+                        relogged = True
+                        token = self._refresh_token(token)
+                        continue
+                    self.stats["errors"] += 1
+                    self.stats["last_error"] = "unauthorized"
                     raise MagmaUnauthorized(
                         "Token MAGMA tetap ditolak setelah login ulang."
                     )
                 if response.status_code == 429:
+                    retry_after = _retry_after(response)
+                    self._request_blocked_until = time.monotonic() + (retry_after or 60)
+                    self.stats["errors"] += 1
+                    self.stats["last_error"] = "rate_limited"
                     raise MagmaRateLimited(
-                        "Batas permintaan MAGMA tercapai.", _retry_after(response)
+                        "Batas permintaan MAGMA tercapai.", retry_after
                     )
                 if response.status_code >= 500:
                     last_error = MagmaUnavailable(
                         f"MAGMA membalas {response.status_code} untuk {path}."
                     )
                 elif response.status_code >= 400:
+                    self.stats["errors"] += 1
+                    self.stats["last_error"] = f"http_{response.status_code}"
                     raise MagmaError(
                         f"MAGMA membalas {response.status_code} untuk {path}."
                     )
                 else:
+                    self.stats["last_success_at"] = utcnow()
+                    self.stats["last_error"] = None
                     return response.text, {
                         "status_code": response.status_code,
                         "fetched_at": utcnow(),
@@ -284,8 +387,11 @@ class MagmaClient:
 
             attempt += 1
             if attempt <= self.max_retries:
-                time.sleep(min(2**attempt, 8))
+                # Backoff berbatas + jitter agar job tidak menembak serentak.
+                time.sleep(min(2**attempt, 8) * random.uniform(0.6, 1.0))
 
+        self.stats["errors"] += 1
+        self.stats["last_error"] = "unavailable"
         raise last_error or MagmaUnavailable(f"Panggilan {path} gagal.")
 
     def _mock_request(self, path: str):
@@ -301,6 +407,8 @@ class MagmaClient:
                 f"Fixture MAGMA tidak tersedia untuk {path}. "
                 "Tambahkan berkas di backend/tests/fixtures/magma."
             )
+        self.stats["requests"] += 1
+        self.stats["last_success_at"] = utcnow()
         return target.read_text(encoding="utf-8"), {
             "status_code": 200,
             "fetched_at": utcnow(),
@@ -325,18 +433,41 @@ class MagmaClient:
     def vona_latest(self):
         return self.get_json("/api/v2/volcano/vona/latest")
 
+    def press_releases(self, limit: int = 20, page: int = 1):
+        return self.get_json(
+            "/api/v2/press-release", {"page": page, "limit": min(limit, 100)}
+        )
+
+    def ground_movements(self, page: int = 1):
+        return self.get_json("/api/v2/ground-movement", {"page": page})
+
+    def earthquakes(self, page: int = 1):
+        return self.get_json("/api/v2/earthquake-tsunami", {"page": page})
+
+    def dashboard_statistics(self, period: int = 1):
+        return self.get_json(
+            "/api/v2/geohazard-dashboard/statistics", {"period": max(1, period)}
+        )
+
+    def dashboard_rektek(self):
+        return self.get_json("/api/v2/geohazard-dashboard/rektek")
+
+    def visual(self, volcano_code: str, size: int = 5, page: int = 0):
+        return self.get_json(
+            "/api/v2/volcano/visual",
+            {"volcano_code": volcano_code, "page": page, "size": min(size, 20)},
+        )
+
+    def helicorder(self, volcano_code: str, size: int = 5, page: int = 0):
+        return self.get_json(
+            "/api/v2/volcano/helicorder",
+            {"volcano_code": volcano_code, "page": page, "size": min(size, 20)},
+        )
+
     def cap_feed(self):
         return self.get_text("/api/public/cap/feed")
 
     def my_location(self, lat: float, lng: float):
-        return self.get_json("/api/public/geohazard/my-location", {"lat": lat, "lng": lng})
-
-
-def _retry_after(response: httpx.Response) -> int | None:
-    raw = response.headers.get("Retry-After")
-    if not raw:
-        return None
-    try:
-        return max(1, int(raw))
-    except ValueError:
-        return 3600
+        return self.get_json(
+            "/api/public/geohazard/my-location", {"lat": lat, "lng": lng}
+        )
