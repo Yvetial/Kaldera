@@ -1,0 +1,29 @@
+{
+  "success": true,
+  "data": {
+    "id": "1ab9e0cb-575f-490c-b082-2aa1954d4554",
+    "code_ga": "SMR",
+    "nama_gunung_api": "Semeru",
+    "latitude": -8.108,
+    "longitude": 112.92,
+    "elevation": 3676.0,
+    "local_date": "2026-12-10",
+    "local_time": "08:12",
+    "local_datetime": "2026-12-10 08:12:00",
+    "time_zone": "WIB",
+    "iso_datetime": "2026-12-10T01:12:00Z",
+    "foto": null,
+    "tingkat_aktivitas": "Level II (Waspada)",
+    "rekomendasi": "1. Masyarakat dilarang beraktivitas dalam radius 5 km dari kawah.",
+    "deskripsi": {
+      "visual": "Erupsi dengan kolom abu setinggi 500 m dari puncak.",
+      "instrumental": "Terekam amplitudo maksimum 22 mm, durasi 107 detik."
+    },
+    "pelapor": "Petugas Pengamat",
+    "share": {
+      "url": "https://magma.esdm.go.id/volcano/eruption/contoh/detail",
+      "description": "Informasi letusan Semeru",
+      "photo": null
+    }
+  }
+}

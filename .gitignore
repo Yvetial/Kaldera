@@ -1,0 +1,21 @@
+# lingkungan & rahasia
+Plan.md
+APIdocs.md
+.env
+.venv/
+backend/.cache/
+backend/snapshots/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# basis data & log lokal
+*.db
+*.sqlite3
+*.log
+
+# node (frontend nanti)
+node_modules/

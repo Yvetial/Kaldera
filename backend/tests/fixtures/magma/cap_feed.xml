@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:magma:cap:feed</id>
+  <title>MAGMA Indonesia — Volcano Alerts (CAP)</title>
+  <updated>2026-12-10T08:50:00+07:00</updated>
+  <entry>
+    <id>urn:magma:ven:1ab9e0cb-575f-490c-b082-2aa1954d4554</id>
+    <title>Semeru — Volcanic Eruption — Level II (Waspada)</title>
+    <updated>2026-12-10T08:12:00+07:00</updated>
+    <link rel="alternate" type="application/xml"
+          href="https://vsi.esdm.go.id/data/api/public/cap/ven/1ab9e0cb-575f-490c-b082-2aa1954d4554"/>
+    <summary>Erupsi terekam di seismograf dengan kolom abu 500 m.</summary>
+  </entry>
+  <entry>
+    <id>urn:magma:vona:2026SMR1415</id>
+    <title>Semeru — Volcanic Ash — ORANGE</title>
+    <updated>2026-12-10T08:48:00+07:00</updated>
+    <link rel="alternate" type="application/xml"
+          href="https://vsi.esdm.go.id/data/api/public/cap/vona/2026SMR1415"/>
+    <summary>Eruption with volcanic ash cloud at 0148 UTC.</summary>
+  </entry>
+</feed>

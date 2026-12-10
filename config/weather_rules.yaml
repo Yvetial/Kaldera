@@ -1,0 +1,59 @@
+# Aturan kelas kondisi cuaca KALDERA (Komponen A, P0).
+#
+# PENTING: ambang di bawah adalah PILIHAN TIM KALDERA, bukan standar resmi
+# BMKG maupun PVMBG. Setiap tampilan yang memakai kelas ini wajib menyebut
+# sumber data cuaca dan label "ambang tim".
+#
+# Kelas satu jendela waktu = kelas terburuk dari semua variabel dan semua
+# titik jalur (basecamp, tengah, puncak).
+
+version: 1
+
+labels:
+  ok: "mendukung"
+  warn: "perlu waspada"
+  bad: "kurang mendukung"
+
+variables:
+  rain_mm:
+    label: "Curah hujan per jam"
+    unit: "mm"
+    direction: above
+    warn: 5.0        # kategori sedang BMKG
+    bad: 10.0        # kategori lebat BMKG
+
+  rain_probability:
+    label: "Peluang hujan"
+    unit: "%"
+    direction: above
+    warn: 60
+    bad: 80
+
+  wind_gust_kmh:
+    label: "Hembusan angin"
+    unit: "km/jam"
+    direction: above
+    warn: 30
+    bad: 50
+
+  summit_temp_c:
+    label: "Suhu di puncak"
+    unit: "C"
+    direction: below
+    warn: 8.0
+    bad: 4.0
+
+  visibility_m:
+    label: "Jarak pandang"
+    unit: "m"
+    direction: below
+    warn: 5000
+    bad: 2000
+
+  thunderstorm:
+    label: "Badai petir"
+    direction: flag
+    # WMO weather code (Open-Meteo): 95-99 = thunderstorm
+    bad_wmo_codes: [95, 96, 97, 99]
+    # teks BMKG (weather_desc) yang menandakan petir
+    bad_tokens: ["petir", "thunderstorm"]

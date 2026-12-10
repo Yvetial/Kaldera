@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2026SMR1415</identifier>
+  <sender>magma.esdm.go.id</sender>
+  <sent>2026-12-10T08:48:00+07:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <info>
+    <language>en-US</language>
+    <category>Geo</category>
+    <event>Volcanic Ash</event>
+    <urgency>Expected</urgency>
+    <severity>Severe</severity>
+    <certainty>Observed</certainty>
+    <effective>2026-12-10T08:48:00+07:00</effective>
+    <expires>2026-12-10T14:48:00+07:00</expires>
+    <senderName>PVMBG / MAGMA Indonesia</senderName>
+    <headline>Semeru — Volcanic Ash — ORANGE</headline>
+    <description>Eruption with volcanic ash cloud at 0148 UTC (0848 local).</description>
+    <web>https://magma.esdm.go.id/volcano/vona/issued/2026SMR1415/detail</web>
+    <parameter>
+      <valueName>notice_number</valueName>
+      <value>2026SMR1415</value>
+    </parameter>
+    <parameter>
+      <valueName>aviation_color_code</valueName>
+      <value>ORANGE</value>
+    </parameter>
+    <parameter>
+      <valueName>ash_height_m</valueName>
+      <value>500</value>
+    </parameter>
+    <area>
+      <areaDesc>Semeru (Lumajang, Malang, Jawa Timur)</areaDesc>
+      <circle>-8.108000,112.920000 10</circle>
+      <geocode>
+        <valueName>smithsonian</valueName>
+        <value>263300</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

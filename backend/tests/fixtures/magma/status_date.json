@@ -1,0 +1,35 @@
+{
+  "url": "https://vsi.esdm.go.id",
+  "latest": [
+    {
+      "level": 1,
+      "status": "Level I (Normal)",
+      "jumlah": 1,
+      "daftar_gunungapi": [
+        {"name": "Merapi", "date": "2026-10-02"}
+      ]
+    },
+    {
+      "level": 2,
+      "status": "Level II (Waspada)",
+      "jumlah": 1,
+      "daftar_gunungapi": [
+        {"name": "Semeru", "date": "2026-11-20"}
+      ]
+    },
+    {
+      "level": 3,
+      "status": "Level III (Siaga)",
+      "jumlah": 1,
+      "daftar_gunungapi": [
+        {"name": "Anak Krakatau", "date": "2026-12-01"}
+      ]
+    },
+    {
+      "level": 4,
+      "status": "Level IV (Awas)",
+      "jumlah": 0,
+      "daftar_gunungapi": []
+    }
+  ]
+}

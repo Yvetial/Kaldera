@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "gunung_api": {
+        "code": "KRA",
+        "nama": "Anak Krakatau",
+        "deskripsi": "Terletak di Selat Sunda, Lampung.",
+        "status": 3,
+        "koordinat": {"latitude": -6.102, "longitude": 105.423},
+        "elevation": 157.0
+      },
+      "laporan_terakhir": {
+        "noticenumber": "202612100600",
+        "tanggal": "2026-12-10",
+        "dibuat_oleh": "Petugas Pengamat",
+        "visual": {
+          "deskripsi": "Gunung jelas. Asap putih tipis tinggi 50 m dari kawah.",
+          "lainnya": "Nihil",
+          "foto": null
+        },
+        "klimatologi": {"deskripsi": "Cuaca cerah, angin lemah ke timur, suhu 28&deg;C."},
+        "gempa": {
+          "deskripsi": ["1 kali gempa letusan, amplitudo 20 mm, durasi 45 detik."],
+          "grafik": ""
+        },
+        "rekomendasi": "1. Masyarakat dilarang mendekati kawah dalam radius 5 km.\r\n2. Wisatawan tidak diperbolehkan mendaki."
+      },
+      "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA/KRA",
+      "share": {
+        "url": "https://magma.esdm.go.id/volcano/activity-report/contoh/detail",
+        "description": "Laporan 6 Jam Anak Krakatau",
+        "photo": null
+      }
+    }
+  ],
+  "links": {"first": null, "last": null, "prev": null, "next": null},
+  "meta": {
+    "current_page": 1,
+    "from": 1,
+    "last_page": 1,
+    "path": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA",
+    "per_page": 15,
+    "to": 1,
+    "total": 1
+  }
+}

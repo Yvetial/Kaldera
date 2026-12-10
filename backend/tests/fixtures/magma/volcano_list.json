@@ -1,0 +1,47 @@
+[
+  {
+    "ga_code": "KRA",
+    "smithsonian_id": 262080,
+    "ga_nama_gapi": "Anak Krakatau",
+    "ga_kab_gapi": "KABUPATEN LAMPUNG SELATAN",
+    "ga_prov_gapi": "Lampung",
+    "ga_koter_gapi": "KABUPATEN LAMPUNG SELATAN",
+    "ga_elev_gapi": 157,
+    "ga_lat_gapi": -6.102,
+    "ga_lon_gapi": 105.423,
+    "ga_status": 3,
+    "has_vona": true,
+    "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/KRA",
+    "since": {"date": "2026-12-01", "timezone_type": 7, "timezone": "Asia/Jakarta"}
+  },
+  {
+    "ga_code": "SMR",
+    "smithsonian_id": 263300,
+    "ga_nama_gapi": "Semeru",
+    "ga_kab_gapi": "KABUPATEN LUMAJANG",
+    "ga_prov_gapi": "Jawa Timur",
+    "ga_koter_gapi": "KABUPATEN LUMAJANG",
+    "ga_elev_gapi": 3676,
+    "ga_lat_gapi": -8.108,
+    "ga_lon_gapi": 112.92,
+    "ga_status": 2,
+    "has_vona": true,
+    "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/SMR",
+    "since": {"date": "2026-11-20", "timezone_type": 7, "timezone": "Asia/Jakarta"}
+  },
+  {
+    "ga_code": "MER",
+    "smithsonian_id": 263250,
+    "ga_nama_gapi": "Merapi",
+    "ga_kab_gapi": "KABUPATEN SLEMAN",
+    "ga_prov_gapi": "DI Yogyakarta",
+    "ga_koter_gapi": "KABUPATEN SLEMAN",
+    "ga_elev_gapi": 2968,
+    "ga_lat_gapi": -7.54,
+    "ga_lon_gapi": 110.446,
+    "ga_status": 1,
+    "has_vona": false,
+    "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/MER",
+    "since": {"date": "2026-10-02", "timezone_type": 7, "timezone": "Asia/Jakarta"}
+  }
+]

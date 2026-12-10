@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "gunung_api": {
+        "code": "MER",
+        "nama": "Merapi",
+        "deskripsi": "Terletak di DI Yogyakarta dan Jawa Tengah.",
+        "status": 1,
+        "koordinat": {"latitude": -7.54, "longitude": 110.446},
+        "elevation": 2968.0
+      },
+      "laporan_terakhir": {
+        "noticenumber": "202612102400",
+        "tanggal": "2026-12-10",
+        "dibuat_oleh": "Petugas Pengamat",
+        "visual": {
+          "deskripsi": "Gunung jelas, asap putih tipis tinggi 100 m.",
+          "lainnya": "Nihil",
+          "foto": null
+        },
+        "klimatologi": {"deskripsi": "Cuaca cerah, angin lemah ke barat."},
+        "gempa": {
+          "deskripsi": ["1 kali gempa guguran, amplitudo 5 mm, durasi 30 detik."],
+          "grafik": ""
+        },
+        "rekomendasi": "1. Masyarakat tidak beraktivitas di kawasan rawan bencana.\r\n2. Ikuti arahan petugas."
+      },
+      "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/MER",
+      "share": {
+        "url": "https://magma.esdm.go.id/volcano/activity-report/contoh-merapi/detail",
+        "description": "Laporan 24 Jam Merapi",
+        "photo": null
+      }
+    }
+  ],
+  "links": {"first": null, "last": null, "next": null, "prev": null},
+  "meta": {"current_page": 1, "from": 1, "last_page": 1, "per_page": 15, "to": 1, "total": 1}
+}

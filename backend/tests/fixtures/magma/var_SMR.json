@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "gunung_api": {
+        "code": "SMR",
+        "nama": "Semeru",
+        "deskripsi": "Terletak di Jawa Timur.",
+        "status": 2,
+        "koordinat": {"latitude": -8.108, "longitude": 112.92},
+        "elevation": 3676.0
+      },
+      "laporan_terakhir": {
+        "noticenumber": "202612101200",
+        "tanggal": "2026-12-10",
+        "dibuat_oleh": "Petugas Pengamat",
+        "visual": {
+          "deskripsi": "Gunung jelas, asap putih kelabu tinggi 300 m.",
+          "lainnya": "Nihil",
+          "foto": null
+        },
+        "klimatologi": {"deskripsi": "Cuaca cerah, angin lemah ke timur."},
+        "gempa": {
+          "deskripsi": ["2 kali gempa letusan, amplitudo 22 mm, durasi 107 detik."],
+          "grafik": ""
+        },
+        "rekomendasi": "1. Masyarakat dilarang beraktivitas dalam radius 5 km dari kawah.\r\n2. Waspadai aliran lahar di lembah."
+      },
+      "url": "https://vsi.esdm.go.id/data/api/v2/volcano/var/SMR",
+      "share": {
+        "url": "https://magma.esdm.go.id/volcano/activity-report/contoh-semeru/detail",
+        "description": "Laporan 6 Jam Semeru",
+        "photo": null
+      }
+    }
+  ],
+  "links": {"first": null, "last": null, "prev": null, "next": null},
+  "meta": {"current_page": 1, "from": 1, "last_page": 1, "per_page": 15, "to": 1, "total": 1}
+}

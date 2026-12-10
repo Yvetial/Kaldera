@@ -1,0 +1,135 @@
+"""Konfigurasi KALDERA dari variabel lingkungan.
+
+Tidak ada kredensial yang ditulis di kode. Nilai default di sini hanya untuk
+pengembangan lokal dan tidak boleh dipakai di demo publik.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = BACKEND_DIR.parent
+
+load_dotenv(PROJECT_ROOT / ".env")
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, "").strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def env_list(name: str, default: str = "") -> list[str]:
+    raw = os.getenv(name, default)
+    return [item.strip().upper() for item in raw.split(",") if item.strip()]
+
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+
+    SQLALCHEMY_DATABASE_URI = os.getenv(
+        "DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'kaldera.db'}"
+    )
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, batas unggah GPX
+
+    # --- MAGMA ---
+    MAGMA_BASE_URL = os.getenv("MAGMA_BASE_URL", "https://vsi.esdm.go.id/data").rstrip("/")
+    MAGMA_APP_ID = os.getenv("MAGMA_APP_ID", "")
+    MAGMA_SECRET_KEY = os.getenv("MAGMA_SECRET_KEY", "")
+    MAGMA_MODE = os.getenv("MAGMA_MODE", "mock").strip().lower()
+    MAGMA_TIMEOUT_SECONDS = env_int("MAGMA_TIMEOUT_SECONDS", 15)
+    MAGMA_MAX_RETRIES = env_int("MAGMA_MAX_RETRIES", 3)
+    MAGMA_FIXTURE_DIR = Path(
+        os.getenv("MAGMA_FIXTURE_DIR", str(BACKEND_DIR / "tests" / "fixtures" / "magma"))
+    )
+    # Token dipakai ulang antar-restart; berkas dibuat dengan izin 0600.
+    MAGMA_TOKEN_FILE = Path(
+        os.getenv("MAGMA_TOKEN_FILE", str(BACKEND_DIR / ".cache" / "magma_token.json"))
+    )
+    WATCHED_VOLCANO_CODES = env_list("WATCHED_VOLCANO_CODES", "KRA,SMR,MER")
+
+    # Interval polling (detik). Tidak ada yang di bawah 60 detik.
+    POLLER_ENABLED = env_bool("POLLER_ENABLED", False)
+    POLL_INTERVALS = {
+        "volcano_list": 24 * 60 * 60,
+        "status_date": 10 * 60,
+        "var": 30 * 60,
+        "ven": 5 * 60,
+        "vona": 5 * 60,
+        "cap_feed": 60,
+        "ground_movement": 10 * 60,
+        "earthquake": 10 * 60,
+    }
+
+    # --- Cuaca ---
+    WEATHER_ENABLED = env_bool("WEATHER_ENABLED", False)
+    BMKG_BASE_URL = os.getenv(
+        "BMKG_BASE_URL", "https://api.bmkg.go.id/publik/prakiraan-cuaca"
+    )
+    OPENMETEO_BASE_URL = os.getenv(
+        "OPENMETEO_BASE_URL", "https://api.open-meteo.com/v1/forecast"
+    )
+    WEATHER_CACHE_SECONDS = 3 * 60 * 60
+    WEATHER_RULES_PATH = Path(
+        os.getenv("WEATHER_RULES_PATH", str(PROJECT_ROOT / "config" / "weather_rules.yaml"))
+    )
+
+    # --- Ambang kedaluwarsa data (detik) ---
+    STALE_THRESHOLDS = {
+        "volcano": env_int("STALE_VOLCANO_SECONDS", 30 * 60),
+        "cap": env_int("STALE_CAP_SECONDS", 5 * 60),
+        "var": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
+        "ven": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
+        "vona": env_int("STALE_VAR_SECONDS", 2 * 60 * 60),
+        "weather_bmkg": env_int("STALE_WEATHER_SECONDS", 6 * 60 * 60),
+        "weather_openmeteo": env_int("STALE_WEATHER_SECONDS", 6 * 60 * 60),
+    }
+
+    # --- Rencana pendakian ---
+    PLAN_TOKEN_BYTES = 24
+    PLAN_RETENTION_DAYS = env_int("PLAN_RETENTION_DAYS", 7)
+    PLAN_MAX_TOLERANCE_MINUTES = env_int("PLAN_MAX_TOLERANCE_MINUTES", 720)
+    OVERDUE_CHECK_SECONDS = env_int("OVERDUE_CHECK_SECONDS", 60)
+
+    # --- SMTP ---
+    SMTP_HOST = os.getenv("SMTP_HOST", "")
+    SMTP_PORT = env_int("SMTP_PORT", 587)
+    SMTP_USER = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM = os.getenv("SMTP_FROM", "kaldera@localhost")
+
+    # --- Path data ---
+    DATA_DIR = Path(os.getenv("DATA_DIR", str(PROJECT_ROOT / "data")))
+    SNAPSHOT_DIR = Path(os.getenv("SNAPSHOT_DIR", str(BACKEND_DIR / "snapshots")))
+    AUTO_CREATE_DB = env_bool("AUTO_CREATE_DB", True)
+
+    # --- Batas laju ---
+    RATELIMIT_ENABLED = env_bool("RATELIMIT_ENABLED", True)
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    RATELIMIT_DEFAULT = "200 per minute"
+    RATE_LIMIT_PLAN_CREATE = "10 per hour"
+    RATE_LIMIT_CHECKIN = "60 per minute"
+    RATE_LIMIT_SOS = "10 per minute"
+    RATE_LIMIT_LOGIN = "10 per hour"
+
+
+class TestConfig(Config):
+    TESTING = True
+    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    MAGMA_MODE = "mock"
+    POLLER_ENABLED = False
+    WEATHER_ENABLED = False
+    RATELIMIT_ENABLED = False
