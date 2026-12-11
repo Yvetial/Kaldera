@@ -1,6 +1,6 @@
 import { ExternalLink, FileText, Radio, ShieldAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { formatDate, formatDateTime } from "@/lib/format"
+import { formatDate, formatDateTime, formatVenDescription } from "@/lib/format"
 import { levelMeta } from "@/lib/status"
 import type { VolcanoDetail } from "@/types/api"
 import { SourceFooter } from "@/components/shared/source-footer"
@@ -102,7 +102,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
               <p className="font-medium">{ven.level_label}</p>
               <p className="text-xs text-muted-foreground">{formatDateTime(ven.local_datetime)}</p>
               <p className="line-clamp-5 whitespace-pre-line text-[0.8125rem] leading-relaxed text-muted-foreground">
-                {ven.description ?? ven.recommendation ?? "Deskripsi tidak tersedia."}
+                {formatVenDescription(ven.description ?? ven.recommendation)}
               </p>
             </div>
           ) : (

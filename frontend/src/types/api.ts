@@ -51,7 +51,7 @@ export type LatestVen = {
   time_zone: string
   level_label: string
   recommendation: string | null
-  description: string | null
+  description: string | Record<string, unknown> | null
   source?: string
   source_time?: string | null
   fetched_at?: string | null

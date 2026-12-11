@@ -104,3 +104,14 @@ export function toIsoFromJakartaInput(value: string): string {
   const date = new Date(`${value}:00+07:00`)
   return Number.isNaN(date.getTime()) ? "" : date.toISOString()
 }
+
+/** VEN MAGMA menyimpan deskripsi sebagai teks atau objek visual/instrumental. */
+export function formatVenDescription(value: unknown): string {
+  if (typeof value === "string") return value.trim() || "Deskripsi tidak tersedia."
+  if (!value || typeof value !== "object") return "Deskripsi tidak tersedia."
+  const record = value as Record<string, unknown>
+  const parts = [record.visual, record.instrumental].filter(
+    (part): part is string => typeof part === "string" && part.trim().length > 0,
+  )
+  return parts.length ? parts.join(" ") : "Deskripsi tidak tersedia."
+}
