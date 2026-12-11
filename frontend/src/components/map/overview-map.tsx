@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { Map as MapLibreMap } from "maplibre-gl"
-import { Layers, LocateFixed, Minus, Plus, RotateCcw } from "lucide-react"
+import { Layers, LocateFixed, Minus, MountainSnow, Plus, RotateCcw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { VolcanoSummary } from "@/types/api"
 import { overviewStyle } from "@/maps/styles"
@@ -27,6 +27,17 @@ const MAX_BOUNDS: [[number, number], [number, number]] = [
   [88, -18],
   [148, 12],
 ]
+
+/** Relief 3D memakai tile terrarium dari proxy backend (DEMNAS, BIG). */
+const TERRAIN_SOURCE = {
+  type: "raster-dem" as const,
+  tiles: ["/api/terrain/demnas/{z}/{x}/{y}.png"],
+  tileSize: 256,
+  encoding: "terrarium" as const,
+  maxzoom: 14,
+  attribution: "DEMNAS, Badan Informasi Geospasial (BIG)",
+}
+const TERRAIN_MIN_ZOOM = 5.2
 
 function mercator(lat: number) {
   return Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
@@ -58,10 +69,16 @@ export function OverviewMap({
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const [labelsOn, setLabelsOn] = useState(true)
+  const [relief, setRelief] = useState(false)
+  const [reliefFailed, setReliefFailed] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const volcanoesRef = useRef(volcanoes)
   volcanoesRef.current = volcanoes
+  const reliefRef = useRef(relief)
+  reliefRef.current = relief
+  const selectedRef = useRef(selectedCode)
+  selectedRef.current = selectedCode
 
   const updatePositions = useCallback(() => {
     frameRef.current = null
@@ -81,6 +98,38 @@ export function OverviewMap({
     frameRef.current = window.requestAnimationFrame(updatePositions)
   }, [updatePositions])
 
+  /** Terrain hanya dipasang saat relief aktif dan zoom cukup untuk tile DEMNAS. */
+  const applyRelief = useCallback(() => {
+    const map = mapRef.current
+    if (!map) return
+    const active = reliefRef.current && map.getZoom() >= TERRAIN_MIN_ZOOM
+    try {
+      if (active) {
+        if (!map.getSource("demnas")) map.addSource("demnas", TERRAIN_SOURCE)
+        if (!map.getTerrain()) map.setTerrain({ source: "demnas", exaggeration: 1.1 })
+      } else if (map.getTerrain()) {
+        map.setTerrain(null)
+      }
+    } catch {
+      // Style belum siap; zoomend/moveend berikutnya akan mencoba lagi.
+    }
+  }, [])
+
+  const focus3D = useCallback((code: string) => {
+    const map = mapRef.current
+    if (!map || !reliefRef.current) return
+    const volcano = volcanoesRef.current.find((item) => item.code === code)
+    if (!volcano) return
+    map.flyTo({
+      center: [volcano.longitude, volcano.latitude],
+      zoom: 11.2,
+      pitch: 58,
+      bearing: -18,
+      duration: 1500,
+    })
+    map.once("moveend", applyRelief)
+  }, [applyRelief])
+
   useEffect(() => {
     let disposed = false
     let map: MapLibreMap | null = null
@@ -96,7 +145,8 @@ export function OverviewMap({
           fitBoundsOptions: { padding: 24 },
           attributionControl: false,
           maxBounds: MAX_BOUNDS,
-          maxZoom: 10,
+          maxZoom: 13,
+          maxPitch: 70,
           minZoom: 2.6,
           renderWorldCopies: false,
           dragRotate: false,
@@ -121,6 +171,7 @@ export function OverviewMap({
         map.on("resize", clampToIndonesia)
         map.on("move", schedulePositions)
         map.on("zoom", schedulePositions)
+        map.on("zoomend", applyRelief)
         map.on("resize", schedulePositions)
         map.on("error", () => {
           if (!map?.isStyleLoaded()) setFailed(true)
@@ -134,7 +185,54 @@ export function OverviewMap({
       map?.remove()
       mapRef.current = null
     }
-  }, [schedulePositions, updatePositions])
+  }, [applyRelief, schedulePositions, updatePositions])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    applyRelief()
+    if (!relief) {
+      map.easeTo({ pitch: 0, duration: 450 })
+      return
+    }
+    const target =
+      volcanoesRef.current.find((item) => item.code === selectedRef.current) ??
+      volcanoesRef.current[0]
+    if (target && map.getZoom() < TERRAIN_MIN_ZOOM) {
+      // Dari tampilan Indonesia, langsung dekati gunung agar relief terlihat.
+      map.flyTo({
+        center: [target.longitude, target.latitude],
+        zoom: 9.5,
+        pitch: 55,
+        duration: 1400,
+      })
+      map.once("moveend", applyRelief)
+    } else {
+      map.easeTo({ pitch: 55, duration: 750 })
+    }
+    map.setSky({
+      "sky-color": "#0a141c",
+      "horizon-color": "#182832",
+      "fog-color": "#0a141c",
+      "sky-horizon-blend": 0.8,
+      "horizon-fog-blend": 0.7,
+      "fog-ground-blend": 0.4,
+    })
+
+    let failures = 0
+    const onError = (event: unknown) => {
+      if ((event as { sourceId?: string }).sourceId !== "demnas") return
+      failures += 1
+      if (failures >= 3) {
+        setReliefFailed(true)
+        setRelief(false)
+      }
+    }
+    map.on("error", onError)
+    return () => {
+      map.off("error", onError)
+    }
+  }, [applyRelief, ready, relief])
 
   useEffect(() => {
     if (ready) {
@@ -233,7 +331,10 @@ export function OverviewMap({
               setHovered(null)
               onHover(null)
             }}
-            onClick={() => onSelect(code)}
+            onClick={() => {
+              focus3D(code)
+              onSelect(code)
+            }}
           >
             {isHot ? (
               <span
@@ -314,6 +415,14 @@ export function OverviewMap({
         </MapButton>
         <MapButton
           className="hidden sm:flex"
+          label={relief ? "Matikan relief 3D" : "Aktifkan relief 3D"}
+          pressed={relief}
+          onClick={() => setRelief((value) => !value)}
+        >
+          <MountainSnow className="size-4" aria-hidden="true" />
+        </MapButton>
+        <MapButton
+          className="hidden sm:flex"
           label={labelsOn ? "Sembunyikan label tempat" : "Tampilkan label tempat"}
           pressed={labelsOn}
           onClick={() => {
@@ -325,6 +434,17 @@ export function OverviewMap({
           <Layers className="size-4" aria-hidden="true" />
         </MapButton>
       </div>
+
+      {relief ? (
+        <p className="pointer-events-none absolute bottom-3 right-3 z-20 rounded bg-map-deep/85 px-2 py-1 text-[0.5625rem] text-white/60">
+          Relief 3D · DEMNAS, BIG
+        </p>
+      ) : null}
+      {reliefFailed ? (
+        <p className="pointer-events-none absolute bottom-3 right-3 z-20 rounded bg-map-deep/90 px-2 py-1 text-[0.5625rem] text-status-2">
+          Relief 3D tidak tersedia · periksa koneksi backend
+        </p>
+      ) : null}
     </div>
   )
 }
