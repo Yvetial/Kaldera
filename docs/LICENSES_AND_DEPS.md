@@ -68,15 +68,3 @@ Tidak ada API ML atau layanan cuaca proprietary berbayar dalam modul ini.
 Setiap objek prediksi dan ringkasan analisis wajib memuat teks persis:
 
 > Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG.
-
-## Frontend Base Design
-
-- Tidak ada dependency frontend dan tidak ada build step: HTML, CSS, dan
-  JavaScript native.
-- Basemap: **Natural Earth 1:50m**, public domain, disimpan lokal sebagai
-  `frontend/assets/beranda-basemap.jpg`.
-- Font: **Plus Jakarta Sans**, SIL Open Font License 1.1. Salinan lisensi ada
-  di `frontend/assets/fonts/OFL.txt`.
-- Data contoh enam gunung: `frontend/data/mountains.json`, bukan data resmi.
-- Atribusi peta dan cuaca tampil di UI: Natural Earth (public domain) dan
-  Open-Meteo CC-BY 4.0.
