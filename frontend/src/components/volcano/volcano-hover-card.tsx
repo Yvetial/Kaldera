@@ -155,7 +155,7 @@ export function VolcanoHoverCard({
             </p>
             <p className="mt-1 text-[0.5625rem] text-muted-foreground">
               {risk
-                ? `Wind chill ${risk.windChillC != null ? `${risk.windChillC.toFixed(1).replace(".", ",")}°C` : "tidak tersedia"} · indikator internal`
+                ? `${risk.trailName ? `${risk.trailName} · ` : ""}Wind chill ${risk.windChillC != null ? `${risk.windChillC.toFixed(1).replace(".", ",")}°C` : "tidak tersedia"}`
                 : riskLoading
                   ? "Memuat model risiko hipotermia"
                   : weather
