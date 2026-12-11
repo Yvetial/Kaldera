@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 
 from flask import Blueprint, current_app, jsonify, request
 
 from ..extensions import db
 from ..models import Mountain, Poi, Trail, Volcano
 from ..orchestrator.bundle_builder import DEFAULT_HOURS, build_bundle
+from ..orchestrator.summary import SUMMARY_HOURS_DEFAULT, build_hypothermia_summary
 from ..services.weather_client import WeatherClient
 from ..utils import error, iso, utcnow
 
@@ -75,3 +77,56 @@ def offline_bundle(mountain: str):
     # Semua endpoint publik KALDERA memakai envelope `data`. Frontend membaca
     # `data.supporting_weather` dan `data.trails[].segment_hypothermia_risk`.
     return jsonify({"data": bundle})
+
+@bp.get("/api/v1/mountains/<mountain>/hypothermia-summary")
+def hypothermia_summary(mountain: str):
+    """Ringkasan risiko hipotermia (ringan, untuk hover card beranda)."""
+    if not SLUG.match(_slug(mountain)):
+        return error("Nama gunung tidak valid.", 422)
+
+    row = _find_mountain(mountain)
+    slug = _slug(mountain)
+    volcano = None
+    if row is not None and row.magma_code:
+        volcano = Volcano.query.filter_by(code=row.magma_code).first()
+    if volcano is None:
+        # Gunung tanpa baris Mountain/geometri: pakai puncak dari cache MAGMA.
+        volcano = next(
+            (item for item in Volcano.query.all() if _slug(item.name) == slug),
+            None,
+        )
+    if row is None and volcano is None:
+        return error("Gunung belum terdaftar untuk analisis hipotermia.", 404)
+
+    hours = request.args.get("hours", default=SUMMARY_HOURS_DEFAULT, type=int)
+    if hours is None or not 1 <= hours <= 12:
+        return error("hours harus antara 1 dan 12.", 422)
+
+    trails = (
+        Trail.query.filter_by(mountain_id=row.id).order_by(Trail.name).all()
+        if row is not None
+        else []
+    )
+    pois = (
+        Poi.query.filter_by(mountain_id=row.id).order_by(Poi.id).all()
+        if row is not None
+        else []
+    )
+    pois_by_trail: dict[int, list] = {}
+    for poi in pois:
+        if poi.trail_id is not None:
+            pois_by_trail.setdefault(poi.trail_id, []).append(poi)
+
+    summary = build_hypothermia_summary(
+        mountain=row
+        or SimpleNamespace(
+            id=None, name=volcano.name, magma_code=volcano.code
+        ),
+        trails=trails,
+        volcano=volcano,
+        pois_by_trail=pois_by_trail,
+        hours=hours,
+        client=WeatherClient.from_config(current_app.config),
+    )
+    return jsonify({"data": summary})
+

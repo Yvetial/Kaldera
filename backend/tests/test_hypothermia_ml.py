@@ -1,4 +1,4 @@
-"""Kontrak model, cache cuaca, dan integrasi bundle hipotermia."""
+﻿"""Kontrak model, cache cuaca, dan integrasi bundle hipotermia."""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -192,3 +192,48 @@ def test_offline_bundle_endpoint(client, seeded, monkeypatch):
     assert bundle["trails"]
     assert bundle["trails"][0]["segment_hypothermia_risk"]
     assert stub.calls > 0
+
+def test_hypothermia_summary_endpoint(client, seeded, monkeypatch):
+    from app.api import bundles as bundles_api
+
+    stub = StubWeatherClient()
+    monkeypatch.setattr(
+        bundles_api.WeatherClient,
+        "from_config",
+        classmethod(lambda _cls, _config: stub),
+    )
+
+    response = client.get(
+        "/api/v1/mountains/Anak%20Krakatau/hypothermia-summary?hours=3"
+    )
+    assert response.status_code == 200
+    summary = response.get_json()["data"]
+
+    assert summary["risk"] is not None
+    assert summary["risk"]["disclaimer"] == DISCLAIMER
+    assert "Aman" not in summary["risk"]["hypothermia_risk_label"]
+    assert summary["risk"]["primary_factors"]
+    assert summary["trails"][0]["risk"]["checkpoint_name"]
+    assert summary["model_available"] is True
+    assert stub.calls >= 1
+
+
+def test_hypothermia_summary_falls_back_to_magma_summit(client, seeded, monkeypatch):
+    from app.api import bundles as bundles_api
+
+    stub = StubWeatherClient()
+    monkeypatch.setattr(
+        bundles_api.WeatherClient,
+        "from_config",
+        classmethod(lambda _cls, _config: stub),
+    )
+
+    response = client.get("/api/v1/mountains/Semeru/hypothermia-summary?hours=2")
+    assert response.status_code == 200
+    summary = response.get_json()["data"]
+
+    # Semeru belum punya geometri jalur; estimasi puncak tetap tersedia.
+    assert summary["risk"]["checkpoint_name"] == "Puncak (estimasi)"
+    assert summary["trails"][0]["estimated"] is True
+    assert summary["disclaimer"] == DISCLAIMER
+
