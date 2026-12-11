@@ -114,7 +114,7 @@ def _configure_logging() -> None:
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .api import alerts, hazards, health, manager, offline, source, volcanoes
+    from .api import alerts, bundles, hazards, health, manager, offline, source, volcanoes
     from .plans.routes import bp as plans_bp
     from .trails.routes import bp as trails_bp
 
@@ -126,6 +126,7 @@ def _register_blueprints(app: Flask) -> None:
         trails_bp,
         source.bp,
         offline.bp,
+        bundles.bp,
         plans_bp,
         manager.bp,
     ):

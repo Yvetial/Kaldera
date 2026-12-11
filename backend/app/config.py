@@ -97,6 +97,13 @@ class Config:
     OPENMETEO_BASE_URL = os.getenv(
         "OPENMETEO_BASE_URL", "https://api.open-meteo.com/v1/forecast"
     )
+    HYPOTHERMIA_CACHE_DB = Path(
+        os.getenv(
+            "HYPOTHERMIA_CACHE_DB",
+            str(BACKEND_DIR / ".cache" / "hypothermia_weather.sqlite3"),
+        )
+    )
+    HYPOTHERMIA_CACHE_SECONDS = env_int("HYPOTHERMIA_CACHE_SECONDS", 3 * 60 * 60)
     WEATHER_CACHE_SECONDS = 3 * 60 * 60
     WEATHER_FETCH_WORKERS = env_int("WEATHER_FETCH_WORKERS", 4)
     WEATHER_STALE_FALLBACK = env_bool("WEATHER_STALE_FALLBACK", True)

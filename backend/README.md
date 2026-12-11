@@ -65,8 +65,21 @@ Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
 | `GET /api/compare?trails=a,b` | perbandingan faktor, tanpa skor tunggal |
 | `GET /api/source?code=&limit=` | nilai mentah MAGMA untuk pencocokan panitia |
 | `GET /api/offline`, `GET /api/offline/{mountain}/manifest` | paket offline |
+| `GET /api/v1/mountains/{id}/offline-bundle?hours=` | paket `data`: MAGMA resmi, cuaca Open-Meteo, risiko hipotermia per pos |
 | `POST /api/plans`, `/checkin`, `/close`, `POST /api/sos` | rencana, check-in, SOS idempoten |
 | `POST /api/auth/login`, `GET /api/manager/*`, `POST /api/manager/sos/{id}/close` | dashboard pengelola (login) |
+
+## Modul Risiko Hipotermia
+
+- Latih ulang artefak dari `backend`: `python -m app.ml.train_hypothermia`.
+  Skrip menolak menyimpan model bila Macro F1 test <= 0,90.
+- Artefak: `backend/app/ml/hypothermia_hgb.joblib` (HGB, delapan fitur,
+  baseline Explainable AI, metadata domain `cold_stress_only`).
+- Endpoint memakai envelope `data`. `official_magma` tetap terpisah dan tidak
+  diubah model; hasil analisis ada di `data.supporting_weather` dan
+  `data.trails[].segment_hypothermia_risk`.
+- Cuaca diambil dari Open-Meteo dengan cache SQLite
+  (`HYPOTHERMIA_CACHE_DB`, bawaan 3 jam). Tidak ada API proprietary.
 
 ## Keamanan
 
