@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']});
+const page = await browser.newPage();
+await page.setViewport({width:1440,height:960});
+const res=[]; page.on('response',r=>{if(r.url().includes('openfreemap')) res.push([r.status(),r.url().slice(0,110)])});
+await page.goto('http://127.0.0.1:5173/', {waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,9000));
+console.log(res.slice(0,15));
+console.log('count',res.length);
+await browser.close();

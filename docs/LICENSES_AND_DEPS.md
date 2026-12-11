@@ -68,3 +68,20 @@ Tidak ada API ML atau layanan cuaca proprietary berbayar dalam modul ini.
 Setiap objek prediksi dan ringkasan analisis wajib memuat teks persis:
 
 > Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG.
+
+## Aset Peta dan Tipografi Frontend
+
+- **MapLibre GL JS** versi 6.x — BSD-3-Clause. Renderer peta vektor dan terrain.
+- **OpenFreeMap** (`https://tiles.openfreemap.org`) — tile vektor dan gaya; data
+  peta berasal dari **OpenStreetMap** (ODbL 1.0). Atribusi “© OpenStreetMap
+  contributors” ditampilkan di peta.
+- **DEMNAS** — Badan Informasi Geospasial (BIG). Tile elevasi diambil melalui
+  `exportImage` dan diubah menjadi terrarium PNG oleh backend KALDERA. Data
+  DEMNAS tidak dipakai untuk penilaian medan.
+- **Terrarium elevation tiles** (`elevation-tiles-prod`, Mapzen) — fallback
+  ketika DEMNAS tidak mencakup area (laut, pulau kecil) atau gagal. Atribusi
+  sumber dikirim lewat header `X-Terrain-Source`.
+- **Archivo Variable** dan **IBM Plex Mono** — SIL Open Font License 1.1,
+  dimuat lokal melalui `@fontsource`.
+- **Lucide** ikon — ISC License.
+- **shadcn/ui** dan **Radix UI** — MIT License.

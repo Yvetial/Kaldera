@@ -1,0 +1,101 @@
+import Dexie, { type EntityTable } from "dexie"
+import type { Conditions, OfflineBundle, TrailDetail, VolcanoSummary } from "@/types/api"
+
+export type StoredPackage = {
+  key: string
+  mountain: string
+  magma_code: string
+  version: string
+  downloaded_at: string
+  size_bytes: number
+  bundle: OfflineBundle
+  volcano: VolcanoSummary
+  trails: TrailDetail[]
+  trail_conditions: Conditions[]
+}
+
+export type QueuedEvent = {
+  id?: number
+  kind: "checkin" | "sos" | "close"
+  plan_token: string
+  client_event_id: string
+  created_at: string
+  payload: Record<string, unknown>
+  attempts: number
+  last_error: string | null
+}
+
+const db = new Dexie("kaldera-offline") as Dexie & {
+  packages: EntityTable<StoredPackage, "key">
+  events: EntityTable<QueuedEvent, "id">
+}
+
+db.version(1).stores({
+  packages: "key, mountain, magma_code, downloaded_at",
+  events: "++id, plan_token, kind, client_event_id, created_at",
+})
+
+export async function listStoredPackages(): Promise<StoredPackage[]> {
+  return db.packages.orderBy("downloaded_at").reverse().toArray()
+}
+
+export async function getStoredPackage(key: string): Promise<StoredPackage | undefined> {
+  return db.packages.get(key)
+}
+
+export async function findStoredPackageForTrail(trailId: number): Promise<StoredPackage | null> {
+  const packages = await db.packages.toArray()
+  return packages.find((record) => record.trails.some((trail) => trail.id === trailId)) ?? null
+}
+
+export async function saveStoredPackage(record: StoredPackage): Promise<void> {
+  await db.packages.put(record)
+}
+
+export async function deleteStoredPackage(key: string): Promise<void> {
+  await db.packages.delete(key)
+  await db.events.where("plan_token").equals(key).delete()
+}
+
+export async function queueEvent(event: Omit<QueuedEvent, "id" | "attempts" | "last_error">): Promise<number> {
+  const existing = await db.events
+    .where("client_event_id")
+    .equals(event.client_event_id)
+    .first()
+  if (existing?.id) return existing.id
+  const id = await db.events.add({ ...event, attempts: 0, last_error: null })
+  return Number(id)
+}
+
+export async function pendingEvents(planToken?: string): Promise<QueuedEvent[]> {
+  if (planToken) {
+    return db.events.where("plan_token").equals(planToken).sortBy("created_at")
+  }
+  return db.events.orderBy("created_at").toArray()
+}
+
+export async function pendingEventCount(planToken?: string): Promise<number> {
+  if (planToken) return db.events.where("plan_token").equals(planToken).count()
+  return db.events.count()
+}
+
+export async function failEvent(id: number, message: string): Promise<void> {
+  const event = await db.events.get(id)
+  if (!event) return
+  await db.events.update(id, { attempts: event.attempts + 1, last_error: message })
+}
+
+export async function removeEvent(id: number): Promise<void> {
+  await db.events.delete(id)
+}
+
+export async function clearEvents(): Promise<void> {
+  await db.events.clear()
+}
+
+export async function lastSyncedAt(): Promise<string | null> {
+  const latest = await db.packages.orderBy("downloaded_at").last()
+  return latest?.downloaded_at ?? null
+}
+
+export { db }

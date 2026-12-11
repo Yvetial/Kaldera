@@ -1,0 +1,105 @@
+/** Klien API KALDERA. Semua panggilan lewat origin yang sama (`/api`),
+ *  sehingga token pengelola tidak pernah menyentuh layanan pihak ketiga.
+ */
+
+export class ApiError extends Error {
+  status: number
+  details?: unknown
+  hint?: string | null
+
+  constructor(message: string, status: number, details?: unknown, hint?: string | null) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+    this.details = details
+    this.hint = hint ?? null
+  }
+}
+
+const MANAGER_TOKEN_KEY = "kaldera.manager.token"
+
+export function getManagerToken(): string | null {
+  try {
+    return sessionStorage.getItem(MANAGER_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setManagerToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(MANAGER_TOKEN_KEY, token)
+    else sessionStorage.removeItem(MANAGER_TOKEN_KEY)
+  } catch {
+    /* penyimpanan diblokir: sesi hanya berlaku di memori halaman */
+  }
+}
+
+type RequestOptions = {
+  method?: string
+  body?: unknown
+  signal?: AbortSignal
+  auth?: boolean
+  timeoutMs?: number
+}
+
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", body, signal, auth = false, timeoutMs = 20000 } = options
+  const headers: Record<string, string> = { Accept: "application/json" }
+  if (body !== undefined) headers["Content-Type"] = "application/json"
+  if (auth) {
+    const token = getManagerToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  if (signal) {
+    if (signal.aborted) controller.abort()
+    else signal.addEventListener("abort", () => controller.abort(), { once: true })
+  }
+
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+      credentials: "same-origin",
+    })
+  } catch (error) {
+    window.clearTimeout(timer)
+    if ((error as Error).name === "AbortError") {
+      throw new ApiError("Permintaan melewati batas waktu.", 0)
+    }
+    throw new ApiError("Tidak dapat menghubungi server KALDERA.", 0)
+  }
+  window.clearTimeout(timer)
+
+  const text = await response.text()
+  let payload: unknown = null
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      payload = null
+    }
+  }
+
+  if (!response.ok) {
+    const record = (payload ?? {}) as Record<string, unknown>
+    const message =
+      typeof record.error === "string"
+        ? record.error
+        : `Permintaan gagal (${response.status}).`
+    throw new ApiError(
+      message,
+      response.status,
+      record.details,
+      typeof record.hint === "string" ? record.hint : null,
+    )
+  }
+
+  return payload as T
+}

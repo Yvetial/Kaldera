@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']});
+const page = await browser.newPage();
+await page.setViewport({width:1440,height:960});
+await page.goto('http://127.0.0.1:5173/', {waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,6000));
+const z=()=>page.evaluate(()=>{const m=window.__kalderaMap; return m?{zoom:+m.getZoom().toFixed(2),center:m.getCenter().toArray().map(v=>+v.toFixed(2)),min:m.getMinZoom().toFixed(2)}:null});
+console.log('init', await z());
+await page.evaluate(()=>{[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Jawa')?.click()});
+await new Promise(r=>setTimeout(r,2500));
+console.log('jawa', await z());
+await page.screenshot({path:'/tmp/jawa2.png'});
+await page.evaluate(()=>{[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Sumatra')?.click()});
+await new Promise(r=>setTimeout(r,2500));
+console.log('sumatra', await z());
+await browser.close();

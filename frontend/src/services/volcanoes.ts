@@ -1,0 +1,62 @@
+import { apiFetch } from "./api"
+import type { FetchMeta, TrailSummary, VolcanoDetail, VolcanoSummary } from "@/types/api"
+
+export type VolcanoCollection = {
+  data: VolcanoSummary[]
+  fetched_at: string | null
+  stale: boolean
+  source: string
+  source_time: string | null
+  disclaimer: string
+  note?: string
+}
+
+export async function loadVolcanoIndex(signal?: AbortSignal): Promise<{
+  volcanoes: VolcanoSummary[]
+  trails: TrailSummary[]
+  trailCounts: Map<string, number>
+  demo: boolean
+  meta: FetchMeta & { source: string; source_time: string | null; disclaimer: string; note?: string }
+}> {
+  const [collection, trails] = await Promise.all([
+    apiFetch<VolcanoCollection>("/api/volcanoes", { signal }),
+    apiFetch<{ data: TrailSummary[] }>("/api/trails", { signal }),
+  ])
+  const trailCounts = new Map<string, number>()
+  for (const trail of trails.data) {
+    trailCounts.set(trail.magma_code, (trailCounts.get(trail.magma_code) ?? 0) + 1)
+  }
+  const demo = trails.data.some((trail) =>
+    (trail.data_source ?? "").toLowerCase().includes("contoh"),
+  )
+  return {
+    volcanoes: collection.data,
+    trails: trails.data,
+    trailCounts,
+    demo,
+    meta: {
+      fetched_at: collection.fetched_at,
+      stale: collection.stale,
+      source: collection.source,
+      source_time: collection.source_time,
+      disclaimer: collection.disclaimer,
+      note: collection.note,
+    },
+  }
+}
+
+export async function loadVolcano(code: string, signal?: AbortSignal): Promise<VolcanoDetail> {
+  const payload = await apiFetch<{ data: VolcanoDetail }>(`/api/volcanoes/${encodeURIComponent(code)}`, {
+    signal,
+  })
+  return payload.data
+}
+
+export async function loadVolcanoTrails(code: string, signal?: AbortSignal): Promise<TrailSummary[]> {
+  const volcano = await loadVolcano(code, signal)
+  const payload = await apiFetch<{ data: TrailSummary[] }>(
+    `/api/trails?mountain=${encodeURIComponent(volcano.name)}`,
+    { signal },
+  )
+  return payload.data
+}

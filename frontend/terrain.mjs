@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']});
+const page = await browser.newPage();
+await page.setViewport({width:1440,height:900});
+const res=[]; const errs=[];
+page.on('response', r=>{ if(r.url().includes('/api/terrain/')) res.push([r.status(), r.headers()['x-terrain-source'], r.url().split('/api')[1]])});
+page.on('console',m=>{if(m.type()==='error') errs.push(m.text().slice(0,120))});
+await page.goto('http://127.0.0.1:5173/gunung/KRA', {waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,4000));
+await page.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(e=>/3D/.test(e.innerText)); b?.click()});
+await new Promise(r=>setTimeout(r,9000));
+const info=await page.evaluate(()=>{const el=[...document.querySelectorAll('p')].find(e=>/DEMNAS|terrarium|Visualisasi medan/.test(e.innerText)); return {text:el?.innerText, canvas:[...document.querySelectorAll('canvas')].map(c=>({w:c.width,h:c.height, cls:c.className})), labels:[...document.querySelectorAll('[aria-label]')].map(e=>e.getAttribute('aria-label')).filter(l=>/medan/i.test(l))}});
+console.log(info);
+console.log('terrain responses', res.slice(0,8));
+console.log('errors', errs.slice(0,5));
+await page.screenshot({path:'/tmp/detail3d.png'});
+await browser.close();
