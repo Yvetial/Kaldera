@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { listSavedPlans, removeSavedPlan, savePlan } from "./plan-store"
+import { hikeRecordId, listSavedPlans, removeSavedPlan, savePlan } from "./plan-store"
 
 const store = new Map<string, string>()
 
@@ -47,5 +47,14 @@ describe("indeks rencana lokal", () => {
     expect(listSavedPlans()).toEqual([])
     store.set("kaldera.plans.v1", JSON.stringify([{ token: 1 }]))
     expect(listSavedPlans()).toEqual([])
+  })
+})
+
+describe("id catatan pendakian", () => {
+  it("stabil per rencana dan berbeda antar rencana", () => {
+    const first = hikeRecordId("token-uji-a")
+    expect(first).toMatch(/^hk[0-9a-f]{30}$/)
+    expect(hikeRecordId("token-uji-a")).toBe(first)
+    expect(hikeRecordId("token-uji-b")).not.toBe(first)
   })
 })

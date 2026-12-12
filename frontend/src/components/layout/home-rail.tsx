@@ -69,16 +69,18 @@ export function HomeRail() {
         >
           <Shield className="size-4.5" aria-hidden="true" />
         </Link>
-        <span
-          className="relative flex size-8 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
-          aria-label="Profil pendaki"
+        <Link
+          to="/akun"
+          title="Akun pendaki"
+          aria-label="Akun pendaki"
+          className="relative flex size-8 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           RA
           <span
             aria-hidden="true"
             className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-sidebar bg-pine"
           />
-        </span>
+        </Link>
       </div>
     </aside>
   )

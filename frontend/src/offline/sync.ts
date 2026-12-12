@@ -1,5 +1,18 @@
 import { checkIn, closePlan, sendSos } from "@/services/plans"
-import { queueEvent, pendingEvents, failEvent, removeEvent, pendingEventCount, type QueuedEvent } from "./db"
+import { isSignedIn, uploadHike } from "@/services/account"
+import {
+  queueEvent,
+  pendingEvents,
+  failEvent,
+  removeEvent,
+  pendingEventCount,
+  queueHikeUpload,
+  pendingHikeUploads,
+  failHikeUpload,
+  removeHikeUpload,
+  type QueuedEvent,
+} from "./db"
+import type { HikeRecordInput } from "@/types/api"
 
 export type SyncResult = { sent: number; failed: number; pending: number }
 
@@ -81,4 +94,43 @@ export async function enqueueClose(planToken: string): Promise<void> {
     created_at: new Date().toISOString(),
     payload: {},
   })
+}
+
+/**
+ * Simpan riwayat pendakian ke akun. Bila sedang offline atau belum masuk,
+ * catatan masuk antrean IndexedDB dan dikirim otomatis saat keduanya siap.
+ */
+export async function saveHikeToAccount(
+  payload: HikeRecordInput,
+): Promise<"synced" | "queued"> {
+  const online = typeof navigator === "undefined" ? true : navigator.onLine
+  if (isSignedIn() && online) {
+    try {
+      await uploadHike(payload)
+      return "synced"
+    } catch {
+      /* jaringan putus di tengah jalan: simpan ke antrean */
+    }
+  }
+  await queueHikeUpload(payload)
+  return "queued"
+}
+
+/** Kirim antrean unggahan riwayat; item gagal tetap menunggu percobaan berikutnya. */
+export async function syncPendingHikes(): Promise<{ sent: number; pending: number }> {
+  const items = await pendingHikeUploads()
+  if (!isSignedIn() || !items.length) return { sent: 0, pending: items.length }
+
+  let sent = 0
+  for (const item of items) {
+    if (!item.id) continue
+    try {
+      await uploadHike(item.payload)
+      await removeHikeUpload(item.id)
+      sent += 1
+    } catch (error) {
+      await failHikeUpload(item.id, error instanceof Error ? error.message : "Gagal mengunggah")
+    }
+  }
+  return { sent, pending: items.length - sent }
 }

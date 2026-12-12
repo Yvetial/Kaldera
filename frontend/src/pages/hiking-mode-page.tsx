@@ -5,6 +5,7 @@ import {
   BatteryMedium,
   Check,
   ChevronLeft,
+  CloudUpload,
   Crosshair,
   Footprints,
   LocateFixed,
@@ -19,14 +20,14 @@ import {
 import { useApi } from "@/hooks/use-api"
 import { loadPlan, checkIn, sendSos } from "@/services/plans"
 import { findStoredPackageForTrail, type StoredPackage } from "@/offline/db"
-import { enqueueCheckin, enqueueSos, pendingEventCount, syncPendingEvents } from "@/offline/sync"
+import { enqueueCheckin, enqueueSos, pendingEventCount, saveHikeToAccount, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useGeolocation } from "@/hooks/use-geolocation"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { MagmaLayerToggle } from "@/components/map/magma-layer-control"
 import { formatDateTime, formatTime } from "@/lib/format"
 import { krbLabel } from "@/lib/status"
-import { cachePlan, cacheTrack, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
+import { cachePlan, cacheTrack, hikeRecordId, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
 import { ascentBetween, matchRoute, naismithMinutes, toRoutePoints } from "@/lib/route-progress"
 import { nearestExposurePoint, nearestPoi, TrailMap } from "@/components/map/trail-map"
 import { Button } from "@/components/ui/button"
@@ -227,6 +228,43 @@ export function HikingModePage() {
         <Link to="/rencana" className="mt-3 inline-block text-xs text-white/70 underline">Kembali ke rencana</Link>
       </div>
     )
+  }
+
+  const doSaveHike = async () => {
+    setBusy(true)
+    setMessage(null)
+    const startedAt = track.length ? new Date(track[0].at).toISOString() : plan.start_at
+    const endedAt = track.length
+      ? new Date(track[track.length - 1].at).toISOString()
+      : new Date().toISOString()
+    const durationMin = Math.max(
+      0,
+      Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000),
+    )
+    try {
+      const result = await saveHikeToAccount({
+        client_record_id: hikeRecordId(token),
+        plan_token: token,
+        trail_id: plan.trail?.id ?? null,
+        mountain_name: trail?.mountain ?? null,
+        trail_name: plan.trail?.name ?? null,
+        started_at: startedAt,
+        ended_at: endedAt,
+        track: track.map((point) => ({ lat: point.lat, lon: point.lon, at: point.at })),
+        stats: {
+          distance_km: Number(trackKm.toFixed(3)),
+          duration_min: durationMin,
+          points: track.length,
+        },
+      })
+      setMessage(
+        result === "synced"
+          ? "Riwayat pendakian tersimpan ke akun."
+          : "Riwayat tersimpan di perangkat; akan dikirim ke akun saat online dan sudah masuk.",
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   const exposure = trail ? nearestExposurePoint(trail.exposure_points, geo.position?.lat ?? null, geo.position?.lon ?? null) : null
@@ -453,6 +491,15 @@ export function HikingModePage() {
             </p>
           ) : null}
 
+          <Button
+            onClick={doSaveHike}
+            disabled={busy || !track.length}
+            variant="outline"
+            className="pointer-events-auto w-full border-white/20 bg-sidebar/80 text-white hover:bg-white/10"
+          >
+            <CloudUpload className="size-4" aria-hidden="true" />
+            Simpan ke akun
+          </Button>
           <div className="pointer-events-auto grid grid-cols-[1fr_auto] gap-2">
             <Button
               onClick={doCheckin}

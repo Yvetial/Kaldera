@@ -12,6 +12,7 @@ import {
   Shield,
   Sun,
   TriangleAlert,
+  UserRound,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -49,6 +50,7 @@ const TITLES: Record<string, string> = {
   "/paket-offline": "Paket offline",
   "/sumber": "Pencocokan sumber",
   "/bantuan": "Bantuan dan batasan",
+  "/akun": "Akun pendaki",
   "/pengelola": "Dashboard pengelola",
   "/pengelola/masuk": "Masuk pengelola",
 }
@@ -99,6 +101,14 @@ function MobileMenu() {
               </NavLink>
             )
           })}
+          <Link
+            to="/akun"
+            onClick={() => setOpen(false)}
+            className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent/60"
+          >
+            <UserRound className="size-4" aria-hidden="true" />
+            Akun pendaki
+          </Link>
           <Link
             to="/pengelola"
             onClick={() => setOpen(false)}
@@ -185,6 +195,14 @@ function TopBar() {
           >
             {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
           </button>
+          <Link
+            to="/akun"
+            aria-label="Akun pendaki"
+            title="Akun pendaki"
+            className="flex size-10 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            <UserRound className="size-4.5" aria-hidden="true" />
+          </Link>
           <Link
             to="/pengelola"
             className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[0.8125rem] font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent sm:inline-flex"

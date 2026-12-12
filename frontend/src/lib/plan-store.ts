@@ -110,3 +110,23 @@ export function clearCachedPlan(token: string): void {
     /* abaikan */
   }
 }
+
+const RECORD_ID_KEY = "kaldera.hike-record.v1"
+
+/**
+ * ID catatan pendakian yang stabil per rencana. Dipakai sebagai kunci
+ * idempotensi saat mengunggah ke akun, sehingga menekan tombol simpan dua kali
+ * hanya memperbarui catatan yang sama.
+ */
+export function hikeRecordId(token: string): string {
+  const storageKey = `${RECORD_ID_KEY}.${token}`
+  try {
+    const existing = localStorage.getItem(storageKey)
+    if (existing) return existing
+    const created = `hk${crypto.randomUUID().replace(/-/g, "").slice(0, 30)}`
+    localStorage.setItem(storageKey, created)
+    return created
+  } catch {
+    return `hk${crypto.randomUUID().replace(/-/g, "").slice(0, 30)}`
+  }
+}

@@ -12,6 +12,7 @@ import { PlanPage } from "@/pages/plan-page"
 import { PlanDetailPage } from "@/pages/plan-detail-page"
 import { OfflinePackagesPage } from "@/pages/offline-packages-page"
 import { HikingModePage } from "@/pages/hiking-mode-page"
+import { AccountPage } from "@/pages/account-page"
 import { SourcePage } from "@/pages/source-page"
 import { HelpPage } from "@/pages/help-page"
 import { NotFoundPage } from "@/pages/not-found-page"
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="rencana" element={<PlanPage />} />
               <Route path="rencana/:token" element={<PlanDetailPage />} />
               <Route path="paket-offline" element={<OfflinePackagesPage />} />
+              <Route path="akun" element={<AccountPage />} />
               <Route path="sumber" element={<SourcePage />} />
               <Route path="bantuan" element={<HelpPage />} />
               <Route path="pengelola" element={<ManagerDashboardPage />} />
