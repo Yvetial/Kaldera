@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ArrowLeft, Box, Map as MapIcon, Route, Share2 } from "lucide-react"
+import { ArrowLeft, Route, Share2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { loadVolcano, loadVolcanoTrails } from "@/services/volcanoes"
@@ -15,6 +15,7 @@ import { TrailMap } from "@/components/map/trail-map"
 import { VolcanoAnalysisCard } from "@/components/volcano/volcano-analysis-card"
 import { MagmaObservation } from "@/components/volcano/magma-observation"
 import { MagmaLayerLegend, MagmaLayerToggle } from "@/components/map/magma-layer-control"
+import { MapViewToggle } from "@/components/map/map-view-toggle"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { Button } from "@/components/ui/button"
 import type { TrailDetail, TrailSummary } from "@/types/api"
@@ -126,34 +127,7 @@ export function VolcanoDetailPage() {
               </h2>
               <div className="ml-auto flex items-center gap-1.5">
                 <MagmaLayerToggle on={magmaOn} onToggle={setMagmaOn} loading={magma.loading} />
-                <div className="flex items-center gap-1 rounded-md border border-border p-0.5" role="group" aria-label="Pilih tampilan peta">
-                <button
-                  type="button"
-                  onClick={() => setView("2d")}
-                  aria-pressed={view === "2d"}
-                  className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded px-2 text-[0.6875rem]",
-                    view === "2d" ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <MapIcon className="size-3.5" aria-hidden="true" />
-                  2D
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("3d")}
-                  aria-pressed={view === "3d"}
-                  disabled={threeFailed}
-                  className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded px-2 text-[0.6875rem]",
-                    view === "3d" ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                    threeFailed && "opacity-45",
-                  )}
-                >
-                  <Box className="size-3.5" aria-hidden="true" />
-                  3D
-                </button>
-                </div>
+                <MapViewToggle view={view} onChange={setView} disabled={threeFailed} />
               </div>
             </div>
             <div className="relative h-[440px] sm:h-[540px] xl:h-[620px]">

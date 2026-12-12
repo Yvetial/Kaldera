@@ -1,4 +1,4 @@
-import { NavLink, Link, useLocation, useOutlet } from "react-router-dom"
+import { NavLink, Link, useLocation, useNavigate, useOutlet } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import {
   BookOpenCheck,
@@ -6,6 +6,7 @@ import {
   Database,
   HardDriveDownload,
   HelpCircle,
+  List,
   LogIn,
   Menu,
   Moon,
@@ -18,9 +19,21 @@ import { cn } from "@/lib/utils"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useTheme } from "@/app/providers/theme-provider"
 import { OfflineBadge } from "@/components/shared/notices"
+import { HazardWatchButton } from "@/components/shared/hazard-watch-button"
+import { Toaster } from "@/components/ui/toast"
+import { useHazardWatch } from "@/hooks/use-hazard-watch"
 import { BrandMark } from "@/components/shared/brand"
-import { BrandSlot, BrandSlotProvider, type BrandRect, type BrandSlotId } from "@/components/layout/brand-slot"
-import { HomeRail } from "@/components/layout/home-rail"
+import {
+  BRAND_SIZE_PX,
+  BRAND_SLOT_SIZE,
+  BrandSlot,
+  BrandSlotProvider,
+  type BrandRect,
+  type BrandSlotId,
+} from "@/components/layout/brand-slot"
+import { AppRail } from "@/components/layout/app-rail"
+import { HomeControls } from "@/components/layout/home-controls"
+import { setListOpen } from "@/lib/home-filter"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import {
   Sheet,
@@ -40,21 +53,10 @@ const NAV = [
   { to: "/bantuan", label: "Bantuan", icon: HelpCircle },
 ]
 
-const BRAND_SIZE = 40
-
-const TITLES: Record<string, string> = {
-  "/": "Peta status gunung",
-  "/peringatan": "Peringatan CAP",
-  "/rencana": "Rencana pendakian",
-  "/paket-offline": "Paket offline",
-  "/sumber": "Pencocokan sumber",
-  "/bantuan": "Bantuan dan batasan",
-  "/pengelola": "Dashboard pengelola",
-  "/pengelola/masuk": "Masuk pengelola",
-}
 
 function MobileMenu() {
   const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -69,8 +71,8 @@ function MobileMenu() {
       <SheetContent side="left" className="border-sidebar-border bg-sidebar text-sidebar-foreground">
         <SheetHeader className="border-b border-sidebar-border/70 px-4 py-4 text-left">
           <SheetTitle className="flex items-center gap-2.5 text-sidebar-foreground">
-            <BrandMark className="size-8" />
-            KALDERA
+            <BrandMark className={BRAND_SLOT_SIZE} />
+            <span className="brand-wordmark">KALDERA</span>
           </SheetTitle>
           <SheetDescription className="text-sidebar-foreground/50">
             PWA status gunung dan rencana pendakian.
@@ -99,6 +101,18 @@ function MobileMenu() {
               </NavLink>
             )
           })}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              navigate("/")
+              setListOpen(true)
+            }}
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent/60"
+          >
+            <List className="size-4" aria-hidden="true" />
+            Daftar gunung
+          </button>
           <Link
             to="/pengelola"
             onClick={() => setOpen(false)}
@@ -107,76 +121,38 @@ function MobileMenu() {
             <LogIn className="size-4" aria-hidden="true" />
             Dashboard pengelola
           </Link>
+          <div className="pt-1">
+            <HazardWatchButton variant="row" />
+          </div>
         </nav>
       </SheetContent>
     </Sheet>
   )
 }
 
-function TopBar() {
+function MobileTopBar() {
   const { online } = useOnlineStatus()
   const { theme, toggleTheme } = useTheme()
-  const location = useLocation()
-  const title =
-    TITLES[location.pathname] ??
-    (location.pathname.startsWith("/gunung/")
-      ? "Detail gunung"
-      : location.pathname.startsWith("/jalur/")
-        ? "Detail jalur"
-        : location.pathname.startsWith("/rencana/")
-          ? "Rencana"
-          : location.pathname.startsWith("/pengelola")
-            ? "Dashboard pengelola"
-            : "KALDERA")
 
   return (
     <header className="z-50 bg-sidebar text-sidebar-foreground shadow-[0_1px_0_rgba(255,255,255,0.06)]">
       <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-3 sm:px-5">
         <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
-          <BrandSlot id="topbar" size="size-9" />
+          <BrandSlot id="topbar" size={BRAND_SLOT_SIZE} />
           <span className="leading-none">
-            <span className="block text-[1.05rem] font-bold tracking-[-0.02em]">KALDERA</span>
+            <span className="brand-wordmark block text-[1.05rem] tracking-[-0.02em]">KALDERA</span>
             <span className="mt-1 hidden font-mono text-[0.5rem] tracking-[0.22em] text-sidebar-foreground/60 sm:block">
               VOLCANO FIELD DESK
             </span>
           </span>
         </Link>
 
-        <nav aria-label="Navigasi utama" className="ml-2 hidden items-center gap-0.5 lg:flex">
-          {NAV.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    "relative flex h-9 items-center gap-2 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/60 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={cn("size-4", isActive ? "text-sidebar-primary" : "opacity-70")} aria-hidden="true" />
-                    {item.label}
-                  </>
-                )}
-              </NavLink>
-            )
-          })}
-        </nav>
-
-        <p className="ml-2 hidden min-w-0 truncate text-sm text-sidebar-foreground/55 xl:block">{title}</p>
-
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <OfflineBadge
             online={online}
             className="hidden border-white/15 bg-white/[0.06] text-white/75 sm:inline-flex"
           />
+          <HazardWatchButton />
           <button
             type="button"
             onClick={toggleTheme}
@@ -187,10 +163,10 @@ function TopBar() {
           </button>
           <Link
             to="/pengelola"
-            className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[0.8125rem] font-medium text-sidebar-foreground/80 hover:bg-sidebar-accent sm:inline-flex"
+            aria-label="Dashboard pengelola"
+            className="hidden size-10 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground sm:flex"
           >
-            <Shield className="size-3.5" aria-hidden="true" />
-            Pengelola
+            <Shield className="size-4.5" aria-hidden="true" />
           </Link>
           <MobileMenu />
         </div>
@@ -243,6 +219,7 @@ function BottomNav() {
 
 export function AppShell() {
   const { pathname } = useLocation()
+  useHazardWatch()
   const isHome = pathname === "/"
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const reduced = useReducedMotion()
@@ -251,10 +228,6 @@ export function AppShell() {
   const brandRef = useRef<HTMLSpanElement>(null)
   const brandCurrent = useRef<{ x: number; y: number; scale: number } | null>(null)
   const brandAnimation = useRef<Animation | null>(null)
-  const navTransition = reduced
-    ? { duration: 0 }
-    : { duration: 0.34, ease: [0.22, 1, 0.36, 1] as const }
-
   const reportSlot = useCallback((id: BrandSlotId, rect: BrandRect) => {
     setSlots((previous) => {
       const current = previous[id]
@@ -272,15 +245,16 @@ export function AppShell() {
   }, [])
 
   // Logo digambar satu kali di sini, lalu meluncur antar-slot saat rail ⇄ top bar.
-  const brandRect = isDesktop ? slots[isHome ? "rail" : "topbar"] ?? slots[isHome ? "topbar" : "rail"] : null
+  // Logo selalu berakhir di rail pada desktop; di ponsel slotnya digambar langsung di bilah atas.
+  const brandRect = isDesktop ? slots.rail ?? null : null
 
   useEffect(() => {
     const element = brandRef.current
     if (!element || !brandRect) return
     const next = {
-      x: brandRect.left + (brandRect.width - BRAND_SIZE) / 2,
-      y: brandRect.top + (brandRect.height - BRAND_SIZE) / 2,
-      scale: brandRect.width / BRAND_SIZE,
+      x: brandRect.left + (brandRect.width - BRAND_SIZE_PX) / 2,
+      y: brandRect.top + (brandRect.height - BRAND_SIZE_PX) / 2,
+      scale: brandRect.width / BRAND_SIZE_PX,
     }
     // Posisi tujuan selalu jadi transform dasar, sehingga bila animasi
     // dibatalkan di tengah jalan logo tetap berakhir di slot yang benar.
@@ -291,7 +265,7 @@ export function AppShell() {
     let previous = brandCurrent.current
     if (brandAnimation.current) {
       const rect = element.getBoundingClientRect()
-      previous = { x: rect.left, y: rect.top, scale: rect.width / BRAND_SIZE }
+      previous = { x: rect.left, y: rect.top, scale: rect.width / BRAND_SIZE_PX }
       brandAnimation.current.cancel()
       brandAnimation.current = null
     }
@@ -347,55 +321,68 @@ export function AppShell() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/80 to-background" />
         </div>
 
-        <AnimatePresence initial={false}>
-          {isHome ? (
-            <motion.div
-              key="rail"
-              initial={{ x: -14, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -14, opacity: 0 }}
-              transition={navTransition}
-              className="fixed inset-y-0 left-0 z-40 hidden lg:block"
-            >
-              <HomeRail />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="topbar"
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -10, opacity: 0 }}
-              transition={navTransition}
-              className="fixed inset-x-0 top-0 z-50"
-            >
-              <TopBar />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Satu navigasi tetap per ukuran layar: rail di desktop, bilah atas di
+            ponsel. Tidak ada pertukaran antar-rute sehingga perpindahan tab
+            mulus dan logo tetap di tempatnya. */}
+        {isDesktop ? (
+          <div className="fixed inset-y-0 left-0 z-40 hidden lg:block">
+            <AppRail />
+          </div>
+        ) : (
+          <div className="fixed inset-x-0 top-0 z-50">
+            <MobileTopBar />
+          </div>
+        )}
 
         {brandRect ? (
           <span
             ref={brandRef}
             aria-hidden="true"
-            className="pointer-events-none fixed left-0 top-0 z-[60] hidden size-10 lg:block"
-            style={{ willChange: "transform" }}
+            className="pointer-events-none fixed left-0 top-0 z-[60] hidden lg:block"
+            style={{ width: BRAND_SIZE_PX, height: BRAND_SIZE_PX, willChange: "transform" }}
           >
             <BrandMark className="size-full" />
           </span>
         ) : null}
 
+        <Toaster />
+
         <main
           id="isi-utama"
           tabIndex={-1}
           className="relative z-10 flex min-h-0 flex-1 flex-col pb-14 outline-none transition-[padding] duration-300 ease-out motion-reduce:transition-none lg:pb-0"
-          style={{ paddingTop: isHome ? 0 : 64, paddingLeft: isHome && isDesktop ? 68 : 0 }}
+          style={{ paddingTop: isDesktop ? 0 : 64, paddingLeft: isDesktop ? 68 : 0 }}
         >
+          {/* Bilah cari + chip pulau beranda: hanya satu salinan, hidup di shell
+              pada ponsel agar membuka/menutup beranda mengalir tanpa kedip. */}
+          {isDesktop ? null : (
+            <motion.div
+              initial={false}
+              animate={{ height: isHome ? "auto" : 0, opacity: isHome ? 1 : 0 }}
+              transition={reduced ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              inert={!isHome}
+              data-home-bar={isHome ? "terbuka" : "tertutup"}
+              className={cn(
+                "z-20 shrink-0 overflow-hidden bg-sidebar text-sidebar-foreground",
+                isHome && "border-b border-white/10",
+              )}
+            >
+              <div className="flex items-center gap-2 px-3 py-2 sm:px-5">
+                <HomeControls />
+              </div>
+            </motion.div>
+          )}
+
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={pathname}
               initial={reduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              exit={
+                reduced
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -6, transition: { duration: 0.12, ease: [0.22, 1, 0.36, 1] } }
+              }
               transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
               className="flex min-h-0 flex-1 flex-col"
             >

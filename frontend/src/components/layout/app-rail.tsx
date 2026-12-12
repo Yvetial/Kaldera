@@ -1,8 +1,22 @@
 import { Link, NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
-import { BookOpenCheck, Compass, Database, HardDriveDownload, HelpCircle, Shield, TriangleAlert } from "lucide-react"
+import {
+  BookOpenCheck,
+  Compass,
+  Database,
+  HardDriveDownload,
+  HelpCircle,
+  Moon,
+  Shield,
+  Sun,
+  TriangleAlert,
+  WifiOff,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
-import { BrandSlot } from "@/components/layout/brand-slot"
+import { BRAND_SLOT_SIZE, BrandSlot } from "@/components/layout/brand-slot"
+import { HazardWatchButton } from "@/components/shared/hazard-watch-button"
+import { useTheme } from "@/app/providers/theme-provider"
+import { useOnlineStatus } from "@/hooks/use-online"
 
 type RailLinkProps = {
   to: string
@@ -41,18 +55,30 @@ function RailLink({ to, label, icon: Icon, end }: RailLinkProps) {
   )
 }
 
-/** Rail navigasi khusus Beranda. Dirender oleh AppShell agar bisa dianimasikan saat berpindah shell. */
-export function HomeRail() {
+/**
+ * Rail navigasi tetap di desktop untuk semua tab. Dirender sekali oleh AppShell
+ * (tanpa remount antar-rute) sehingga logo dan penanda tab aktif tidak berkedip.
+ */
+export function AppRail() {
+  const { theme, toggleTheme } = useTheme()
+  const { online } = useOnlineStatus()
+
   return (
-    <aside className="flex h-dvh w-[68px] shrink-0 flex-col items-center border-r border-white/8 bg-sidebar py-3">
+    <aside
+      aria-label="Bilah navigasi"
+      className="flex h-dvh w-[68px] shrink-0 flex-col items-center gap-1 border-r border-white/8 bg-sidebar py-3"
+    >
       <Link
         to="/"
         aria-label="KALDERA, beranda"
         className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <BrandSlot id="rail" size="size-10" />
+        <BrandSlot id="rail" size={BRAND_SLOT_SIZE} />
       </Link>
-      <nav aria-label="Navigasi utama" className="mt-5 flex w-full flex-1 flex-col items-center gap-1">
+      <nav
+        aria-label="Navigasi utama"
+        className="mt-4 flex w-full min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <RailLink to="/" label="Beranda" icon={Compass} end />
         <RailLink to="/peringatan" label="Peringatan" icon={TriangleAlert} />
         <RailLink to="/rencana" label="Rencana" icon={BookOpenCheck} />
@@ -61,14 +87,37 @@ export function HomeRail() {
         <RailLink to="/sumber" label="Sumber" icon={Database} />
         <RailLink to="/bantuan" label="Bantuan" icon={HelpCircle} />
       </nav>
-      <div className="flex flex-col items-center gap-2">
-        <Link
-          to="/pengelola"
-          aria-label="Dashboard pengelola"
+      <div className="flex shrink-0 flex-col items-center gap-2">
+        {online ? null : (
+          <span
+            title="Sedang offline"
+            aria-label="Sedang offline"
+            className="flex size-11 items-center justify-center text-status-2"
+          >
+            <WifiOff className="size-4.5" aria-hidden="true" />
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? "Gunakan tema terang" : "Gunakan tema gelap"}
           className="flex size-11 items-center justify-center rounded-lg text-white/50 hover:bg-white/8 hover:text-white"
         >
+          {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
+        </button>
+        <HazardWatchButton />
+        <NavLink
+          to="/pengelola"
+          aria-label="Dashboard pengelola"
+          className={({ isActive }) =>
+            cn(
+              "flex size-11 items-center justify-center rounded-lg transition-colors",
+              isActive ? "bg-white/8 text-primary" : "text-white/50 hover:bg-white/8 hover:text-white",
+            )
+          }
+        >
           <Shield className="size-4.5" aria-hidden="true" />
-        </Link>
+        </NavLink>
         <span
           className="relative flex size-8 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
           aria-label="Profil pendaki"

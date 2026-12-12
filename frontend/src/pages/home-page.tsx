@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { Bell, CloudSun, Menu, Route, Search, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Bell, CloudSun, Route, X } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { loadVolcanoIndex } from "@/services/volcanoes"
@@ -14,24 +13,15 @@ import { listSavedPlans } from "@/lib/plan-store"
 import { levelMeta, weatherMeta } from "@/lib/status"
 import { formatRelative } from "@/lib/format"
 import { useOnlineStatus } from "@/hooks/use-online"
-import { BrandMark } from "@/components/shared/brand"
+import { HomeControls } from "@/components/layout/home-controls"
+import { closeSearch, setListOpen, useHomeFilter } from "@/lib/home-filter"
+import type { RegionKey } from "@/lib/home-filter"
 import { OverviewMap } from "@/components/map/overview-map"
 import { VolcanoHoverCard } from "@/components/volcano/volcano-hover-card"
 import { LoadingBlock } from "@/components/shared/feedback"
 import type { Conditions, VolcanoAnalysis } from "@/types/api"
 
 type Anchor = { x: number; y: number; width: number; height: number }
-
-const REGIONS = [
-  { key: "semua", label: "Semua" },
-  { key: "jawa", label: "Jawa" },
-  { key: "sumatra", label: "Sumatra" },
-  { key: "bali-nusa-tenggara", label: "Bali & Nusa Tenggara" },
-  { key: "sulawesi", label: "Sulawesi" },
-  { key: "maluku-papua", label: "Maluku & Papua" },
-] as const
-
-type RegionKey = (typeof REGIONS)[number]["key"]
 
 const REGION_BOUNDS: Record<RegionKey, [[number, number], [number, number]]> = {
   semua: [
@@ -79,15 +69,12 @@ export function HomePage() {
   const [pinned, setPinned] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const [anchor, setAnchor] = useState<Anchor | null>(null)
-  const [query, setQuery] = useState("")
-  const [region, setRegion] = useState<RegionKey>("semua")
-  const [listOpen, setListOpen] = useState(false)
   const [conditions, setConditions] = useState<Conditions | null>(null)
   const [analysisFor, setAnalysisFor] = useState<{ code: string; data: VolcanoAnalysis | null } | null>(null)
   const [hazardOn, setHazardOn] = useState(false)
   const closeTimer = useRef<number | null>(null)
   const isDesktop = useMediaQuery("(min-width: 1024px)")
-  const searchRef = useRef<HTMLInputElement>(null)
+  const { query, region, listOpen } = useHomeFilter()
 
   const volcanoes = useMemo(() => state.data?.volcanoes ?? [], [state.data])
   const trailCounts = state.data?.trailCounts ?? new Map<string, number>()
@@ -116,17 +103,6 @@ export function HomePage() {
   const activeVolcano = activeCode ? volcanoes.find((item) => item.code === activeCode) ?? null : null
 
   useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault()
-        searchRef.current?.focus()
-      }
-    }
-    window.addEventListener("keydown", handler)
-    return () => window.removeEventListener("keydown", handler)
-  }, [])
-
-  useEffect(() => {
     const trailId = state.data?.trails?.[0]?.id
     if (!trailId) return
     const controller = new AbortController()
@@ -135,6 +111,16 @@ export function HomePage() {
       .catch(() => setConditions(null))
     return () => controller.abort()
   }, [state.data?.trails])
+
+  // Panel daftar dan kolom cari tidak dibiarkan terbuka saat pengguna
+  // meninggalkan beranda, karena statusnya disimpan di store bersama.
+  useEffect(
+    () => () => {
+      setListOpen(false)
+      closeSearch()
+    },
+    [],
+  )
 
   const handleSelect = useCallback((code: string) => {
     setSelected(code)
@@ -186,92 +172,39 @@ export function HomePage() {
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Header overlay gelap semi-solid */}
-          <header className="z-30 shrink-0 border-b border-white/10 bg-sidebar/95 px-3 py-2.5 backdrop-blur-md sm:px-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link to="/" aria-label="KALDERA, beranda" className="order-1 flex items-center gap-2 lg:hidden">
-                <BrandMark className="size-8" />
-                <span className="hidden text-sm font-bold tracking-tight sm:inline">KALDERA</span>
-              </Link>
+          {/* Header peta (desktop). Di ponsel bilah cari ada di shell supaya
+              perpindahan rute mulus tanpa elemen berkedip. */}
+          <header className="z-30 hidden shrink-0 border-b border-white/10 bg-sidebar/95 px-3 py-2.5 backdrop-blur-md lg:flex lg:items-center lg:gap-2 lg:px-4">
+            {isDesktop ? <HomeControls /> : null}
 
-              <label className="relative order-2 flex min-h-11 min-w-0 flex-1 sm:min-h-10 items-center gap-2 rounded-lg border border-white/12 bg-white/[0.06] px-3 text-white focus-within:border-primary/70 focus-within:ring-1 focus-within:ring-primary/40 sm:w-auto sm:min-w-[190px] sm:max-w-[320px]">
-                <Search className="size-4 shrink-0 text-white/50" aria-hidden="true" />
-                <span className="sr-only">Cari gunung atau jalur</span>
-                <input
-                  ref={searchRef}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Cari gunung atau jalur…"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-xs text-white outline-none placeholder:text-white/40"
-                />
-                {query ? (
-                  <button type="button" onClick={() => setQuery("")} aria-label="Hapus pencarian" className="text-white/50 hover:text-white">
-                    <X className="size-3.5" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-mono text-[0.5625rem] text-white/60 sm:block">
-                    Ctrl K
-                  </kbd>
-                )}
-              </label>
-
-              <div className="order-4 -mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 pb-0.5 sm:order-none sm:w-auto sm:flex-1 sm:justify-center sm:overflow-visible">
-                {REGIONS.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setRegion(item.key)}
-                    aria-pressed={region === item.key}
-                    className={cn(
-                      "min-h-11 shrink-0 rounded-lg px-3 text-[0.6875rem] font-medium transition-colors sm:min-h-9",
-                      region === item.key
-                        ? "bg-white text-[#111827]"
-                        : "text-white/55 hover:bg-white/8 hover:text-white",
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="order-3 ml-auto flex items-center gap-1.5 sm:order-none">
-                {weatherClass ? (
-                  <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] text-white/70 xl:inline-flex">
-                    <CloudSun className="size-3.5 text-primary" aria-hidden="true" />
-                    {weatherMeta(weatherClass).label}
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {weatherClass ? (
+                <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] text-white/70 xl:inline-flex">
+                  <CloudSun className="size-3.5 text-primary" aria-hidden="true" />
+                  {weatherMeta(weatherClass).label}
+                </span>
+              ) : null}
+              <Link
+                to="/peringatan"
+                aria-label="Buka peringatan letusan dan abu vulkanik"
+                className="relative hidden size-10 items-center justify-center rounded-lg text-white/65 hover:bg-white/8 hover:text-white sm:flex"
+              >
+                <Bell className="size-4.5" aria-hidden="true" />
+                {activeAlerts > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.5rem] font-bold leading-4 text-primary-foreground">
+                    {activeAlerts}
                   </span>
-                ) : null}
-                <Link
-                  to="/peringatan"
-                  aria-label="Buka peringatan letusan dan abu vulkanik"
-                  className="relative hidden size-10 items-center justify-center rounded-lg text-white/65 hover:bg-white/8 hover:text-white sm:flex"
-                >
-                  <Bell className="size-4.5" aria-hidden="true" />
-                  {activeAlerts > 0 ? (
-                    <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.5rem] font-bold leading-4 text-primary-foreground">
-                      {activeAlerts}
-                    </span>
-                  ) : (
-                    <span className="absolute right-2 top-2 size-1.5 rounded-full bg-status-1" aria-hidden="true" />
-                  )}
-                </Link>
-                <Link
-                  to="/rencana"
-                  className="hidden min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex sm:min-h-10"
-                >
-                  <Route className="size-4" aria-hidden="true" />
-                  Buat rencana
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setListOpen((open) => !open)}
-                  aria-label="Buka daftar gunung"
-                  aria-expanded={listOpen}
-                  className="flex size-10 items-center justify-center rounded-lg text-white/65 hover:bg-white/8 hover:text-white lg:hidden"
-                >
-                  <Menu className="size-5" aria-hidden="true" />
-                </button>
-              </div>
+                ) : (
+                  <span className="absolute right-2 top-2 size-1.5 rounded-full bg-status-1" aria-hidden="true" />
+                )}
+              </Link>
+              <Link
+                to="/rencana"
+                className="hidden min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex sm:min-h-10"
+              >
+                <Route className="size-4" aria-hidden="true" />
+                Buat rencana
+              </Link>
             </div>
           </header>
 

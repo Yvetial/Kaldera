@@ -11,6 +11,8 @@ export type LevelMeta = {
   color: string
   soft: string
   on: string
+  /** Varian terang untuk teks/titik di atas foto gelap (kontras ≥ 4,5:1). */
+  onPhoto: string
   description: string
 }
 
@@ -22,6 +24,7 @@ const LEVELS: Record<number, LevelMeta> = {
     color: "var(--status-1)",
     soft: "var(--status-1-soft)",
     on: "#111827",
+    onPhoto: "#4ade80",
     description: "Normal",
   },
   2: {
@@ -31,6 +34,7 @@ const LEVELS: Record<number, LevelMeta> = {
     color: "var(--status-2)",
     soft: "var(--status-2-soft)",
     on: "#111827",
+    onPhoto: "#fbbf24",
     description: "Waspada",
   },
   3: {
@@ -40,6 +44,7 @@ const LEVELS: Record<number, LevelMeta> = {
     color: "var(--status-3)",
     soft: "var(--status-3-soft)",
     on: "#111827",
+    onPhoto: "#fb923c",
     description: "Siaga",
   },
   4: {
@@ -49,6 +54,7 @@ const LEVELS: Record<number, LevelMeta> = {
     color: "var(--status-4)",
     soft: "var(--status-4-soft)",
     on: "#ffffff",
+    onPhoto: "#f87171",
     description: "Awas",
   },
 }
@@ -60,6 +66,7 @@ const UNKNOWN_LEVEL: LevelMeta = {
   color: "var(--stale)",
   soft: "var(--stale-soft)",
   on: "#ffffff",
+  onPhoto: "#cbd5e1",
   description: "Level tidak diketahui",
 }
 

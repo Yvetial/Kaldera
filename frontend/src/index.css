@@ -2,14 +2,19 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
-@import "@fontsource-variable/archivo";
+@import "@fontsource/prompt/400.css";
+@import "@fontsource/prompt/500.css";
+@import "@fontsource/prompt/600.css";
+@import "@fontsource/prompt/700.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
+  /* Nama aplikasi selalu Prompt Bold, apa pun perubahan --font-sans nanti. */
+  --font-brand: "Prompt", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
   --font-heading: var(--font-sans);
 
@@ -28,6 +33,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-ink: var(--destructive-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -92,6 +98,8 @@
   --accent: #fff3eb;
   --accent-foreground: #b34700;
   --destructive: #dc2626;
+  /* Teks merah di atas tint 10% butuh kontras 4,5:1; #dc2626 hanya ~4,3:1. */
+  --destructive-ink: #b91c1c;
   --border: #e2e8f0;
   --input: #cbd5e1;
   --ring: #e85d04;
@@ -166,6 +174,8 @@
   --accent: #23272f;
   --accent-foreground: #f8fafc;
   --destructive: #ef4444;
+  /* Di tema gelap #ef4444 di atas tint 20% hanya ~4,2:1; versi lebih terang lolos. */
+  --destructive-ink: #fca5a5;
   --border: #2f343d;
   --input: #3a404a;
   --ring: #f97316;
@@ -242,6 +252,10 @@
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  .brand-wordmark {
+    font-family: var(--font-brand);
+    font-weight: 700;
   }
   .data-label {
     font-family: var(--font-mono);

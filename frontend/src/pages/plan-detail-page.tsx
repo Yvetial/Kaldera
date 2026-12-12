@@ -9,6 +9,7 @@ import { enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { formatDateTime, formatRelative } from "@/lib/format"
 import { removeSavedPlan } from "@/lib/plan-store"
+import { PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { LoadingBlock, ErrorState } from "@/components/shared/feedback"
@@ -160,11 +161,15 @@ export function PlanDetailPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-3 pb-10 pt-3 sm:px-4">
-      <nav aria-label="Remah roti" className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Link to="/rencana" className="hover:text-foreground">Rencana</Link>
-        <span aria-hidden="true">/</span>
-        <span className="text-foreground">{plan.hiker_name}</span>
-      </nav>
+      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
+        <Button asChild variant="outline" size="sm" className="min-h-11 shrink-0 rounded-lg px-3">
+          <Link to="/rencana">
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Kembali ke Rencana
+          </Link>
+        </Button>
+        <p className="min-w-0 truncate text-xs text-muted-foreground">Rencana · {plan.hiker_name}</p>
+      </div>
 
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
         <div>
@@ -291,7 +296,7 @@ export function PlanDetailPage() {
           )}
           <div className="mt-3 rounded-md border border-border/70 bg-muted/40 p-2.5 text-[0.6875rem] text-muted-foreground">
             <p className="flex items-center gap-1.5 font-medium text-foreground"><PhoneCall className="size-3.5" aria-hidden="true" /> Nomor darurat</p>
-            <p className="mt-1">Hubungi 112 atau kantor SAR/Basarnas setempat. KALDERA meneruskan SOS ke kontak rencana, bukan ke layanan darurat.</p>
+            <p className="mt-1">Hubungi {PRIMARY_EMERGENCY_NUMBER} atau kantor SAR/Basarnas setempat. KALDERA meneruskan SOS ke kontak rencana, bukan ke layanan darurat.</p>
           </div>
         </section>
       </div>

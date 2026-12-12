@@ -23,7 +23,7 @@ export function MagmaLayerToggle({
       aria-label={on ? "Sembunyikan lapisan MAGMA (gempa & gerakan tanah)" : "Tampilkan lapisan MAGMA (gempa & gerakan tanah)"}
       onClick={() => onToggle(!on)}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2 text-[0.6875rem] font-medium transition-colors",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-[0.6875rem] font-medium transition-colors",
         on ? "border-primary/60 bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted",
         className,
       )}

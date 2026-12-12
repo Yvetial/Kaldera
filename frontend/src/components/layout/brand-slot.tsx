@@ -3,6 +3,14 @@ import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/shared/brand"
 
 export type BrandRect = { left: number; top: number; width: number; height: number }
+
+/**
+ * Logo KALDERA tampil pada ukuran yang sama di semua tempat (rail, top bar,
+ * laci menu). Ukuran berbeda dulu membuat logo Beranda terlihat lebih besar
+ * dan melompat saat berpindah tab.
+ */
+export const BRAND_SLOT_SIZE = "size-9"
+export const BRAND_SIZE_PX = 36
 export type BrandSlotId = "rail" | "topbar"
 
 type Reporter = (id: BrandSlotId, rect: BrandRect) => void

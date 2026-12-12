@@ -1,8 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from "react"
-import { Box, Map as MapIcon, MountainSnow } from "lucide-react"
+import { MountainSnow } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TrailMap } from "@/components/map/trail-map"
 import { MagmaLayerLegend, MagmaLayerToggle } from "@/components/map/magma-layer-control"
+import { MapViewToggle } from "@/components/map/map-view-toggle"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import type { TrailDetail, TrailSummary } from "@/types/api"
 
@@ -17,6 +18,8 @@ type TrailPreviewProps = {
     elevation_m: number | null
   } | null
   className?: string
+  /** Mengisi seluruh tinggi induk (dipakai bento halaman rencana). */
+  fill?: boolean
 }
 
 /**
@@ -24,7 +27,7 @@ type TrailPreviewProps = {
  * dengan halaman jalur; 3D memakai DEMNAS + garis jalur. Tidak ada data
  * keselamatan yang dikarang: sumber jalur selalu ditampilkan.
  */
-export function TrailPreview({ trail, mountain, className }: TrailPreviewProps) {
+export function TrailPreview({ trail, mountain, className, fill = false }: TrailPreviewProps) {
   const [view, setView] = useState<"2d" | "3d">("2d")
   const [magmaOn, setMagmaOn] = useState(false)
   const magma = useMagmaLayer(magmaOn)
@@ -43,49 +46,29 @@ export function TrailPreview({ trail, mountain, className }: TrailPreviewProps) 
   const hasGeometry = Boolean(trail?.geometry && trail.geometry.length > 1)
 
   return (
-    <section className={cn("rounded-lg border border-border bg-card", className)} aria-labelledby="route-preview-title">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
+    <section
+      className={cn("rounded-2xl border border-border bg-card", fill && "flex h-full min-h-0 flex-col", className)}
+      aria-labelledby="route-preview-title"
+    >
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
         <div className="min-w-0">
           <h2 id="route-preview-title" className="text-sm font-semibold">Peta jalur</h2>
           <p className="truncate text-[0.6875rem] text-muted-foreground">
-            {trail ? trail.name : "Pilih jalur untuk melihat peta"}
+            {trail ? `${trail.name} · geometri jalur` : "Pilih jalur untuk melihat peta, geometri, dan titik keputusan"}
           </p>
         </div>
-        <div className="flex items-center gap-1" role="group" aria-label="Tampilan peta jalur">
+        <div className="flex flex-wrap items-center gap-1.5">
           <MagmaLayerToggle on={magmaOn} onToggle={setMagmaOn} loading={magma.loading} />
-          <button
-            type="button"
-            aria-pressed={view === "2d"}
-            onClick={() => setView("2d")}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-[0.6875rem] font-semibold",
-              view === "2d"
-                ? "border-primary bg-primary/10 font-bold text-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted",
-            )}
-          >
-            <MapIcon className="size-3.5" aria-hidden="true" />
-            2D
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === "3d"}
-            onClick={() => setView("3d")}
-            disabled={!mountain}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-[0.6875rem] font-semibold disabled:opacity-50",
-              view === "3d"
-                ? "border-primary bg-primary/10 font-bold text-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted",
-            )}
-          >
-            <Box className="size-3.5" aria-hidden="true" />
-            3D
-          </button>
+          <MapViewToggle view={view} onChange={setView} disabled={!mountain} />
         </div>
       </div>
 
-      <div className="relative h-[280px] sm:h-[340px]">
+      <div
+        className={cn(
+          "relative m-3 overflow-hidden rounded-xl",
+          fill ? "min-h-0 flex-1" : "h-[280px] sm:h-[340px]",
+        )}
+      >
         {!trail || !mountain ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
             Pilih gunung dan jalur untuk menampilkan peta 2D/3D beserta geometri jalur.
@@ -127,10 +110,10 @@ export function TrailPreview({ trail, mountain, className }: TrailPreviewProps) 
         )}
       </div>
 
-      {magmaOn ? <MagmaLayerLegend className="mx-3 mt-2" /> : null}
+      {magmaOn ? <MagmaLayerLegend className="mx-3 mb-2 shrink-0" /> : null}
 
       {trail ? (
-        <p className="border-t border-border/70 px-3 py-1.5 text-[0.625rem] leading-relaxed text-muted-foreground">
+        <p className="shrink-0 border-t border-border/70 px-3.5 py-1.5 text-[0.625rem] leading-relaxed text-muted-foreground">
           Jarak {trail.distance_km != null ? `${trail.distance_km} km` : "—"} · tanjakan{" "}
           {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"} · sumber: {trail.data_source}
           {trail.verified_at ? ` · diverifikasi ${trail.verified_at}` : " · belum diverifikasi"}

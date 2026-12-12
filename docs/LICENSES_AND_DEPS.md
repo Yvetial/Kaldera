@@ -36,6 +36,45 @@ Tidak ada API ML atau layanan cuaca proprietary berbayar dalam modul ini.
 | `gunicorn` | MIT |
 | `pytest` | MIT |
 
+## Foto Gunung pada Kartu
+
+Kartu halaman **Sumber** dan **Paket offline** memakai foto gunung dari
+Wikimedia Commons. Semua berkas berlisensi bebas; tidak ada foto berbayar atau
+yang status lisensinya tidak jelas. Atribusi per gunung (penulis, lisensi,
+tautan berkas) disimpan di `frontend/public/volcanoes/credits.json` dan
+dipakai langsung oleh kartu lewat `frontend/src/lib/volcano-photos.ts`.
+
+| Lisensi | Jumlah foto |
+|---|---:|
+| Public domain | 27 |
+| CC BY-SA 4.0 | 15 |
+| CC BY-SA 3.0 | 12 |
+| CC BY 2.0 | 5 |
+| CC BY-SA 2.0 | 2 |
+| CC BY 3.0 | 1 |
+| CC BY-SA 2.5 | 1 |
+| CC BY 4.0 | 1 |
+| Attribution | 1 |
+
+Total 65 foto, disimpan pada lebar maksimum ±1100 px (thumbnail
+Commons) agar halaman tetap ringan. Foto **tidak** ikut precache service
+worker (`globPatterns` hanya memuat js/css/html/svg/png/woff2), jadi tidak ada
+unduhan massal saat kunjungan pertama.
+
+Gunung yang tidak punya foto berlisensi bebas memakai ilustrasi siluet yang
+dibuat sendiri (`frontend/src/components/volcano/mountain-art.tsx`) dan diberi
+label "Ilustrasi KALDERA" — bukan foto.
+
+Mengambil ulang atau menambah foto:
+
+```bash
+python3 tools/fetch_volcano_photos.py --out frontend/public/volcanoes
+python3 tools/fetch_volcano_photos.py --resize 1100        # perkecil semua foto
+```
+
+Skrip hanya menerima berkas dengan lisensi CC0/PD/CC BY/CC BY-SA/Attribution,
+menolak GFDL-saja, peta lokasi, lambang, dan berkas non-foto.
+
 ## Sumber Cuaca
 
 - Layanan: **Open-Meteo Forecast API** (`https://api.open-meteo.com/v1/forecast`).

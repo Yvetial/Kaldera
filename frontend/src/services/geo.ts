@@ -1,7 +1,7 @@
 import { apiFetch } from "./api"
 import type { HazardFeature, HazardFeatureCollection } from "@/types/api"
 
-export type HazardLayerId = "quake" | "ground"
+export type HazardLayerId = "quake" | "ground" | "volcano"
 
 export type HazardLayerPayload = {
   features: HazardFeature[]

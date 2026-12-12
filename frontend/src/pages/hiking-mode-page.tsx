@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
+import { EMERGENCY_CONTACTS, PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import type { Plan } from "@/types/api"
 
 type TrackPoint = { lat: number; lon: number; at: number }
@@ -218,14 +219,22 @@ export function HikingModePage() {
   }
 
   if (planState.loading && !plan) {
-    return <div className="min-h-dvh bg-sidebar p-4 text-white"><LoadingBlock rows={3} label="Menyiapkan mode pendakian" /></div>
+    return (
+      <main aria-label="Mode pendakian" className="min-h-dvh bg-background p-4 text-foreground">
+        <h1 className="text-sm font-semibold">Mode pendakian</h1>
+        <LoadingBlock rows={3} label="Menyiapkan mode pendakian" />
+      </main>
+    )
   }
   if (!plan) {
     return (
-      <div className="min-h-dvh bg-sidebar p-5 text-white">
-        <p className="text-sm">Rencana tidak dapat dibuka. Periksa token atau koneksi.</p>
-        <Link to="/rencana" className="mt-3 inline-block text-xs text-white/70 underline">Kembali ke rencana</Link>
-      </div>
+      <main aria-label="Mode pendakian" className="min-h-dvh bg-background p-5 text-foreground">
+        <h1 className="text-sm font-semibold">Rencana tidak dapat dibuka</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Periksa token atau koneksi.</p>
+        <Link to="/rencana" className="mt-3 inline-block text-xs text-muted-foreground underline">
+          Kembali ke rencana
+        </Link>
+      </main>
     )
   }
 
@@ -244,14 +253,14 @@ export function HikingModePage() {
   const lastCheckin = plan.checkins?.length ? plan.checkins[plan.checkins.length - 1] : null
 
   return (
-    <main aria-label="Mode pendakian" className="flex min-h-dvh flex-col bg-sidebar text-white">
-      <header className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
-        <Link to={`/rencana/${token}`} aria-label="Kembali ke rencana" className="flex size-10 items-center justify-center rounded hover:bg-white/10">
+    <main aria-label="Mode pendakian" className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <Link to={`/rencana/${token}`} aria-label="Kembali ke rencana" className="flex size-10 items-center justify-center rounded hover:bg-accent">
           <ChevronLeft className="size-5" aria-hidden="true" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{plan.trail?.name ?? "Jalur"}</p>
-          <p className="truncate text-[0.6875rem] text-white/50">
+          <h1 className="truncate text-sm font-medium">{plan.trail?.name ?? "Jalur"}</h1>
+          <p className="truncate text-[0.6875rem] text-muted-foreground">
             {plan.hiker_name} ·{" "}
             <span className={cn(minutesLeft < 0 && "font-semibold text-status-4")}>
               {minutesLeft < 0 ? `lewat ${Math.abs(minutesLeft)} menit` : `check-in ${formatTime(plan.deadline)}`}
@@ -267,17 +276,26 @@ export function HikingModePage() {
             disabled={!geo.position}
             className={cn(
               "flex size-10 items-center justify-center rounded-full border transition-colors disabled:opacity-40",
-              follow ? "border-primary/60 bg-primary/20 text-primary" : "border-white/15 text-white/60",
+              follow ? "border-primary/60 bg-primary/20 text-primary" : "border-border text-muted-foreground",
             )}
           >
             <Crosshair className="size-4" aria-hidden="true" />
           </button>
-          <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.625rem]", online ? "border-emerald-400/50 text-emerald-300" : "border-amber-400/50 text-amber-300")}>
-            {online ? <Wifi className="size-3" aria-hidden="true" /> : <WifiOff className="size-3" aria-hidden="true" />}
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.625rem] text-foreground",
+              online ? "border-status-1/50 bg-status-1/10" : "border-status-2/50 bg-status-2/10",
+            )}
+          >
+            {online ? (
+              <Wifi className="size-3 text-status-1" aria-hidden="true" />
+            ) : (
+              <WifiOff className="size-3 text-status-2" aria-hidden="true" />
+            )}
             {online ? "online" : "offline"}
           </span>
           {battery ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2 py-0.5 font-mono text-[0.625rem] text-white/60">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 font-mono text-[0.625rem] text-muted-foreground">
               <BatteryMedium className="size-3" aria-hidden="true" />
               {Math.round(battery.level * 100)}%
             </span>
@@ -300,37 +318,37 @@ export function HikingModePage() {
             hazardOn={magmaOn}
           />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-sidebar p-6 text-center text-sm text-white/60">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center text-sm text-muted-foreground">
             <MapPin className="size-5" aria-hidden="true" />
             <p>Geometri jalur tidak tersedia di perangkat ini.</p>
-            <p className="text-[0.6875rem] text-white/40">Unduh paket offline dari halaman gunung sebelum berangkat.</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Unduh paket offline dari halaman gunung sebelum berangkat.</p>
           </div>
         )}
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 p-2.5">
 
           {!geo.supported ? (
-            <div className="pointer-events-auto rounded-md border border-white/15 bg-sidebar/92 px-2.5 py-2 text-[0.6875rem] text-white/70">
+            <div className="pointer-events-auto rounded-md border border-border bg-card/95 px-2.5 py-2 text-[0.6875rem] text-foreground/80 shadow-sm">
               Perangkat ini tidak menyediakan GPS. Mode pendakian tetap menampilkan peta dan tombol darurat.
             </div>
           ) : !geo.position ? (
             <button
               type="button"
               onClick={geo.request}
-              className="pointer-events-auto flex min-h-10 items-center gap-2 rounded-md border border-white/15 bg-sidebar/92 px-3 text-left text-xs text-white/80"
+              className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-md border border-border bg-card/95 px-3 text-left text-xs text-foreground shadow-sm"
             >
-              <LocateFixed className="size-4 text-amber-300" aria-hidden="true" />
+              <LocateFixed className="size-4 text-status-2" aria-hidden="true" />
               Aktifkan lokasi untuk menampilkan posisi dan jejak
             </button>
           ) : (
-            <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-white/12 bg-sidebar/88 px-2.5 py-1.5 font-mono text-[0.625rem] text-white/70">
-              <Satellite className="size-3.5 text-emerald-300" aria-hidden="true" />
+            <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-border bg-card/95 px-2.5 py-1.5 font-mono text-[0.625rem] text-muted-foreground shadow-sm">
+              <Satellite className="size-3.5 text-status-1" aria-hidden="true" />
               {geo.position.lat.toFixed(5)}, {geo.position.lon.toFixed(5)} · ±{Math.round(geo.position.accuracyM)} m ·{" "}
               {formatTime(new Date(geo.position.at).toISOString())}
             </div>
           )}
           {geo.error ? (
-            <div className="pointer-events-auto rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 text-[0.6875rem] text-amber-100">
+            <div className="pointer-events-auto rounded-md border border-status-2/45 bg-status-2/10 px-2.5 py-1.5 text-[0.6875rem] text-foreground">
               {geo.error}
             </div>
           ) : null}
@@ -340,30 +358,30 @@ export function HikingModePage() {
                 on={magmaOn}
                 onToggle={setMagmaOn}
                 loading={magma.loading}
-                className="border-white/15 bg-sidebar/92 text-white/80 hover:bg-sidebar"
+                className="border-border bg-card/95 text-foreground hover:bg-accent"
               />
               {magmaOn ? (
-                <p className="rounded-md border border-white/12 bg-sidebar/92 px-2 py-1 text-[0.5625rem] text-white/65">
+                <p className="rounded-md border border-border bg-card/95 px-2 py-1 text-[0.5625rem] text-muted-foreground">
                   Gempa &lt;30 km merah · 30–70 km jingga · &gt;70 km kuning · gerakan tanah hijau. Bukan peringatan resmi.
                 </p>
               ) : null}
             </div>
           ) : null}
           {gapWarning ? (
-            <div className="pointer-events-auto rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 text-[0.6875rem] text-amber-100">
+            <div className="pointer-events-auto rounded-md border border-status-2/45 bg-status-2/10 px-2.5 py-1.5 text-[0.6875rem] text-foreground">
               {gapWarning}
             </div>
           ) : null}
           {offRoute && match ? (
             <div
               role="alert"
-              className="pointer-events-auto rounded-md border border-status-4/50 bg-status-4/15 px-2.5 py-1.5 text-[0.6875rem] text-white"
+              className="pointer-events-auto rounded-md border border-status-4/50 bg-status-4/10 px-2.5 py-1.5 text-[0.6875rem] font-medium text-foreground"
             >
               Perkiraan {Math.round(match.offsetM)} m dari garis jalur tersimpan. Periksa peta dan jejak sebelum lanjut.
             </div>
           ) : null}
           {!online ? (
-            <div className="pointer-events-auto rounded-md border border-amber-400/40 bg-sidebar/92 px-2.5 py-1.5 text-[0.6875rem] text-amber-100">
+            <div className="pointer-events-auto rounded-md border border-status-2/45 bg-card/95 px-2.5 py-1.5 text-[0.6875rem] text-foreground shadow-sm">
               Offline. Snapshot {stored ? formatDateTime(stored.downloaded_at) : "tidak tersedia"}; kondisi dapat berubah.
               {queued > 0 ? ` ${queued} event menunggu sinkronisasi.` : ""}
             </div>
@@ -371,18 +389,18 @@ export function HikingModePage() {
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2 bg-gradient-to-t from-map-deep via-map-deep/85 to-transparent p-2.5 pb-3">
-          <div className="pointer-events-auto rounded-lg border border-white/12 bg-sidebar/92 p-2 text-[0.6875rem]">
+          <div className="pointer-events-auto rounded-lg border border-border bg-card/95 p-2 text-[0.6875rem] shadow-sm">
             {match ? (
               <>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="flex items-center gap-1 text-white/45">
+                  <p className="flex items-center gap-1 text-muted-foreground">
                     <Footprints className="size-3" aria-hidden="true" />
                     Progres jalur
                   </p>
-                  <p className="font-mono tabular text-white/80">{progressPct != null ? `${Math.round(progressPct)}%` : "—"}</p>
+                  <p className="font-mono tabular text-foreground">{progressPct != null ? `${Math.round(progressPct)}%` : "—"}</p>
                 </div>
                 <div
-                  className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/12"
+                  className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -393,62 +411,62 @@ export function HikingModePage() {
                 </div>
                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                   <div>
-                    <p className="text-white/45">Sisa jarak</p>
-                    <p className="mt-0.5 font-mono tabular text-white/85">{(match.remainingM / 1000).toFixed(2)} km</p>
+                    <p className="text-muted-foreground">Sisa jarak</p>
+                    <p className="mt-0.5 font-mono tabular text-foreground">{(match.remainingM / 1000).toFixed(2)} km</p>
                   </div>
                   <div>
-                    <p className="text-white/45">Sisa tanjakan</p>
-                    <p className="mt-0.5 font-mono tabular text-white/85">
+                    <p className="text-muted-foreground">Sisa tanjakan</p>
+                    <p className="mt-0.5 font-mono tabular text-foreground">
                       {remainingAscent != null ? `${Math.round(remainingAscent)} m` : "—"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-white/45">Estimasi Naismith</p>
-                    <p className="mt-0.5 font-mono tabular text-white/85">
+                    <p className="text-muted-foreground">Estimasi Naismith</p>
+                    <p className="mt-0.5 font-mono tabular text-foreground">
                       {etaMinutes != null ? `${Math.floor(etaMinutes / 60)}j ${etaMinutes % 60}m` : "—"}
                     </p>
                   </div>
                 </div>
                 {match.elevationM != null ? (
-                  <p className="mt-1 flex items-center gap-1 text-white/55">
+                  <p className="mt-1 flex items-center gap-1 text-muted-foreground">
                     <Mountain className="size-3" aria-hidden="true" />
                     Elevasi perkiraan {Math.round(match.elevationM)} mdpl · {match.offsetM < 40 ? "di jalur" : `${Math.round(match.offsetM)} m dari jalur`}
                   </p>
                 ) : null}
               </>
             ) : (
-              <p className="text-white/55">
+              <p className="text-muted-foreground">
                 {geo.position ? "Menghitung posisi pada jalur…" : "Aktifkan lokasi untuk menghitung progres, sisa jarak, dan estimasi waktu."}
               </p>
             )}
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-1.5">
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5 border-t border-border pt-1.5">
               <div>
-                <p className="text-white/45">KRB terdekat</p>
-                <p className="mt-0.5 text-white/85">{exposure ? krbLabel(exposure.krb_level) : "tidak tersedia"}</p>
+                <p className="text-muted-foreground">KRB terdekat</p>
+                <p className="mt-0.5 text-foreground">{exposure ? krbLabel(exposure.krb_level) : "tidak tersedia"}</p>
               </div>
               <div>
-                <p className="text-white/45">Titik terdekat</p>
-                <p className="mt-0.5 truncate text-white/85">{poi?.name ?? "tidak tersedia"}</p>
+                <p className="text-muted-foreground">Titik terdekat</p>
+                <p className="mt-0.5 truncate text-foreground">{poi?.name ?? "tidak tersedia"}</p>
               </div>
               <div>
-                <p className="text-white/45">Jejak terekam</p>
-                <p className="mt-0.5 font-mono tabular text-white/85">{trackKm.toFixed(2)} km</p>
+                <p className="text-muted-foreground">Jejak terekam</p>
+                <p className="mt-0.5 font-mono tabular text-foreground">{trackKm.toFixed(2)} km</p>
               </div>
               <div>
-                <p className="text-white/45">Check-in terakhir</p>
-                <p className="mt-0.5 text-white/85">
+                <p className="text-muted-foreground">Check-in terakhir</p>
+                <p className="mt-0.5 text-foreground">
                   {lastCheckin ? formatTime(lastCheckin.checked_at) : "belum ada"}
                 </p>
               </div>
             </div>
-            <p className="mt-1.5 flex items-center gap-1 text-[0.625rem] leading-snug text-white/40">
+            <p className="mt-1.5 flex items-center gap-1 text-[0.625rem] leading-snug text-muted-foreground">
               <Timer className="size-3" aria-hidden="true" />
               Perkiraan dari geometri tersimpan, bukan penilaian medan resmi.
             </p>
           </div>
 
           {message ? (
-            <p role="status" className="pointer-events-auto rounded-md border border-white/15 bg-sidebar/92 px-2.5 py-1.5 text-[0.6875rem] text-white/80">
+            <p role="status" className="pointer-events-auto rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-[0.6875rem] text-foreground shadow-sm">
               {message}
             </p>
           ) : null}
@@ -471,7 +489,7 @@ export function HikingModePage() {
               SOS
             </Button>
           </div>
-          <p className="pointer-events-auto flex items-center gap-1 text-[0.625rem] text-white/40">
+          <p className="pointer-events-auto flex items-center gap-1 text-[0.625rem] text-muted-foreground">
             <Crosshair className="size-3" aria-hidden="true" />
             Jejak hanya direkam saat layar ini terbuka; celah GPS tidak disambung.
           </p>
@@ -484,15 +502,21 @@ export function HikingModePage() {
             <DialogTitle>Kirim SOS darurat?</DialogTitle>
             <DialogDescription>
               Koordinat terakhir dan waktu akan dikirim ke server serta kontak tepercaya. Status hanya diklaim setelah server
-              mengonfirmasi. Untuk keadaan darurat, hubungi 112 atau Basarnas.
+              mengonfirmasi. Untuk keadaan darurat, hubungi {PRIMARY_EMERGENCY_NUMBER} atau Basarnas.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-border bg-muted/50 p-2.5 text-[0.6875rem] leading-relaxed">
             <p className="font-semibold">Nomor darurat resmi</p>
             <p className="mt-1">
-              <a className="underline" href="tel:112">112</a> (darurat nasional) ·{" "}
-              <a className="underline" href="tel:115">115</a> (Basarnas) ·{" "}
-              <a className="underline" href="tel:119">119</a> (kesehatan)
+              {EMERGENCY_CONTACTS.map((contact, index) => (
+                <span key={contact.id}>
+                  {index > 0 ? " · " : null}
+                  <a className="underline" href={`tel:${contact.number}`}>
+                    {contact.number}
+                  </a>{" "}
+                  ({contact.label.toLowerCase()})
+                </span>
+              ))}
             </p>
             <p className="mt-1 text-muted-foreground">
               Panggilan telepon tetap jalur utama saat sinyal data buruk. KALDERA bukan kanal peringatan resmi.

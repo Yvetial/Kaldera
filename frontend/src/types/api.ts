@@ -459,6 +459,21 @@ export type OfflinePackage = {
   manifest_url: string
 }
 
+/** Nilai mentah MAGMA yang dipakai halaman sumber (bukan seluruh respons API). */
+export type SourceRaw = {
+  ga_code?: string
+  ga_nama_gapi?: string
+  ga_kab_gapi?: string
+  ga_koter_gapi?: string
+  ga_prov_gapi?: string
+  ga_elev_gapi?: number | null
+  ga_lat_gapi?: number | null
+  ga_lon_gapi?: number | null
+  ga_status?: number | null
+  has_vona?: boolean
+  since?: { date?: string } | null
+}
+
 export type SourceVolcano = {
   code: string
   name: string
@@ -466,7 +481,7 @@ export type SourceVolcano = {
   level_label_from_source: string | null
   level_since: string | null
   fetched_at: string
-  raw: Record<string, unknown>
+  raw: SourceRaw
 }
 
 export type SourceVarRow = {

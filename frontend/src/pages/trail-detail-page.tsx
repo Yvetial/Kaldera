@@ -1,12 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { AlertTriangle, Box, Clock3, GitCompareArrows, Map as MapIcon, MapPin, Route, ShieldCheck, TrendingUp } from "lucide-react"
+import { AlertTriangle, Clock3, GitCompareArrows, MapPin, Route, ShieldCheck, TrendingUp } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { loadConditions, loadTrail } from "@/services/trails"
 import { loadVolcano } from "@/services/volcanoes"
 import { formatDateTime, formatDuration } from "@/lib/format"
 import { gateLabel, krbLabel, levelMeta, weatherMeta } from "@/lib/status"
 import { MagmaLayerLegend, MagmaLayerToggle } from "@/components/map/magma-layer-control"
+import { MapViewToggle } from "@/components/map/map-view-toggle"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { TrailMap } from "@/components/map/trail-map"
 import { TrailProfileChart } from "@/components/trails/trail-profile-chart"
@@ -127,33 +128,14 @@ export function TrailDetailPage() {
               <span className="font-mono text-[0.625rem] text-muted-foreground">
                 {trail.exposure_points.length} titik paparan
               </span>
-              <div className="ml-auto flex items-center gap-1 rounded-md border border-border p-0.5" role="group" aria-label="Pilih tampilan peta jalur">
-                <button
-                  type="button"
-                  onClick={() => setView("2d")}
-                  aria-pressed={view === "2d"}
-                  className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded px-2 text-[0.6875rem]",
-                    view === "2d" ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <MapIcon className="size-3.5" aria-hidden="true" />
-                  2D
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("3d")}
-                  aria-pressed={view === "3d"}
+              <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                <MagmaLayerToggle on={magmaOn} onToggle={setMagmaOn} loading={magma.loading} />
+                <MapViewToggle
+                  view={view}
+                  onChange={setView}
                   disabled={threeFailed || !volcano || trail.geometry.length < 2}
-                  className={cn(
-                    "inline-flex min-h-8 items-center gap-1 rounded px-2 text-[0.6875rem]",
-                    view === "3d" ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-                    (threeFailed || !volcano || trail.geometry.length < 2) && "opacity-45",
-                  )}
-                >
-                  <Box className="size-3.5" aria-hidden="true" />
-                  3D
-                </button>
+                 
+                />
               </div>
             </div>
             {view === "3d" && volcano ? (
@@ -183,13 +165,10 @@ export function TrailDetailPage() {
                 className="h-[340px] rounded-none border-0 sm:h-[400px]"
               />
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2">
-              <p className="max-w-[52ch] text-[0.625rem] text-muted-foreground">
-                Garis jalur dan titik KRB berasal dari data terkurasi; 3D memakai DEMNAS BIG, eksagerasi vertikal 1,35.
-                Peta bukan pengganti peta topografi resmi.
-              </p>
-              <MagmaLayerToggle on={magmaOn} onToggle={setMagmaOn} loading={magma.loading} />
-            </div>
+            <p className="border-t border-border/70 px-3 py-2 text-[0.625rem] text-muted-foreground">
+              Garis jalur dan titik KRB berasal dari data terkurasi; 3D memakai DEMNAS BIG, eksagerasi vertikal 1,35.
+              Peta bukan pengganti peta topografi resmi.
+            </p>
             {magmaOn ? <MagmaLayerLegend className="mx-3 mb-3" /> : null}
           </section>
 
