@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "@/app/providers/theme-provider"
 import { AppShell } from "@/components/layout/app-shell"
+import { FirstVisitIntro } from "@/components/layout/first-visit-intro"
 import { HomePage } from "@/pages/home-page"
 import { VolcanoDetailPage } from "@/pages/volcano-detail-page"
 import { TrailDetailPage } from "@/pages/trail-detail-page"
@@ -32,6 +33,7 @@ function RouteEffects() {
 export default function App() {
   return (
     <ThemeProvider>
+      <FirstVisitIntro />
       <TooltipProvider delayDuration={250}>
         <BrowserRouter>
           <RouteEffects />
