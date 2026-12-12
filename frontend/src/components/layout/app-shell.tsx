@@ -7,12 +7,12 @@ import {
   HardDriveDownload,
   HelpCircle,
   List,
-  LogIn,
   Menu,
   Moon,
   Shield,
   Sun,
   TriangleAlert,
+  UserRound,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -34,6 +34,7 @@ import {
 import { AppRail } from "@/components/layout/app-rail"
 import { HomeControls } from "@/components/layout/home-controls"
 import { setListOpen } from "@/lib/home-filter"
+import { useHikerAccount } from "@/hooks/use-hiker-account"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import {
   Sheet,
@@ -53,10 +54,16 @@ const NAV = [
   { to: "/bantuan", label: "Bantuan", icon: HelpCircle },
 ]
 
+/** Tab ponsel: Sumber digantikan Akun; Sumber dan Bantuan tetap di menu tetes. */
+const MOBILE_NAV = [
+  ...NAV.slice(0, 4),
+  { to: "/akun", label: "Akun", icon: UserRound },
+]
 
 function MobileMenu() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+  const account = useHikerAccount()
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -114,12 +121,20 @@ function MobileMenu() {
             Daftar gunung
           </button>
           <Link
-            to="/pengelola"
+            to={account ? "/akun" : "/masuk"}
             onClick={() => setOpen(false)}
             className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent/60"
           >
-            <LogIn className="size-4" aria-hidden="true" />
-            Dashboard pengelola
+            <UserRound className="size-4" aria-hidden="true" />
+            {account ? "Akun pendaki" : "Masuk atau daftar"}
+          </Link>
+          <Link
+            to="/pengelola/masuk"
+            onClick={() => setOpen(false)}
+            className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent/60"
+          >
+            <Shield className="size-4" aria-hidden="true" />
+            Masuk pengelola
           </Link>
           <div className="pt-1">
             <HazardWatchButton variant="row" />
@@ -161,13 +176,6 @@ function MobileTopBar() {
           >
             {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
           </button>
-          <Link
-            to="/pengelola"
-            aria-label="Dashboard pengelola"
-            className="hidden size-10 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground sm:flex"
-          >
-            <Shield className="size-4.5" aria-hidden="true" />
-          </Link>
           <MobileMenu />
         </div>
       </div>
@@ -175,7 +183,6 @@ function MobileTopBar() {
   )
 }
 
-const MOBILE_NAV = NAV.slice(0, 5)
 
 function BottomNav() {
   return (

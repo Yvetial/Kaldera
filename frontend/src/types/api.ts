@@ -624,3 +624,51 @@ export type HazardFeatureCollection = {
   type: "FeatureCollection"
   features: HazardFeature[]
 }
+
+/** Akun pendaki: hanya menyimpan riwayat perjalanan milik sendiri. */
+export type HikerAccount = {
+  id: number
+  email: string
+  display_name: string | null
+  created_at: string | null
+}
+
+export type AccountSession = {
+  token: string
+  expires_in: number
+  account: HikerAccount
+}
+
+export type HikeTrackPoint = {
+  lat: number
+  lon: number
+  /** Epoch milidetik dari perangkat. */
+  at: number | null
+}
+
+export type HikeRecord = {
+  id: number
+  client_record_id: string
+  plan_token: string | null
+  trail_id: number | null
+  mountain_name: string | null
+  trail_name: string | null
+  started_at: string | null
+  ended_at: string | null
+  track: HikeTrackPoint[]
+  stats: Record<string, number>
+  created_at: string | null
+  updated_at: string | null
+}
+
+export type HikeRecordInput = {
+  client_record_id: string
+  plan_token?: string | null
+  trail_id?: number | null
+  mountain_name?: string | null
+  trail_name?: string | null
+  started_at?: string | null
+  ended_at?: string | null
+  track?: HikeTrackPoint[]
+  stats?: Record<string, number>
+}

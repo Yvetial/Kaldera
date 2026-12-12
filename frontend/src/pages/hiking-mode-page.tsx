@@ -5,12 +5,14 @@ import {
   BatteryMedium,
   Check,
   ChevronLeft,
+  CloudUpload,
   Crosshair,
   Footprints,
   LocateFixed,
   MapPin,
   Mountain,
   Satellite,
+  Share2,
   ShieldAlert,
   Timer,
   Wifi,
@@ -19,18 +21,20 @@ import {
 import { useApi } from "@/hooks/use-api"
 import { loadPlan, checkIn, sendSos } from "@/services/plans"
 import { findStoredPackageForTrail, type StoredPackage } from "@/offline/db"
-import { enqueueCheckin, enqueueSos, pendingEventCount, syncPendingEvents } from "@/offline/sync"
+import { enqueueCheckin, enqueueSos, pendingEventCount, saveHikeToAccount, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useGeolocation } from "@/hooks/use-geolocation"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { MagmaLayerToggle } from "@/components/map/magma-layer-control"
 import { formatDateTime, formatTime } from "@/lib/format"
 import { krbLabel } from "@/lib/status"
-import { cachePlan, cacheTrack, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
+import { cachePlan, cacheTrack, hikeRecordId, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
 import { ascentBetween, matchRoute, naismithMinutes, toRoutePoints } from "@/lib/route-progress"
+import { buildShareCardData, type ShareCardData } from "@/lib/share-card"
 import { nearestExposurePoint, nearestPoi, TrailMap } from "@/components/map/trail-map"
 import { Button } from "@/components/ui/button"
 import { LoadingBlock } from "@/components/shared/feedback"
+import { ShareHikeDialog } from "@/components/share/share-hike-dialog"
 import {
   Dialog,
   DialogContent,
@@ -58,6 +62,8 @@ export function HikingModePage() {
   const [queued, setQueued] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [sosOpen, setSosOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareData, setShareData] = useState<ShareCardData | null>(null)
   const [busy, setBusy] = useState(false)
   const [follow, setFollow] = useState(true)
   const [magmaOn, setMagmaOn] = useState(false)
@@ -236,6 +242,70 @@ export function HikingModePage() {
         </Link>
       </main>
     )
+  }
+
+  const hikeWindow = () => {
+    const startedAt = track.length ? new Date(track[0].at).toISOString() : plan.start_at
+    const endedAt = track.length
+      ? new Date(track[track.length - 1].at).toISOString()
+      : new Date().toISOString()
+    const durationMin = Math.max(
+      0,
+      Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000),
+    )
+    return { startedAt, endedAt, durationMin }
+  }
+
+  const openShare = () => {
+    const { startedAt, endedAt, durationMin } = hikeWindow()
+    const bundleTrail = stored?.bundle.trails.find(
+      (item) => item.id === (plan.trail?.id ?? trail?.id),
+    )
+    setShareData(
+      buildShareCardData({
+        plan,
+        trail,
+        volcano: stored?.volcano ?? null,
+        track,
+        trackKm,
+        startedAt,
+        finishedAt: endedAt,
+        durationMin,
+        risks: bundleTrail?.segment_hypothermia_risk ?? [],
+      }),
+    )
+    setShareOpen(true)
+  }
+
+  const doSaveHike = async () => {
+    setBusy(true)
+    setMessage(null)
+    const { startedAt, endedAt, durationMin } = hikeWindow()
+    try {
+      const result = await saveHikeToAccount({
+        client_record_id: hikeRecordId(token),
+        plan_token: token,
+        trail_id: plan.trail?.id ?? null,
+        mountain_name: trail?.mountain ?? null,
+        trail_name: plan.trail?.name ?? null,
+        started_at: startedAt,
+        ended_at: endedAt,
+        track: track.map((point) => ({ lat: point.lat, lon: point.lon, at: point.at })),
+        stats: {
+          distance_km: Number(trackKm.toFixed(3)),
+          duration_min: durationMin,
+          points: track.length,
+        },
+      })
+      setMessage(
+        result === "synced"
+          ? "Riwayat pendakian tersimpan ke akun."
+          : "Riwayat tersimpan di perangkat; akan dikirim ke akun saat online dan sudah masuk.",
+      )
+      openShare()
+    } finally {
+      setBusy(false)
+    }
   }
 
   const exposure = trail ? nearestExposurePoint(trail.exposure_points, geo.position?.lat ?? null, geo.position?.lon ?? null) : null
@@ -473,6 +543,26 @@ export function HikingModePage() {
 
           <div className="pointer-events-auto grid grid-cols-[1fr_auto] gap-2">
             <Button
+              onClick={doSaveHike}
+              disabled={busy || !track.length}
+              variant="outline"
+              className="border-white/20 bg-sidebar/80 text-white hover:bg-white/10"
+            >
+              <CloudUpload className="size-4" aria-hidden="true" />
+              Simpan ke akun
+            </Button>
+            <Button
+              onClick={openShare}
+              disabled={!track.length || busy}
+              variant="outline"
+              aria-label="Bagikan kartu pendakian"
+              className="border-white/20 bg-sidebar/80 text-white hover:bg-white/10"
+            >
+              <Share2 className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="pointer-events-auto grid grid-cols-[1fr_auto] gap-2">
+            <Button
               onClick={doCheckin}
               disabled={busy}
               className="min-h-14 bg-pine text-white hover:bg-pine/90"
@@ -532,6 +622,7 @@ export function HikingModePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ShareHikeDialog open={shareOpen} onOpenChange={setShareOpen} data={shareData} />
     </main>
   )
 }

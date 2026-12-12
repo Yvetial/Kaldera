@@ -7,9 +7,9 @@ import {
   HardDriveDownload,
   HelpCircle,
   Moon,
-  Shield,
   Sun,
   TriangleAlert,
+  UserRound,
   WifiOff,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,7 @@ import { BRAND_SLOT_SIZE, BrandSlot } from "@/components/layout/brand-slot"
 import { HazardWatchButton } from "@/components/shared/hazard-watch-button"
 import { useTheme } from "@/app/providers/theme-provider"
 import { useOnlineStatus } from "@/hooks/use-online"
+import { useHikerAccount } from "@/hooks/use-hiker-account"
 
 type RailLinkProps = {
   to: string
@@ -55,12 +56,29 @@ function RailLink({ to, label, icon: Icon, end }: RailLinkProps) {
   )
 }
 
+/** Inisial pendaki untuk tombol akun; tamu melihat ikon orang. */
+function initials(name: string | null | undefined): string | null {
+  if (!name) return null
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("")
+  return letters || null
+}
+
 /**
  * Rail navigasi tetap di desktop untuk semua tab. Dirender sekali oleh AppShell
  * (tanpa remount antar-rute) sehingga logo dan penanda tab aktif tidak berkedip.
  */
 export function AppRail() {
   const { theme, toggleTheme } = useTheme()
+  const account = useHikerAccount()
+  const signedIn = account !== null
+  const accountLabel = signedIn
+    ? `Akun pendaki: ${account.display_name ?? account.email}`
+    : "Masuk ke akun"
   const { online } = useOnlineStatus()
 
   return (
@@ -106,28 +124,21 @@ export function AppRail() {
           {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
         </button>
         <HazardWatchButton />
-        <NavLink
-          to="/pengelola"
-          aria-label="Dashboard pengelola"
-          className={({ isActive }) =>
-            cn(
-              "flex size-11 items-center justify-center rounded-lg transition-colors",
-              isActive ? "bg-white/8 text-primary" : "text-white/50 hover:bg-white/8 hover:text-white",
-            )
-          }
+        <Link
+          to={signedIn ? "/akun" : "/masuk"}
+          title={accountLabel}
+          aria-label={accountLabel}
+          className="relative flex size-9 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <Shield className="size-4.5" aria-hidden="true" />
-        </NavLink>
-        <span
-          className="relative flex size-8 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
-          aria-label="Profil pendaki"
-        >
-          RA
+          {initials(account?.display_name) ?? <UserRound className="size-4.5" aria-hidden="true" />}
           <span
             aria-hidden="true"
-            className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-sidebar bg-pine"
+            className={cn(
+              "absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-sidebar",
+              signedIn ? "bg-pine" : "bg-muted-foreground",
+            )}
           />
-        </span>
+        </Link>
       </div>
     </aside>
   )

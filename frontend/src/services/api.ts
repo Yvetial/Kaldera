@@ -41,11 +41,36 @@ export function clearManagerToken() {
   setManagerToken(null)
 }
 
+/** Token akun pendaki disimpan di localStorage agar sesi bertahan antar kunjungan. */
+const HIKER_TOKEN_KEY = "kaldera.hiker.token"
+
+export function getHikerToken(): string | null {
+  try {
+    return localStorage.getItem(HIKER_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setHikerToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(HIKER_TOKEN_KEY, token)
+    else localStorage.removeItem(HIKER_TOKEN_KEY)
+  } catch {
+    /* penyimpanan diblokir: unggahan riwayat akan gagal sampai masuk lagi */
+  }
+}
+
+export function clearHikerToken() {
+  setHikerToken(null)
+}
+
 type RequestOptions = {
   method?: string
   body?: unknown
   signal?: AbortSignal
-  auth?: boolean
+  /** `true` = token pengelola (perilaku lama); `"hiker"` = akun pendaki. */
+  auth?: boolean | "hiker"
   timeoutMs?: number
 }
 
@@ -54,7 +79,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   const headers: Record<string, string> = { Accept: "application/json" }
   if (body !== undefined) headers["Content-Type"] = "application/json"
   if (auth) {
-    const token = getManagerToken()
+    const token = auth === "hiker" ? getHikerToken() : getManagerToken()
     if (token) headers.Authorization = `Bearer ${token}`
   }
 

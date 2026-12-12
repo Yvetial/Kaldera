@@ -1,5 +1,11 @@
 import Dexie, { type EntityTable } from "dexie"
-import type { Conditions, OfflineBundle, TrailDetail, VolcanoSummary } from "@/types/api"
+import type {
+  Conditions,
+  HikeRecordInput,
+  OfflineBundle,
+  TrailDetail,
+  VolcanoSummary,
+} from "@/types/api"
 
 export type StoredPackage = {
   key: string
@@ -27,14 +33,29 @@ export type QueuedEvent = {
   last_error: string | null
 }
 
+/** Unggahan riwayat pendakian yang menunggu akun/jaringan. */
+export type QueuedHikeUpload = {
+  id?: number
+  client_record_id: string
+  created_at: string
+  attempts: number
+  last_error: string | null
+  payload: HikeRecordInput
+}
+
 const db = new Dexie("kaldera-offline") as Dexie & {
   packages: EntityTable<StoredPackage, "key">
   events: EntityTable<QueuedEvent, "id">
+  hikeUploads: EntityTable<QueuedHikeUpload, "id">
 }
 
 db.version(1).stores({
   packages: "key, mountain, magma_code, downloaded_at",
   events: "++id, plan_token, kind, client_event_id, created_at",
+})
+
+db.version(2).stores({
+  hikeUploads: "++id, &client_record_id, created_at",
 })
 
 export async function listStoredPackages(): Promise<StoredPackage[]> {
@@ -101,3 +122,35 @@ export async function lastSyncedAt(): Promise<string | null> {
 }
 
 export { db }
+
+export async function queueHikeUpload(payload: HikeRecordInput): Promise<void> {
+  const existing = await db.hikeUploads
+    .where("client_record_id")
+    .equals(payload.client_record_id)
+    .first()
+  if (existing?.id) {
+    await db.hikeUploads.update(existing.id, { payload })
+    return
+  }
+  await db.hikeUploads.add({
+    client_record_id: payload.client_record_id,
+    created_at: new Date().toISOString(),
+    attempts: 0,
+    last_error: null,
+    payload,
+  })
+}
+
+export async function pendingHikeUploads(): Promise<QueuedHikeUpload[]> {
+  return db.hikeUploads.orderBy("created_at").toArray()
+}
+
+export async function failHikeUpload(id: number, message: string): Promise<void> {
+  const item = await db.hikeUploads.get(id)
+  if (!item) return
+  await db.hikeUploads.update(id, { attempts: item.attempts + 1, last_error: message })
+}
+
+export async function removeHikeUpload(id: number): Promise<void> {
+  await db.hikeUploads.delete(id)
+}

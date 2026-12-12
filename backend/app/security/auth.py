@@ -15,7 +15,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import HikePlan, ManagerUser
+from ..models import HikerAccount, HikePlan, ManagerUser
 from ..utils import error
 
 TOKEN_SALT = "kaldera-manager-session"
@@ -75,3 +75,49 @@ def get_plan(token: str) -> HikePlan | None:
     if not token:
         return None
     return HikePlan.query.filter_by(token=token).first()
+
+# --- Akun pendaki -----------------------------------------------------------
+# Token pendaki terpisah dari token pengelola: salt berbeda sehingga token
+# salah domain tidak pernah lolos, meskipun `SECRET_KEY` sama.
+
+HIKER_TOKEN_SALT = "kaldera-hiker-session"
+HIKER_TOKEN_MAX_AGE = 30 * 24 * 60 * 60  # 30 hari
+
+
+def _hiker_serializer() -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(
+        current_app.config["SECRET_KEY"], salt=HIKER_TOKEN_SALT
+    )
+
+
+def issue_hiker_token(account: HikerAccount) -> str:
+    return _hiker_serializer().dumps({"uid": account.id, "scope": "hiker"})
+
+
+def _hiker_from_request() -> HikerAccount | None:
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return None
+    token = header[7:].strip()
+    try:
+        payload = _hiker_serializer().loads(token, max_age=HIKER_TOKEN_MAX_AGE)
+    except (BadSignature, SignatureExpired):
+        return None
+    if not isinstance(payload, dict) or payload.get("scope") != "hiker":
+        return None
+    uid = payload.get("uid")
+    if not isinstance(uid, int):
+        return None
+    return db.session.get(HikerAccount, uid)
+
+
+def require_hiker(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        account = _hiker_from_request()
+        if account is None:
+            return error("Masuk ke akun pendaki diperlukan.", 401)
+        g.hiker = account
+        return view(*args, **kwargs)
+
+    return wrapper
