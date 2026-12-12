@@ -60,3 +60,8 @@ export async function loadVolcanoTrails(code: string, signal?: AbortSignal): Pro
   )
   return payload.data
 }
+/** Daftar gunung dari cache MAGMA (dipakai katalog dinamis, tanpa hardcode). */
+export async function loadVolcanoCatalog(signal?: AbortSignal): Promise<VolcanoSummary[]> {
+  const collection = await apiFetch<VolcanoCollection>("/api/volcanoes", { signal })
+  return collection.data
+}

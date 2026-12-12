@@ -1,11 +1,17 @@
-﻿import { Mountain } from "lucide-react"
+import { Mountain } from "lucide-react"
 import { formatDate } from "@/lib/format"
-import { GRADE_META, groupSummitsByGrade, MOUNTAINS } from "@/lib/mountain-grades"
+import { GRADE_META, groupSummitsByGrade } from "@/lib/mountain-grades"
 import { Badge } from "@/components/ui/badge"
-import type { HikeRecord } from "@/types/api"
+import type { HikeRecord, VolcanoSummary } from "@/types/api"
 
-export function SummitSummary({ hikes }: { hikes: HikeRecord[] }) {
-  const groups = groupSummitsByGrade(hikes)
+export function SummitSummary({
+  hikes,
+  volcanoes,
+}: {
+  hikes: HikeRecord[]
+  volcanoes: VolcanoSummary[]
+}) {
+  const groups = groupSummitsByGrade(hikes, volcanoes)
   const visited = groups.reduce((total, group) => total + group.summits.length, 0)
 
   if (!visited) {
@@ -34,11 +40,11 @@ export function SummitSummary({ hikes }: { hikes: HikeRecord[] }) {
             Puncak yang sudah didaki
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {visited} dari {MOUNTAINS.length} gunung di katalog KALDERA
+            {visited} dari {volcanoes.length} gunung di katalog KALDERA
           </p>
         </div>
         <Badge variant="outline" className="shrink-0">
-          {visited}/{MOUNTAINS.length}
+          {visited}/{volcanoes.length}
         </Badge>
       </div>
 
@@ -63,7 +69,7 @@ export function SummitSummary({ hikes }: { hikes: HikeRecord[] }) {
                       <span className="truncate">Gunung {visit.mountain.name}</span>
                     </span>
                     <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
-                      {visit.mountain.elevationM.toLocaleString("id-ID")} mdpl · {visit.visits}x
+                      {visit.mountain.elevation_m?.toLocaleString("id-ID") ?? "—"} mdpl · {visit.visits}x
                     </span>
                   </li>
                 ))}

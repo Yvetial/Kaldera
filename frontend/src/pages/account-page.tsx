@@ -12,6 +12,7 @@ import {
   signOut,
 } from "@/services/account"
 import { ApiError } from "@/services/api"
+import { loadVolcanoCatalog } from "@/services/volcanoes"
 import { pendingHikeUploads, type QueuedHikeUpload } from "@/offline/db"
 import { syncPendingHikes } from "@/offline/sync"
 import { AccountAuthForm } from "@/components/account/account-auth-form"
@@ -36,6 +37,11 @@ export function AccountPage() {
   const hikesState = useApi(
     `account-hikes:${version}:${signedIn}`,
     (signal) => (signedIn ? listHikes(signal) : Promise.resolve([])),
+  )
+
+  const catalogState = useApi(
+    `account-volcanoes:${signedIn}`,
+    (signal) => (signedIn ? loadVolcanoCatalog(signal) : Promise.resolve([])),
   )
 
   useEffect(() => {
@@ -134,7 +140,9 @@ export function AccountPage() {
               </div>
             </section>
 
-            {hikesState.data ? <SummitSummary hikes={hikesState.data} /> : null}
+            {hikesState.data && catalogState.data ? (
+              <SummitSummary hikes={hikesState.data} volcanoes={catalogState.data} />
+            ) : null}
 
             {pending.length ? (
               <section className="rounded-xl border border-border bg-muted/40 p-4">
