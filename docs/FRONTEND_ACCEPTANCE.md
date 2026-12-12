@@ -163,17 +163,30 @@ Legenda: ✅ terpenuhi · ⚠️ sebagian / ada batasan · ❌ belum
 | Bar aksi muncul mulus | ✅ | Dirender lewat portal ke `body` (supaya `fixed` tidak ikut pembungkus halaman yang dianimasikan) dan dianimasikan `y: 120% → 0` + opasitas 0 → 100 dalam 260 ms (`[0.22, 1, 0.36, 1]`); terukur 801 → 751 → 729 → 724 px dengan opasitas 0 → 64 → 94 → 100. Saat rute berubah, `animate` diarahkan ke `y: 120%` dan tombol jadi `tabIndex -1` sebelum portal dilepas bersama halaman. Dengan `prefers-reduced-motion` bar langsung di posisi akhir (724 px, 100%). |
 | Bilah atas ponsel tanpa judul | ✅ | Teks judul halaman (“Paket offline”, “Pencocokan sumber”, dst.) dihapus dari bilah atas; tinggal logo KALDERA dan tombol aksi (h=64 px, tanpa elemen `<p>`). Peta `TITLES` yang jadi tak terpakai juga dihapus. |
 
+## Notifikasi Web Push & pusat notifikasi (12 Desember 2026)
+
+| Perubahan | Status | Bukti / catatan |
+| --- | --- | --- |
+| Push sungguhan ke perangkat | ✅ | `pywebpush` + VAPID (kunci dev dibuat otomatis di `backend/instance/vapid.json`, mode 0600; production wajib dari env). `POST /api/push/subscribe` menyimpan `endpoint`/`p256dh`/`auth` tanpa akun, `flask push-dispatch` mengirim satu notifikasi per langganan per siklus. Terukur: `GET /api/push/config` → `enabled:true`, `dispatch_once` → `{'sent': 1, 'tags': ['volcano:MER:3']}` dengan `last_push_at` terisi. |
+| Notifikasi tetap datang saat app tertutup | ✅ | Evaluasi dilakukan **server**: gempa M≥4,5 dalam 100 km/24 jam, status gunung berubah, level III–IV dalam 10 km, level II dalam 5 km. Posisi kasar (±1 km, dibulatkan klien) dikirim hanya bila pengguna menyalakan peringatan posisi. Uji: push dikirim lewat `ServiceWorker.deliverPushMessage` → `showNotification` membuat notifikasi tag `volcano-status`; tab terbuka menerima pesan `kaldera:push` dan mengisi lonceng + toast. |
+| Status jangkauan, bukan "aman" | ✅ | `evaluate_position` mengembalikan `zone.state` (`inside`/`outside`), `source`, `source_time`, `fetched_at`, `stale`, `disclaimer`. Contoh respons: "Di dalam jangkauan pemberitahuan KALDERA: 1 peringatan aktif." dengan disclaimer "KALDERA tidak menetapkan radius aman". Tidak ada kata "aman"/"siap berangkat" dan tidak ada skor gabungan. |
+| Lonceng membuka dropdown | ✅ | `NotificationBell` (top bar, rail, laci menu, header beranda) membuka `role="dialog"` berisi maksimal 6 notifikasi terbaru, status zona, sakelar peringatan posisi, "Tandai dibaca", "Lihat semua peringatan", "Bersihkan"; menutup saat klik luar/Escape. Terukur 390 px: panel 374×330 px di `top:67`; rail desktop: 336×276 px di dalam viewport (`left:14`, `bottom:695`); badge "Notifikasi, 1 belum dibaca" hilang setelah "Tandai dibaca". |
+| Toast bertumpuk ke bawah & ringkas | ✅ | Ponsel: `fixed inset-x-2 top-[4.25rem]`, maksimal 2 kartu, teks 12/11 px, padding `p-2`, tombol tutup 36 px; desktop: kanan bawah 26 rem. Urutan render dibalik sehingga kartu terbaru di atas dan tumpukan tumbuh ke bawah. Terukur: kartu di `top:65` dan `top:161` (tidak menutupi tombol aksi bawah); toast memakai `z-40` sehingga dropdown (`z-75`) dan bilah atas (`z-50`) tetap di atas. |
+| Read/unread & dedupe | ✅ | `kaldera.notifications.v1` (maks 40, dedupe per kunci, `at`/`read` dipertahankan saat peristiwa yang sama dipungut ulang). Push dengan tag sama tidak memunculkan toast kedua dan tidak mengembalikan status "belum dibaca". 5 unit test di `src/lib/notification-center.test.ts`. |
+| Perbaikan bug saat uji hidup | ✅ | (1) Aturan gempa mencampur datetime naive (SQLite) dengan aware (`utcnow()`) → `TypeError`; kini dinormalkan lewat `_aware()` dan dijaga 2 test regresi. (2) `pywebpush` tidak menerima PEM mentah sebagai string → `TypeError`; kunci kini diubah ke `py_vapid.Vapid` sebelum dikirim. |
+| Teks bantuan jujur | ✅ | `/bantuan` tidak lagi menyatakan "posisi tidak dikirim ke server" atau "tidak berjalan saat aplikasi ditutup"; dijelaskan bahwa titik kasar dikirim hanya saat peringatan posisi dinyalakan dan bisa dihapus dengan mematikannya. |
+
 ## Perintah verifikasi
 
 ```bash
 cd frontend
 npx tsc -b          # bersih
 npm run lint        # hanya warning fast-refresh/ref yang sudah ada
-npm test            # 36 test, 7 berkas
-npm run build       # sukses, PWA 41 entri
+npm test            # 61 test, 13 berkas
+npm run build       # sukses, PWA 55 entri (termasuk /push-sw.js)
 
 cd ../backend
-PYTHONPATH=. ../.venv/bin/python -m pytest -q   # 76 lulus (termasuk regresi rate limiter)
+PYTHONPATH=. ../.venv/bin/python -m pytest -q   # 94 lulus (termasuk regresi rate limiter & push)
 PYTHONPATH=. ../.venv/bin/python -m flask seed-mountains
 PYTHONPATH=. ../.venv/bin/python -m flask seed-trails   # katalog OSM + elevasi DEMNAS
 
