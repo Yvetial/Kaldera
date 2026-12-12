@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowLeft, Shield } from "lucide-react"
+import { isSignedIn } from "@/services/account"
 import { useHikerAccount } from "@/hooks/use-hiker-account"
 import { AccountAuthForm } from "@/components/account/account-auth-form"
 
@@ -9,8 +10,9 @@ export function SignInPage() {
   const account = useHikerAccount()
   const navigate = useNavigate()
 
+  // Token adalah sumber kebenaran: profil lokal boleh belum terbaca.
   useEffect(() => {
-    if (account) navigate("/akun", { replace: true })
+    if (account || isSignedIn()) navigate("/akun", { replace: true })
   }, [account, navigate])
 
   return (

@@ -151,7 +151,8 @@ function MobileTopBar() {
 
   return (
     <header className="z-50 bg-sidebar text-sidebar-foreground shadow-[0_1px_0_rgba(255,255,255,0.06)]">
-      <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-3 sm:px-5">
+      <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-2 px-3 sm:px-5">
+        <MobileMenu />
         <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <BrandSlot id="topbar" size={BRAND_SLOT_SIZE} />
           <span className="leading-none">
@@ -176,7 +177,6 @@ function MobileTopBar() {
           >
             {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
           </button>
-          <MobileMenu />
         </div>
       </div>
     </header>
