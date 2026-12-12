@@ -77,7 +77,9 @@ export function addNotification(
   input: Omit<AppNotification, "at" | "read"> & { at?: number },
 ): boolean {
   const current = load()
-  const at = input.at ?? Date.now()
+  const existing = current.find((item) => item.key === input.key)
+  // Peristiwa yang sama (mis. daftar CAP yang dipungut ulang tiap 10 menit)
+  // tidak boleh mengembalikan status "belum dibaca" yang sudah dibaca.
   const next: AppNotification = {
     key: input.key,
     tone: input.tone,
@@ -85,10 +87,10 @@ export function addNotification(
     body: input.body,
     meta: input.meta,
     href: input.href,
-    at,
-    read: false,
+    at: input.at ?? existing?.at ?? Date.now(),
+    read: existing?.read ?? false,
   }
-  const isNew = !current.some((item) => item.key === next.key)
+  const isNew = existing === undefined
   items = [next, ...current.filter((item) => item.key !== next.key)].slice(0, MAX_ITEMS)
   persist()
   publish()

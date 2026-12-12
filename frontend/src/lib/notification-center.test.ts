@@ -58,6 +58,16 @@ describe("pusat notifikasi", () => {
     expect(unreadCount(snapshot())).toBe(0)
   })
 
+  it("tidak mengembalikan status belum dibaca saat peristiwa yang sama dipungut ulang", () => {
+    addNotification({ key: "cap:abc", tone: "warning", title: "VONA", at: 1_000 })
+    markRead("cap:abc")
+    expect(addNotification({ key: "cap:abc", tone: "warning", title: "VONA", at: 1_000 })).toBe(false)
+
+    const [item] = snapshot()
+    expect(item.read).toBe(true)
+    expect(item.at).toBe(1_000)
+  })
+
   it("membatasi daftar pada 40 entri dan bisa dibersihkan", () => {
     for (let index = 0; index < 45; index += 1) {
       addNotification({ key: `k${index}`, tone: "info", title: `Notif ${index}` })

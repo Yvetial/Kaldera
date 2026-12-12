@@ -32,7 +32,8 @@ export function usePushInbox(): void {
       const { title, body, tag, url, tone, meta } = event.data.payload
       if (!title) return
       const isNew = addNotification({
-        key: `push:${tag ?? title}`,
+        // Pakai tag yang sama dengan peringatan lokal agar tidak dobel.
+        key: tag ?? `push:${title}`,
         tone: tone ?? "info",
         title,
         body,
