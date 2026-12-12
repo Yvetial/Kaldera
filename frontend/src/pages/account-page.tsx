@@ -16,6 +16,7 @@ import { pendingHikeUploads, type QueuedHikeUpload } from "@/offline/db"
 import { syncPendingHikes } from "@/offline/sync"
 import { AccountAuthForm } from "@/components/account/account-auth-form"
 import { HikeList } from "@/components/account/hike-list"
+import { SummitSummary } from "@/components/account/summit-summary"
 import { LoadingBlock, ErrorState } from "@/components/shared/feedback"
 import { Button } from "@/components/ui/button"
 import type { HikerAccount } from "@/types/api"
@@ -132,6 +133,8 @@ export function AccountPage() {
                 </Button>
               </div>
             </section>
+
+            {hikesState.data ? <SummitSummary hikes={hikesState.data} /> : null}
 
             {pending.length ? (
               <section className="rounded-xl border border-border bg-muted/40 p-4">
