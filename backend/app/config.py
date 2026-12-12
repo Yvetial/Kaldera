@@ -149,6 +149,24 @@ class Config:
     SMTP_STARTTLS = env_bool("SMTP_STARTTLS", True)
     EMAIL_ASYNC = env_bool("EMAIL_ASYNC", True)
 
+    # --- Web Push (notifikasi ke ponsel) ---
+    # Nonaktif tanpa kunci VAPID. Di pengembangan kunci dibuat otomatis dan
+    # disimpan di instance/ (0600) supaya langganan browser tetap valid.
+    PUSH_ENABLED = env_bool("PUSH_ENABLED", True)
+    VAPID_SUBJECT = os.getenv("VAPID_SUBJECT", "mailto:kaldera@localhost")
+    VAPID_PUBLIC_KEY = os.getenv("VAPID_PUBLIC_KEY", "")
+    VAPID_PRIVATE_KEY = os.getenv("VAPID_PRIVATE_KEY", "")
+    VAPID_KEY_FILE = Path(
+        os.getenv("VAPID_KEY_FILE", str(BACKEND_DIR / "instance" / "vapid.json"))
+    )
+    # Jeda penilaian langganan; satu siklus mengirim paling banyak satu notifikasi.
+    PUSH_INTERVAL_SECONDS = env_int("PUSH_INTERVAL_SECONDS", 5 * 60)
+    # Ringkasan "di luar/di dalam jangkauan pemberitahuan" paling sering sekali sehari.
+    PUSH_DIGEST_HOURS = env_int("PUSH_DIGEST_HOURS", 24)
+    # Status gunung dipantau bila berada dalam radius ini dari posisi terakhir.
+    PUSH_VOLCANO_RADIUS_KM = env_int("PUSH_VOLCANO_RADIUS_KM", 50)
+    RATE_LIMIT_PUSH_SUBSCRIBE = "30 per hour"
+
     # --- Path data ---
     DATA_DIR = Path(os.getenv("DATA_DIR", str(PROJECT_ROOT / "data")))
     SNAPSHOT_DIR = Path(os.getenv("SNAPSHOT_DIR", str(BACKEND_DIR / "snapshots")))
@@ -177,3 +195,4 @@ class TestConfig(Config):
     WEATHER_ENABLED = False
     RATELIMIT_ENABLED = False
     EMAIL_ASYNC = False
+    PUSH_ENABLED = False

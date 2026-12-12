@@ -41,11 +41,13 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
+        // Handler `push`/`notificationclick` hidup di berkas terpisah.
+        importScripts: ["/push-sw.js"],
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
               url.pathname.startsWith("/api/") &&
-              !/^\/api\/(plans|manager|sos|auth)/.test(url.pathname),
+              !/^\/api\/(plans|manager|sos|auth|push|account)/.test(url.pathname),
             handler: "NetworkFirst",
             options: {
               cacheName: "kaldera-api",

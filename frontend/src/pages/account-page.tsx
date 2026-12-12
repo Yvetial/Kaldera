@@ -11,6 +11,7 @@ import { pendingHikeUploads, type QueuedHikeUpload } from "@/offline/db"
 import { syncPendingHikes } from "@/offline/sync"
 import { HikeList } from "@/components/account/hike-list"
 import { SummitSummary } from "@/components/account/summit-summary"
+import { PushSettings } from "@/components/account/push-settings"
 import { LoadingBlock, ErrorState } from "@/components/shared/feedback"
 import { Button } from "@/components/ui/button"
 
@@ -114,6 +115,8 @@ export function AccountPage() {
             </Button>
           </div>
         </section>
+
+        <PushSettings />
 
         {hikesState.data && catalogState.data ? (
           <SummitSummary hikes={hikesState.data} volcanoes={catalogState.data} />

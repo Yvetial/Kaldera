@@ -30,6 +30,7 @@ SENSITIVE_PREFIXES = (
     "/api/sos",
     "/api/auth",
     "/api/account",
+    "/api/push",
 )
 
 
@@ -59,8 +60,10 @@ def create_app(config_object=None) -> Flask:
     if not app.config.get("TESTING"):
         _configure_logging()
         from .magma.poller import start_scheduler
+        from .push.dispatch import start_push_scheduler
 
         start_scheduler(app)
+        start_push_scheduler(app)
 
     return app
 
@@ -130,6 +133,7 @@ def _register_blueprints(app: Flask) -> None:
         health,
         manager,
         offline,
+        push,
         source,
         terrain,
         volcanoes,
@@ -152,6 +156,7 @@ def _register_blueprints(app: Flask) -> None:
         plans_bp,
         manager.bp,
         account.bp,
+        push.bp,
     ):
         app.register_blueprint(blueprint)
 

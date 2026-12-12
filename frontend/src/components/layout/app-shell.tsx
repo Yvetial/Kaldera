@@ -19,9 +19,12 @@ import { cn } from "@/lib/utils"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useTheme } from "@/app/providers/theme-provider"
 import { OfflineBadge } from "@/components/shared/notices"
+import { NotificationBell } from "@/components/shared/notification-bell"
 import { HazardWatchButton } from "@/components/shared/hazard-watch-button"
 import { Toaster } from "@/components/ui/toast"
 import { useHazardWatch } from "@/hooks/use-hazard-watch"
+import { useAlertInbox } from "@/hooks/use-alert-inbox"
+import { usePushInbox } from "@/hooks/use-push-inbox"
 import { BrandMark } from "@/components/shared/brand"
 import {
   BRAND_SIZE_PX,
@@ -168,7 +171,7 @@ function MobileTopBar() {
             online={online}
             className="hidden border-white/15 bg-white/[0.06] text-white/75 sm:inline-flex"
           />
-          <HazardWatchButton />
+          <NotificationBell />
           <button
             type="button"
             onClick={toggleTheme}
@@ -227,6 +230,8 @@ function BottomNav() {
 export function AppShell() {
   const { pathname } = useLocation()
   useHazardWatch()
+  useAlertInbox()
+  usePushInbox()
   const isHome = pathname === "/"
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const reduced = useReducedMotion()

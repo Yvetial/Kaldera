@@ -363,3 +363,32 @@ class HikeRecord(db.Model, SerializerMixin):
         db.UniqueConstraint("account_id", "client_record_id"),
         db.Index("ix_hike_account_started", "account_id", "started_at"),
     )
+
+
+class PushSubscription(db.Model, SerializerMixin):
+    """Langganan Web Push satu perangkat.
+
+    `endpoint` berasal dari browser dan unik per langganan. Posisi kasar
+    (dibulatkan klien) hanya dipakai untuk menilai jangkauan pemberitahuan
+    KALDERA, bukan untuk menetapkan daerah aman. `state` menyimpan riwayat
+    singkat (kunci peringatan yang sudah dikirim dan level gunung terakhir)
+    agar notifikasi tidak berulang.
+    """
+
+    __tablename__ = "push_subscription"
+
+    id = db.Column(db.Integer, primary_key=True)
+    endpoint = db.Column(db.Text, unique=True, nullable=False)
+    p256dh = db.Column(db.Text, nullable=False)
+    auth = db.Column(db.Text, nullable=False)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    state = db.Column(db.JSON, default=dict)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+    last_push_at = db.Column(db.DateTime)
+    last_error = db.Column(db.String(200))
+
+    @property
+    def has_position(self) -> bool:
+        return self.latitude is not None and self.longitude is not None

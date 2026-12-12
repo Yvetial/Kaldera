@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { Bell, CloudSun, Route, X } from "lucide-react"
+import { CloudSun, Route, X } from "lucide-react"
+import { NotificationBell } from "@/components/shared/notification-bell"
 import { useApi } from "@/hooks/use-api"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { loadVolcanoIndex } from "@/services/volcanoes"
-import { listAlerts } from "@/services/alerts"
 import { loadConditions } from "@/services/trails"
 import { loadVolcanoAnalysis } from "@/services/analysis"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
@@ -62,9 +62,7 @@ function regionOf(province: string | null): RegionKey {
 
 export function HomePage() {
   const state = useApi("volcano-index", (signal) => loadVolcanoIndex(signal))
-  const alerts = useApi("home-alerts", (signal) => listAlerts({ limit: 20 }, signal))
   const { online } = useOnlineStatus()
-  const activeAlerts = (alerts.data?.data ?? []).filter((alert) => !alert.expired).length
   const [selected, setSelected] = useState<string | null>(null)
   const [pinned, setPinned] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -184,20 +182,7 @@ export function HomePage() {
                   {weatherMeta(weatherClass).label}
                 </span>
               ) : null}
-              <Link
-                to="/peringatan"
-                aria-label="Buka peringatan letusan dan abu vulkanik"
-                className="relative hidden size-10 items-center justify-center rounded-lg text-white/65 hover:bg-white/8 hover:text-white sm:flex"
-              >
-                <Bell className="size-4.5" aria-hidden="true" />
-                {activeAlerts > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.5rem] font-bold leading-4 text-primary-foreground">
-                    {activeAlerts}
-                  </span>
-                ) : (
-                  <span className="absolute right-2 top-2 size-1.5 rounded-full bg-status-1" aria-hidden="true" />
-                )}
-              </Link>
+              <NotificationBell variant="map" className="hidden sm:block" />
               <Link
                 to="/rencana"
                 className="hidden min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex sm:min-h-10"

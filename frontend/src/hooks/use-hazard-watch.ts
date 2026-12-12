@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { toast } from "@/lib/toast-store"
+import { addNotification, saveZone } from "@/lib/notification-center"
+import {
+  currentPosition,
+  loadPushConfig,
+  pushEndpoint,
+  subscribePush,
+  unsubscribePush,
+  updatePushPosition,
+} from "@/services/push"
 import { loadHazardLayer } from "@/services/geo"
 import {
   buildPositionAlerts,
@@ -70,6 +79,15 @@ function notificationState(): WatchStatus["notifications"] {
 /** Kirim ke toast; bila tab tidak terlihat, sekalian ke notifikasi sistem. */
 function deliver(alert: PositionAlert, Notifier: typeof Notification | null) {
   const body = `${alert.description}\n${alert.meta}`
+  // Simpan ke pusat notifikasi agar bisa dibaca ulang dari lonceng.
+  addNotification({
+    key: alert.key,
+    tone: alert.tone,
+    title: alert.title,
+    body: alert.description,
+    meta: alert.meta,
+    href: alert.href,
+  })
   toast[alert.tone]({
     title: alert.title,
     description: alert.description,
@@ -90,19 +108,53 @@ function titleWithSource(alert: PositionAlert): string {
   return `KALDERA · ${alert.title}`
 }
 
+function watchPushError(message: string) {
+  publish({ error: message })
+}
+
+/**
+ * Pastikan perangkat punya langganan Web Push. Dipanggil saat pemantauan
+ * dinyalakan dan saat posisi diperbarui; kegagalan tidak mematikan pemantauan
+ * di tab ini.
+ */
+export async function syncPushSubscription(
+  position?: { lat: number; lon: number } | null,
+): Promise<boolean> {
+  try {
+    const config = await loadPushConfig()
+    if (!config.enabled) {
+      watchPushError("Notifikasi latar belakang belum aktif di server ini.")
+      return false
+    }
+    const point = position ?? (await currentPosition().catch(() => null))
+    const zone = await subscribePush(config, point)
+    saveZone(zone)
+    publish({ error: null })
+    return true
+  } catch (error) {
+    watchPushError(error instanceof Error ? error.message : "Langganan notifikasi gagal.")
+    return false
+  }
+}
+
 export function enableHazardWatch(): void {
   if (typeof window === "undefined") return
-  window.localStorage.setItem(ENABLED_KEY, "1")
+  try {
+    window.localStorage.setItem(ENABLED_KEY, "1")
+  } catch {
+    // abaikan; status di memori tetap berubah
+  }
   publish({ enabled: true, error: null })
   if (typeof Notification !== "undefined" && Notification.permission === "default") {
     Notification.requestPermission()
       .then((permission) => publish({ notifications: permission }))
       .catch(() => publish({ notifications: notificationState() }))
   }
+  void syncPushSubscription()
   toast.info({
     title: "Peringatan posisi aktif",
     description:
-      "Anda akan diberi tahu bila ada gempa M≥4,5 dalam 100 km (24 jam terakhir) atau gunung level III/IV dalam 10 km. Ini bukan kanal resmi; status PVMBG tetap acuan.",
+      "Anda akan diberi tahu (termasuk saat aplikasi tertutup) bila ada gempa M≥4,5 dalam 100 km/24 jam, status gunung naik, atau posisi Anda masuk jangkauan pemberitahuan KALDERA. Ini bukan kanal resmi; status PVMBG tetap acuan.",
     meta: "Sumber gempa: BMKG via MAGMA · status gunung: MAGMA/PVMBG",
   })
 }
@@ -113,7 +165,8 @@ export function disableHazardWatch(): void {
   } catch {
     // abaikan; status di memori tetap berubah
   }
-  publish({ enabled: false })
+  publish({ enabled: false, error: null })
+  void unsubscribePush()
 }
 
 export function useHazardWatchStatus(): WatchStatus {
@@ -247,6 +300,14 @@ export function useHazardWatch(): void {
           writeSeen(mergeSeen(seen, fresh, now))
           const notification = typeof Notification !== "undefined" ? Notification : null
           for (const alert of fresh) deliver(alert, notification)
+        }
+        // Segarkan posisi di server agar push latar belakang tetap relevan.
+        const endpoint = await pushEndpoint().catch(() => null)
+        if (endpoint) {
+          const zone = await updatePushPosition(endpoint, { lat: position.lat, lon: position.lon }).catch(
+            () => null,
+          )
+          if (zone) saveZone(zone)
         }
       } catch {
         // Jaringan buruk: coba lagi pada putaran berikutnya tanpa mengganggu UI.

@@ -87,7 +87,7 @@ const FAQ: FaqItem[] = [
     id: "posisi",
     question: "Bagaimana peringatan posisi bekerja dan apa batasnya?",
     answer:
-      "Tekan ikon lonceng, izinkan lokasi, lalu KALDERA memeriksa tiap 5 menit selama aplikasi terbuka: gempa M≥4,5 dalam 100 km pada 24 jam terakhir (sumber BMKG via MAGMA), gunung level III–IV dalam 10 km, dan gunung level II dalam 5 km. Pemberitahuan muncul sebagai toast; bila tab sedang di latar belakang, juga sebagai notifikasi sistem bila izin notifikasi diberikan. Posisi hanya dipakai di perangkat untuk menghitung jarak dan tidak dikirim ke server. Peristiwa yang sama tidak diulang selama 12 jam. Ini ambang pemberitahuan KALDERA, bukan radius aman resmi, dan tidak berjalan saat aplikasi ditutup.",
+      "Tekan ikon lonceng, izinkan lokasi, lalu KALDERA memeriksa tiap 5 menit: gempa M≥4,5 dalam 100 km pada 24 jam terakhir (sumber BMKG via MAGMA), status gunung yang berubah, gunung level III–IV dalam 10 km, dan gunung level II dalam 5 km. Pemberitahuan muncul sebagai toast dan tersimpan di lonceng (dibaca/belum dibaca). Bila pemantauan dinyalakan, perangkat mendaftar ke notifikasi latar belakang: posisi Anda (dibulatkan ±1 km) dikirim ke server agar peringatan tetap datang walau aplikasi ditutup. Peristiwa yang sama tidak diulang selama 12 jam. Ini ambang pemberitahuan KALDERA, bukan radius aman resmi; kanal resmi tetap PVMBG/BMKG.",
     tags: ["magma", "rencana"],
   },
   {
@@ -118,7 +118,7 @@ const FAQ: FaqItem[] = [
     id: "pelacakan",
     question: "Apakah posisi saya dilacak real-time?",
     answer:
-      "Tidak. Jejak hanya direkam selama layar Mode Pendakian terbuka, dan celah GPS tidak disambung lurus. Di luar itu KALDERA hanya menyimpan posisi terakhir yang Anda kirim lewat check-in atau SOS, lengkap dengan waktu penerimaannya. Pemeriksaan peringatan posisi memakai lokasi kasar di perangkat dan tidak mengirim koordinat ke server.",
+      "Tidak ada pelacakan berkelanjutan. Jejak hanya direkam selama layar Mode Pendakian terbuka, dan celah GPS tidak disambung lurus. Di luar itu KALDERA menyimpan posisi yang Anda kirim lewat check-in atau SOS, plus satu titik kasar (dibulatkan ±1 km) bila Anda menyalakan peringatan posisi — titik itu dipakai server untuk menilai jangkauan pemberitahuan dan bisa dihapus dengan mematikan peringatan posisi.",
     tags: ["rencana"],
   },
   {

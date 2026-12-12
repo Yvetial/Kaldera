@@ -174,6 +174,38 @@ class TrailClosure(StrictModel):
         return _clean_text(value)
 
 
+class PushKeys(StrictModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=80)
+
+
+class PushPoint(StrictModel):
+    lat: float = Field(ge=LAT_RANGE[0], le=LAT_RANGE[1])
+    lon: float = Field(ge=LNG_RANGE[0], le=LNG_RANGE[1])
+
+
+class PushSubscribeInput(StrictModel):
+    """Langganan Web Push dari satu perangkat."""
+
+    endpoint: str = Field(min_length=20, max_length=1000)
+    keys: PushKeys
+    position: PushPoint | None = None
+
+    @field_validator("endpoint")
+    @classmethod
+    def endpoint_shape(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.startswith("https://"):
+            raise ValueError("endpoint harus URL https")
+        return cleaned
+
+
+class PushPositionInput(StrictModel):
+    endpoint: str = Field(min_length=20, max_length=1000)
+    lat: float | None = Field(default=None, ge=LAT_RANGE[0], le=LAT_RANGE[1])
+    lon: float | None = Field(default=None, ge=LNG_RANGE[0], le=LNG_RANGE[1])
+
+
 def validate(schema: type[StrictModel]):
     """Kembalikan (model, None) atau (None, respons 422)."""
     payload = request.get_json(silent=True)

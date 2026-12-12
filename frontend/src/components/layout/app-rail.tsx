@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { BRAND_SLOT_SIZE, BrandSlot } from "@/components/layout/brand-slot"
-import { HazardWatchButton } from "@/components/shared/hazard-watch-button"
+import { NotificationBell } from "@/components/shared/notification-bell"
 import { useTheme } from "@/app/providers/theme-provider"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useHikerAccount } from "@/hooks/use-hiker-account"
@@ -123,7 +123,7 @@ export function AppRail() {
         >
           {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
         </button>
-        <HazardWatchButton />
+        <NotificationBell align="start" />
         <Link
           to={signedIn ? "/akun" : "/masuk"}
           title={accountLabel}

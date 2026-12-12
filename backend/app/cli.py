@@ -34,6 +34,8 @@ def register_cli(app) -> None:
     app.cli.add_command(purge_plans)
     app.cli.add_command(compute_exposure)
     app.cli.add_command(prune_weather)
+    app.cli.add_command(push_dispatch)
+    app.cli.add_command(push_keygen)
 
 
 @click.command("init-db")
@@ -381,3 +383,29 @@ def prune_weather(days: int):
     from .weather import prune_cache
 
     click.echo(f"{prune_cache(days)} baris cache cuaca dihapus.")
+
+
+@click.command("push-dispatch")
+@with_appcontext
+def push_dispatch():
+    """Jalankan satu siklus notifikasi Web Push (manual/cron)."""
+    from .push.dispatch import dispatch_once
+
+    stats = dispatch_once(current_app._get_current_object())
+    click.echo(
+        f"Langganan {stats['subscriptions']} · terkirim {stats['sent']} · "
+        f"dilewati {stats['skipped']} · dihapus {stats['gone']} · gagal {stats['errors']}"
+    )
+
+
+@click.command("push-keygen")
+@with_appcontext
+def push_keygen():
+    """Tampilkan kunci VAPID publik untuk klien (kunci privat tidak dicetak)."""
+    from .push.vapid import ensure_vapid
+
+    keys = ensure_vapid(current_app._get_current_object())
+    if not keys:
+        click.echo("PUSH_ENABLED nonaktif atau kunci VAPID belum tersedia.")
+        return
+    click.echo(f"VAPID public key: {keys['public_key']}")

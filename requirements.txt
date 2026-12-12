@@ -17,3 +17,5 @@ joblib>=1.3,<2
 
 # pengujian
 pytest>=8.0
+# Web Push: VAPID/JWT (ECDSA) + enkripsi ECE tidak ada di stdlib.
+pywebpush>=2.0
