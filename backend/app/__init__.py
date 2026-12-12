@@ -24,7 +24,13 @@ from .utils import error
 
 log = logging.getLogger(__name__)
 
-SENSITIVE_PREFIXES = ("/api/plans", "/api/manager", "/api/sos", "/api/auth")
+SENSITIVE_PREFIXES = (
+    "/api/plans",
+    "/api/manager",
+    "/api/sos",
+    "/api/auth",
+    "/api/account",
+)
 
 
 def create_app(config_object=None) -> Flask:
@@ -115,6 +121,7 @@ def _configure_logging() -> None:
 
 def _register_blueprints(app: Flask) -> None:
     from .api import (
+        account,
         alerts,
         analysis,
         bundles,
@@ -144,6 +151,7 @@ def _register_blueprints(app: Flask) -> None:
         terrain.bp,
         plans_bp,
         manager.bp,
+        account.bp,
     ):
         app.register_blueprint(blueprint)
 
