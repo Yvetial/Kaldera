@@ -138,7 +138,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
           <p className="mt-1 text-xs text-muted-foreground">{formatDate(press.occurred_at)}</p>
           <a
             href={`/sumber?code=${volcano.code}`}
-            className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline decoration-dotted underline-offset-2"
+            className="mt-2 inline-flex items-center gap-1 text-xs text-primary-ink underline decoration-dotted underline-offset-2"
           >
             Cocokkan di halaman sumber
             <ExternalLink className="size-3" aria-hidden="true" />

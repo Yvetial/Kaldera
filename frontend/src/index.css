@@ -59,6 +59,7 @@
   --color-pine: var(--pine);
   --color-pine-soft: var(--pine-soft);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
   --color-stale: var(--stale);
   --color-stale-soft: var(--stale-soft);
   --color-risk-0: var(--risk-0);
@@ -82,11 +83,12 @@
   --primary: #e85d04;
   --primary-hover: #d04e00;
   --primary-soft: #fff3eb;
-  --primary-foreground: #ffffff;
+  --primary-ink: #b34700;
+  --primary-foreground: #111827;
   --secondary: #f1f5f9;
   --secondary-foreground: #111827;
   --muted: #f1f5f9;
-  --muted-foreground: #6b7280;
+  --muted-foreground: #5f6773;
   --accent: #fff3eb;
   --accent-foreground: #b34700;
   --destructive: #dc2626;
@@ -125,6 +127,7 @@
   --status-4-soft: #fee2e2;
   --stale: #64748b;
   --stale-soft: #f1f5f9;
+  --stale-ink: #475569;
   --krb-0: #94a3b8;
   --krb-1: #facc15;
   --krb-2: #fb923c;
@@ -137,6 +140,11 @@
   --risk-2-soft: #eef2ff;
   --risk-3: #7e22ce;
   --risk-3-soft: #f3e8ff;
+  /* Varian teks (kontras AA di atas latar putih/kartu). */
+  --risk-0-ink: #075985;
+  --risk-1-ink: #115e59;
+  --risk-2-ink: #3730a3;
+  --risk-3-ink: #6b21a8;
 }
 
 .dark {
@@ -149,6 +157,7 @@
   --primary: #f97316;
   --primary-hover: #fb923c;
   --primary-soft: #2a1608;
+  --primary-ink: #fdba74;
   --primary-foreground: #111318;
   --secondary: #23272f;
   --secondary-foreground: #f8fafc;
@@ -175,6 +184,20 @@
   --sidebar-ring: #f97316;
   --stale: #94a3b8;
   --stale-soft: #1e293b;
+  --stale-ink: #cbd5e1;
+  --risk-0-ink: #7dd3fc;
+  --risk-1-ink: #5eead4;
+  --risk-2-ink: #a5b4fc;
+  --risk-3-ink: #d8b4fe;
+  /* Latar kartu risiko versi gelap; teks "--risk-N-ink" tetap kontras di atasnya. */
+  --risk-0-soft: #0b2f45;
+  --risk-1-soft: #0c3a35;
+  --risk-2-soft: #1e1b4b;
+  --risk-3-soft: #2e1065;
+  --status-1-soft: #052e16;
+  --status-2-soft: #3f2d05;
+  --status-3-soft: #431407;
+  --status-4-soft: #450a0a;
 }
 
 @layer base {
@@ -259,6 +282,22 @@
     color: var(--card-foreground);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
   }
+}
+
+.page-ridges {
+  background-image: url("/art/ridges-light.svg");
+  background-position: top center;
+  background-repeat: repeat-x;
+  background-size: 1600px auto;
+}
+
+.dark .page-ridges {
+  background-image: url("/art/ridges-dark.svg");
+}
+
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 @media (max-width: 639px) {

@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom"
 import { AlertOctagon, ArrowLeft, CheckCircle2, Clock3, Footprints, MapPin, PhoneCall, Radio, ShieldAlert } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { checkIn, closePlan, loadPlan, sendSos } from "@/services/plans"
+import { loadTrail } from "@/services/trails"
+import { loadVolcano } from "@/services/volcanoes"
 import { enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { formatDateTime, formatRelative } from "@/lib/format"
@@ -11,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { LoadingBlock, ErrorState } from "@/components/shared/feedback"
 import { OfflineBadge } from "@/components/shared/notices"
+import { TrailPreview } from "@/components/trails/trail-preview"
 import {
   Dialog,
   DialogContent,
@@ -35,6 +38,25 @@ export function PlanDetailPage() {
       if (result.sent > 0) state.reload()
     })
   }, [online, token]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const trailId = plan?.trail?.id ?? null
+  const magmaCode = plan?.trail?.magma_code ?? null
+  // Peta jalur tetap tersedia di halaman rencana tersimpan, bukan hanya saat
+  // menyusun rencana: geometri + puncak dimuat sekali per rencana.
+  const trailState = useApi(`plan-trail:${trailId ?? "none"}`, (signal) =>
+    trailId ? loadTrail(trailId, signal) : Promise.resolve(null),
+  )
+  const volcanoState = useApi(`plan-volcano:${magmaCode ?? "none"}`, (signal) =>
+    magmaCode ? loadVolcano(magmaCode, signal) : Promise.resolve(null),
+  )
+  const previewMountain = volcanoState.data
+    ? {
+        name: volcanoState.data.name,
+        latitude: volcanoState.data.latitude,
+        longitude: volcanoState.data.longitude,
+        elevation_m: volcanoState.data.elevation_m,
+      }
+    : null
 
   if (state.loading && !plan) {
     return <div className="mx-auto w-full max-w-4xl p-4"><LoadingBlock rows={3} label="Memuat rencana" /></div>
@@ -184,6 +206,10 @@ export function PlanDetailPage() {
           ) : null}
         </div>
       </header>
+
+      {plan.trail ? (
+        <TrailPreview className="mt-3" trail={trailState.data} mountain={previewMountain} />
+      ) : null}
 
       <div className="mt-3 space-y-2">
         {message ? (

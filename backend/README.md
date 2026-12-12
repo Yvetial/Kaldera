@@ -57,11 +57,14 @@ Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
 | `GET /api/volcanoes/{code}/visual` | frame CCTV/IRCAM/thermal terbaru (immutable) |
 | `GET /api/volcanoes/{code}/helicorder` | seismometer + URL gambar helicorder |
 | `GET /api/alerts`, `GET /api/alerts/{identifier}` | peringatan CAP + isi CAP terurai |
-| `GET /api/hazards` | gerakan tanah, gempa, statistik, rektek terbaru |
+| `GET /api/hazards` | gerakan tanah, gempa, statistik aktivitas 1 hari (VAR/VEN/VONA), rekomendasi teknis terbaru — dipakai panel Aktivitas MAGMA |
 | `GET /api/hazards/{ground|quake}/{id}` | detail item geohazard dari cache |
 | `GET /api/press`, `GET /api/press/{id}` | siaran pers PVMBG (metadata) |
 | `GET /api/trails`, `GET /api/trails/{id}` | jalur, fasilitas, paparan KRB |
 | `GET /api/trails/{id}/conditions?start=&hours=` | kelas cuaca per jam + gerbang keputusan |
+| `GET /api/volcanoes/{code}/analysis?hours=` | analisis realtime semua gunung: cuaca puncak, risiko hipotermia, gerbang, VAR/VEN/VONA, gempa ≤150 km |
+| `GET /api/geo/hazards?layers=quake,ground,volcano` | FeatureCollection GeoJSON untuk lapisan peta MAGMA (dipakai semua peta: beranda, gunung, jalur, rencana, mode pendakian) |
+| `GET /api/geo/near?lat=&lon=&radius_km=` | kejadian MAGMA di sekitar satu titik |
 | `GET /api/compare?trails=a,b` | perbandingan faktor, tanpa skor tunggal |
 | `GET /api/source?code=&limit=` | nilai mentah MAGMA untuk pencocokan panitia |
 | `GET /api/offline`, `GET /api/offline/{mountain}/manifest` | paket offline |
@@ -118,6 +121,41 @@ Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
 - Overdue: email dicoba ulang maksimal 6 kali; `overdue_notified_at` hanya
   diisi setelah email benar-benar terkirim.
 - Health check tidak menembak jaringan dan tidak terkena rate limit.
+
+## Katalog jalur pendakian
+
+Jalur OSM dibundel sebagai berkas, bukan diambil saat runtime:
+
+```bash
+# sekali saat menyiapkan rilis (butuh jaringan ke Overpass)
+python tools/fetch_osm.py --out /tmp/osm                    # way OSM + jalan akses per gunung
+python tools/build_trail_catalog.py --osm /tmp/osm --out backend/data/trails/catalog.json
+
+# di mesin/CI tanpa jaringan
+cd backend && PYTHONPATH=. ../.venv/bin/python -m flask seed-mountains
+cd backend && PYTHONPATH=. ../.venv/bin/python -m flask seed-trails
+```
+
+`seed-trails` menulis `mountain` + `trail` + `poi`. Setiap baris menyimpan
+`data_source` eksplisit: "OpenStreetMap (ODbL 1.0) — belum diverifikasi
+KALDERA". Rute `derived` adalah garis lurus dari akses jalan terdekat ke puncak
+dan diberi label "bukan jalur pendakian resmi". Tidak ada jalur OSM yang
+ditampilkan sebagai jalur resmi PVMBG/pengelola.
+
+Katalog memuat 66 gunung; tiga sisanya (Anak Krakatau, Sangeangapi, Batutara)
+tidak punya way kaki di OSM karena merupakan pulau vulkanik terpencil, sehingga
+memakai rute pendekatan berlabel "estimasi" atau data contoh yang ditandai
+eksplisit. Semua 69 gunung MAGMA tetap punya minimal satu jalur bergemetri.
+
+Way OSM yang ujungnya bersambung disatukan otomatis (`stitch_ways`, toleransi
+60 m, batas 30 km) supaya satu jalur pendakian tidak muncul sebagai beberapa
+potongan. `seed-trails` juga mengisi elevasi per titik dari tile DEMNAS dan
+memperbarui jalur yang sudah dipakai `hike_plan` di tempat (FK aman, tanpa
+salinan duplikat).
+
+`GET /api/volcanoes/{code}/analysis` selalu mengembalikan data MAGMA; bila
+sumber cuaca sedang dibatasi (kuota/jaringan) atau analisis lain sedang padat,
+`weather.error` diisi dan sisa payload tetap disajikan (tidak ada 5xx).
 
 ## Pemanfaatan API MAGMA
 

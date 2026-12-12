@@ -272,6 +272,21 @@ def build_bundle(
             }
         )
 
+    # Gunung tanpa jalur terkurasi tetap mendapat analisis puncak supaya paket
+    # offline tidak kosong: status MAGMA + cuaca + risiko di titik puncak.
+    summit_analysis = None
+    if not trail_payloads and volcano is not None and volcano.latitude is not None:
+        summit_analysis = _summit_analysis(
+            artifact,
+            volcano=volcano,
+            client=client,
+            hours=hours,
+            risk_hours=risk_hours,
+            errors=errors,
+        )
+        if summit_analysis and summit_analysis.get("hourly"):
+            primary_hourly = summit_analysis["hourly"]
+
     return {
         "mountain": {
             "id": getattr(mountain, "id", None),
@@ -298,7 +313,68 @@ def build_bundle(
             "errors": errors,
         },
         "trails": trail_payloads,
+        "summit_analysis": summit_analysis,
         "analysis_disclaimer": DISCLAIMER,
+    }
+
+
+def _summit_analysis(
+    artifact: dict[str, Any] | None,
+    *,
+    volcano,
+    client: WeatherClient,
+    hours: int,
+    risk_hours: int,
+    errors: list[dict[str, str]],
+) -> dict[str, Any] | None:
+    """Cuaca + risiko di puncak untuk gunung yang belum punya jalur terkurasi."""
+    latitude = getattr(volcano, "latitude", None)
+    longitude = getattr(volcano, "longitude", None)
+    if latitude is None or longitude is None:
+        return None
+    elevation = float(getattr(volcano, "elevation_m", None) or 0.0)
+    try:
+        weather = client.forecast(
+            latitude=latitude, longitude=longitude, elevation_m=elevation
+        )
+    except WeatherClientError as exc:
+        errors.append({"trail": "Puncak", "error": str(exc)})
+        return None
+
+    hourly = _window(weather.get("hourly") or [], hours)
+    risk_rows: list[dict[str, Any]] = []
+    if artifact is not None:
+        grid_elevation = weather.get("elevation_m")
+        for index, hour in enumerate(_window(weather.get("hourly") or [], risk_hours)):
+            if hour.get("temp_c") is None:
+                continue
+            try:
+                risk_rows.append(
+                    _predict(
+                        artifact,
+                        checkpoint_name="Puncak",
+                        elevation_m=elevation,
+                        hour=hour,
+                        grid_elevation=grid_elevation,
+                        exposure_hours=1.0 + 0.5 * index,
+                        is_open_ridge=1 if elevation > 2600.0 else 0,
+                    )
+                )
+            except (ValueError, KeyError):
+                break
+
+    return {
+        "trail_id": None,
+        "checkpoint_name": "Puncak",
+        "elevation_m": elevation,
+        "source": weather["source"],
+        "attribution": weather["attribution"],
+        "attribution_url": weather["attribution_url"],
+        "cached": weather.get("cached", False),
+        "stale": weather.get("stale", False),
+        "hourly": hourly,
+        "segment_hypothermia_risk": risk_rows,
+        "model_available": artifact is not None,
     }
 
 

@@ -17,22 +17,28 @@ export class ApiError extends Error {
 }
 
 const MANAGER_TOKEN_KEY = "kaldera.manager.token"
+let memoryToken: string | null = null
 
 export function getManagerToken(): string | null {
   try {
-    return sessionStorage.getItem(MANAGER_TOKEN_KEY)
+    return sessionStorage.getItem(MANAGER_TOKEN_KEY) ?? memoryToken
   } catch {
-    return null
+    return memoryToken
   }
 }
 
 export function setManagerToken(token: string | null) {
+  memoryToken = token
   try {
     if (token) sessionStorage.setItem(MANAGER_TOKEN_KEY, token)
     else sessionStorage.removeItem(MANAGER_TOKEN_KEY)
   } catch {
-    /* penyimpanan diblokir: sesi hanya berlaku di memori halaman */
+    /* penyimpanan diblokir: sesi tetap berlaku di memori halaman */
   }
+}
+
+export function clearManagerToken() {
+  setManagerToken(null)
 }
 
 type RequestOptions = {
@@ -53,7 +59,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   if (signal) {
     if (signal.aborted) controller.abort()
     else signal.addEventListener("abort", () => controller.abort(), { once: true })
@@ -69,13 +75,13 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       credentials: "same-origin",
     })
   } catch (error) {
-    window.clearTimeout(timer)
+    clearTimeout(timer)
     if ((error as Error).name === "AbortError") {
       throw new ApiError("Permintaan melewati batas waktu.", 0)
     }
     throw new ApiError("Tidak dapat menghubungi server KALDERA.", 0)
   }
-  window.clearTimeout(timer)
+  clearTimeout(timer)
 
   const text = await response.text()
   let payload: unknown = null

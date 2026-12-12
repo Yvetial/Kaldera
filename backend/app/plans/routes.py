@@ -31,7 +31,15 @@ def plan_public(plan: HikePlan) -> dict:
         "contact_name": plan.contact_name,
         "has_contact_email": bool(plan.contact_email),
         "has_contact_phone": bool(plan.contact_phone),
-        "trail": {"id": plan.trail.id, "name": plan.trail.name} if plan.trail else None,
+        "trail": (
+            {
+                "id": plan.trail.id,
+                "name": plan.trail.name,
+                "magma_code": plan.trail.mountain.magma_code if plan.trail.mountain else None,
+            }
+            if plan.trail
+            else None
+        ),
         "start_at": iso(plan.start_at),
         "expected_down_at": iso(plan.expected_down_at),
         "tolerance_minutes": plan.tolerance_minutes,

@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Map as MapLibreMap } from "maplibre-gl"
-import { Layers, LocateFixed, Minus, Plus, RotateCcw } from "lucide-react"
+import { Activity, Layers, LocateFixed, Minus, Plus, RotateCcw } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { VolcanoSummary } from "@/types/api"
+import type { HazardFeature, VolcanoSummary } from "@/types/api"
 import { overviewStyle } from "@/maps/styles"
+import { exposeDevMap } from "@/lib/dev-hooks"
+import { installMagmaLayers, syncMagmaLayers } from "@/maps/magma-layers"
+import { MagmaLayerLegend } from "@/components/map/magma-layer-control"
 
 type Anchor = { x: number; y: number; width: number; height: number }
 
@@ -15,6 +18,10 @@ type OverviewMapProps = {
   onHover: (code: string | null) => void
   onAnchor: (anchor: Anchor | null) => void
   focusBounds?: [[number, number], [number, number]]
+  /** Fitur MAGMA (gempa/gerakan tanah) yang bisa dinyalakan pengguna. */
+  hazardFeatures?: HazardFeature[]
+  hazardOn?: boolean
+  onToggleHazard?: (next: boolean) => void
   className?: string
 }
 
@@ -49,31 +56,92 @@ export function OverviewMap({
   onHover,
   onAnchor,
   focusBounds,
+  hazardFeatures = [],
+  hazardOn = false,
+  onToggleHazard,
   className,
 }: OverviewMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const frameRef = useRef<number | null>(null)
-  const [projected, setProjected] = useState<Record<string, { x: number; y: number }>>({})
+  const markerRefs = useRef(new Map<string, HTMLButtonElement>())
+  const cursorRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const [labelsOn, setLabelsOn] = useState(true)
-  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
+  const [labelAll, setLabelAll] = useState(false)
   const volcanoesRef = useRef(volcanoes)
   volcanoesRef.current = volcanoes
+  const selectedRef = useRef(selectedCode)
+  selectedRef.current = selectedCode
+  const failedRef = useRef(failed)
+  failedRef.current = failed
+  const readyRef = useRef(ready)
+  readyRef.current = ready
+  const onAnchorRef = useRef(onAnchor)
+  onAnchorRef.current = onAnchor
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
+  const onHoverRef = useRef(onHover)
+  onHoverRef.current = onHover
+  const hoveredRef = useRef<string | null>(null)
 
+  /**
+   * Posisi marker ditulis langsung ke style tiap frame, bukan lewat state React.
+   * Pan/zoom jadi tidak memicu render 69 tombol per frame.
+   */
   const updatePositions = useCallback(() => {
     frameRef.current = null
+    const node = containerRef.current
+    if (!node) return
+    const map = mapRef.current
+    const canProject = Boolean(map && readyRef.current)
+    if (!canProject && !failedRef.current) return
+
+    const width = node.clientWidth
+    const height = node.clientHeight
+    for (const volcano of volcanoesRef.current) {
+      const element = markerRefs.current.get(volcano.code)
+      if (!element) continue
+      const point = canProject
+        ? map!.project([volcano.longitude, volcano.latitude])
+        : fallbackPosition(volcano.latitude, volcano.longitude, width, height)
+      element.style.transform = `translate3d(${point.x.toFixed(1)}px, ${point.y.toFixed(1)}px, 0) translate(-50%, -50%)`
+      element.style.visibility = "visible"
+    }
+
+    const focus = selectedRef.current ?? hoveredRef.current
+    if (!focus || !canProject) return
+    const volcano = volcanoesRef.current.find((item) => item.code === focus)
+    if (!volcano) {
+      onAnchorRef.current(null)
+      return
+    }
+    const point = map!.project([volcano.longitude, volcano.latitude])
+    onAnchorRef.current({ x: point.x, y: point.y, width, height })
+  }, [])
+
+  /** Laporkan posisi layar satu gunung ke pemanggil agar kartu menempel di titiknya. */
+  const reportAnchor = useCallback((code: string | null) => {
     const map = mapRef.current
     const node = containerRef.current
-    if (!map || !node || !map.isStyleLoaded()) return
-    const next: Record<string, { x: number; y: number }> = {}
-    for (const volcano of volcanoesRef.current) {
-      const point = map.project([volcano.longitude, volcano.latitude])
-      next[volcano.code] = { x: point.x, y: point.y }
+    const volcano = code ? volcanoesRef.current.find((item) => item.code === code) : null
+    if (!map || !node || !volcano || !readyRef.current) {
+      onAnchorRef.current(null)
+      return
     }
-    setProjected(next)
+    const point = map.project([volcano.longitude, volcano.latitude])
+    onAnchorRef.current({ x: point.x, y: point.y, width: node.clientWidth, height: node.clientHeight })
+  }, [])
+
+
+  /**
+   * Lapisan MAGMA (gempa + gerakan tanah). Warna hanya untuk paint MapLibre;
+   * tidak dipakai sebagai status gunung. Radius mengikuti magnitudo.
+   */
+  const installHazardLayers = useCallback((map: MapLibreMap) => {
+    installMagmaLayers(map)
   }, [])
 
   const schedulePositions = useCallback(() => {
@@ -103,11 +171,11 @@ export function OverviewMap({
           pitchWithRotate: false,
         })
         mapRef.current = map
-        if (import.meta.env.DEV) (window as unknown as { __kalderaMap?: MapLibreMap }).__kalderaMap = map
+        exposeDevMap("map", map)
 
         const clampToIndonesia = () => {
           if (!map) return
-          const camera = map.cameraForBounds(INDONESIA_BOUNDS, { padding: 0 })
+          const camera = map.cameraForBounds(INDONESIA_BOUNDS, { padding: 24 })
           if (camera?.zoom) map.setMinZoom(Math.max(2.4, camera.zoom))
         }
 
@@ -115,13 +183,63 @@ export function OverviewMap({
         map.on("load", () => {
           if (disposed) return
           clampToIndonesia()
+          readyRef.current = true
           setReady(true)
+          installHazardLayers(map!)
           updatePositions()
         })
         map.on("resize", clampToIndonesia)
         map.on("move", schedulePositions)
-        map.on("zoom", schedulePositions)
+        map.on("zoom", () => {
+          schedulePositions()
+          const next = map!.getZoom() >= 5.4
+          setLabelAll((previous) => (previous === next ? previous : next))
+        })
         map.on("resize", schedulePositions)
+        const nearest = (point: { x: number; y: number }, maxDistance: number) => {
+          let best: string | null = null
+          let bestDistance = maxDistance
+          for (const volcano of volcanoesRef.current) {
+            const projected = map!.project([volcano.longitude, volcano.latitude])
+            const distance = Math.hypot(projected.x - point.x, projected.y - point.y)
+            if (distance < bestDistance) {
+              best = volcano.code
+              bestDistance = distance
+            }
+          }
+          return best
+        }
+        map.on("click", (event) => {
+          if (!readyRef.current) return
+          const code = nearest(event.point, 30)
+          if (!code) return
+          // Isi anchor lebih dulu supaya kartu langsung muncul di samping titik,
+          // bukan sempat tampil di pojok kiri atas lalu meloncat.
+          reportAnchor(code)
+          onSelectRef.current(code)
+        })
+        map.on("mousemove", (event) => {
+          if (!readyRef.current) return
+          const code = nearest(event.point, 18)
+          if (code === hoveredRef.current) return
+          hoveredRef.current = code
+          setHovered(code)
+          onHoverRef.current(code)
+          map!.getCanvas().style.cursor = code ? "pointer" : ""
+
+          // Kartu selalu menempel pada gunung yang ditampilkan: pilihan (pinned)
+          // menang atas hover, jadi kursor yang menjauh tidak memindahkan kartu.
+          const focus = selectedRef.current ?? code
+          if (focus) reportAnchor(focus)
+          else if (!selectedRef.current) onAnchorRef.current(null)
+        })
+        map.on("mouseout", () => {
+          if (!hoveredRef.current) return
+          hoveredRef.current = null
+          setHovered(null)
+          onHoverRef.current(null)
+          map!.getCanvas().style.cursor = ""
+        })
         map.on("error", () => {
           if (!map?.isStyleLoaded()) setFailed(true)
         })
@@ -134,7 +252,7 @@ export function OverviewMap({
       map?.remove()
       mapRef.current = null
     }
-  }, [schedulePositions, updatePositions])
+  }, [installHazardLayers, schedulePositions, updatePositions])
 
   useEffect(() => {
     if (ready) {
@@ -148,36 +266,39 @@ export function OverviewMap({
     const map = mapRef.current
     if (!ready || !map || !focusBounds) return
     const timer = window.setTimeout(() => {
-      map.fitBounds(focusBounds, { padding: 40, duration: 900, maxZoom: 7.4 })
+      map.fitBounds(focusBounds, { padding: 24, duration: 900, maxZoom: 7.4 })
     }, 60)
     return () => window.clearTimeout(timer)
   }, [ready, focusBounds])
 
   useEffect(() => {
     if (!selectedCode) {
-      onAnchor(null)
+      onAnchorRef.current(null)
       return
     }
-    const point = projected[selectedCode]
+    const map = mapRef.current
     const node = containerRef.current
-    if (!point || !node) {
-      onAnchor(null)
+    const volcano = volcanoesRef.current.find((item) => item.code === selectedCode)
+    if (!map || !node || !readyRef.current || !volcano) {
+      onAnchorRef.current(null)
       return
     }
-    onAnchor({ x: point.x, y: point.y, width: node.clientWidth, height: node.clientHeight })
-  }, [selectedCode, projected, onAnchor])
+    const point = map.project([volcano.longitude, volcano.latitude])
+    onAnchorRef.current({ x: point.x, y: point.y, width: node.clientWidth, height: node.clientHeight })
+  }, [selectedCode])
 
-  const fallbackPoints = useMemo(() => {
-    const node = containerRef.current
-    if (!failed || !node) return {}
-    const result: Record<string, { x: number; y: number }> = {}
-    for (const volcano of volcanoes) {
-      result[volcano.code] = fallbackPosition(volcano.latitude, volcano.longitude, node.clientWidth, node.clientHeight)
-    }
-    return result
-  }, [failed, volcanoes])
+  // Lapisan MAGMA: sumber GeoJSON tetap ada, visibilitas + data diperbarui
+  // tanpa membangun ulang peta.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    syncMagmaLayers(map, hazardFeatures, hazardOn)
+  }, [ready, hazardOn, hazardFeatures])
 
-  const positions = failed ? fallbackPoints : projected
+  useEffect(() => {
+    if (failed) updatePositions()
+  }, [failed, updatePositions])
+
   const active = hovered ?? selectedCode
 
   return (
@@ -187,8 +308,15 @@ export function OverviewMap({
         className="!absolute inset-0"
         aria-label="Peta Indonesia"
         role="application"
-        onMouseMove={(event) => setCursor({ x: event.nativeEvent.offsetX, y: event.nativeEvent.offsetY })}
-        onMouseLeave={() => setCursor(null)}
+        onMouseMove={(event) => {
+          const hint = cursorRef.current
+          if (!hint) return
+          hint.style.transform = `translate3d(${event.nativeEvent.offsetX + 16}px, ${event.nativeEvent.offsetY + 16}px, 0)`
+        }}
+        onMouseLeave={() => {
+          const hint = cursorRef.current
+          if (hint) hint.style.transform = "translate3d(-9999px, -9999px, 0)"
+        }}
       />
 
       {failed ? (
@@ -200,40 +328,39 @@ export function OverviewMap({
         </div>
       ) : null}
 
-      {Object.entries(positions).map(([code, point]) => {
-        const volcano = volcanoes.find((item) => item.code === code)
-        if (!volcano) return null
-        const isActive = selectedCode === code
-        const isHot = active === code
+      {volcanoes.map((volcano) => {
+        const isActive = selectedCode === volcano.code
+        const isHot = active === volcano.code
         const hasPlan = planMountains?.has(volcano.name) ?? false
         return (
           <button
-            key={code}
+            key={volcano.code}
+            ref={(node) => {
+              if (node) markerRefs.current.set(volcano.code, node)
+              else markerRefs.current.delete(volcano.code)
+            }}
             type="button"
             aria-label={`${volcano.name}, ${volcano.level_label}`}
             aria-pressed={isActive}
             className={cn(
-              "group absolute z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none",
+              "group absolute left-0 top-0 z-10 flex size-11 items-center justify-center rounded-full outline-none",
               "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-map",
             )}
-            style={{ left: point.x, top: point.y }}
-            onMouseEnter={() => {
-              setHovered(code)
-              onHover(code)
-            }}
-            onMouseLeave={() => {
-              setHovered(null)
-              onHover(null)
-            }}
+            style={{ visibility: "hidden", willChange: "transform", pointerEvents: failed ? "auto" : "none" }}
             onFocus={() => {
-              setHovered(code)
-              onHover(code)
+              setHovered(volcano.code)
+              onHover(volcano.code)
             }}
             onBlur={() => {
               setHovered(null)
               onHover(null)
             }}
-            onClick={() => onSelect(code)}
+            onClick={() => {
+              // Jalur keyboard (Enter/Space) tidak melewati handler peta, jadi
+              // anchor diisi di sini juga agar kartu tidak muncul di kiri atas.
+              reportAnchor(volcano.code)
+              onSelect(volcano.code)
+            }}
           >
             {isHot ? (
               <span
@@ -247,22 +374,39 @@ export function OverviewMap({
             ) : null}
             <span
               aria-hidden="true"
-              className={cn(
-                "relative flex size-4 items-center justify-center rounded-full border-2 transition-colors",
-                isHot
-                  ? "border-primary bg-primary shadow-[0_0_0_3px_rgba(6,15,22,0.75)]"
-                  : "border-white/60 bg-map-deep/80 shadow-[0_0_0_3px_rgba(6,15,22,0.55)]",
-              )}
+              className={cn("flex size-7 items-center justify-center rounded-full sm:size-9", failed && "pointer-events-auto")}
+              onMouseEnter={() => {
+                if (!failed) return
+                setHovered(volcano.code)
+                onHover(volcano.code)
+              }}
+              onMouseLeave={() => {
+                if (!failed) return
+                setHovered(null)
+                onHover(null)
+              }}
             >
-              {hasPlan ? (
-                <span className="absolute -right-1.5 -top-1.5 size-2 rounded-full border border-map bg-pine" />
-              ) : null}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "relative flex size-4 items-center justify-center rounded-full border-2 transition-colors",
+                  isHot
+                    ? "border-primary bg-primary shadow-[0_0_0_3px_rgba(6,15,22,0.75)]"
+                    : "border-white/60 bg-map-deep/80 shadow-[0_0_0_3px_rgba(6,15,22,0.55)]",
+                )}
+              >
+                {hasPlan ? (
+                  <span className="absolute -right-1.5 -top-1.5 size-2 rounded-full border border-map bg-pine" />
+                ) : null}
+              </span>
             </span>
             <span
               aria-hidden="true"
               className={cn(
                 "pointer-events-none absolute left-1/2 top-[calc(100%-10px)] -translate-x-1/2 whitespace-nowrap rounded bg-map-deep/88 px-1.5 py-0.5 text-[0.625rem] font-medium text-white/85 transition-opacity",
-                isHot ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                isHot || labelAll || volcano.level >= 3
+                  ? "opacity-100"
+                  : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
               )}
             >
               {volcano.name}
@@ -271,11 +415,12 @@ export function OverviewMap({
         )
       })}
 
-      {/* Hint mengikuti kursor saat idle */}
-      {cursor && !active && !failed ? (
+      {/* Hint mengikuti kursor saat idle; posisi ditulis langsung agar tidak render per gerakan */}
+      {!active && !failed ? (
         <div
-          className="pointer-events-none absolute z-20 hidden -translate-y-1 rounded-md border border-white/15 bg-map-deep/90 px-2 py-1 text-[0.625rem] text-white/70 shadow-lg lg:block"
-          style={{ left: cursor.x + 16, top: cursor.y + 16 }}
+          ref={cursorRef}
+          className="pointer-events-none absolute left-0 top-0 z-20 hidden rounded-md border border-white/15 bg-map-deep/90 px-2 py-1 text-[0.625rem] text-white/70 shadow-lg lg:block"
+          style={{ transform: "translate3d(-9999px, -9999px, 0)" }}
         >
           Hover gunung untuk ringkasan · Klik untuk detail
         </div>
@@ -313,6 +458,13 @@ export function OverviewMap({
           <LocateFixed className="size-4" aria-hidden="true" />
         </MapButton>
         <MapButton
+          label={hazardOn ? "Sembunyikan lapisan MAGMA" : "Tampilkan lapisan MAGMA (gempa & gerakan tanah)"}
+          pressed={hazardOn}
+          onClick={() => onToggleHazard?.(!hazardOn)}
+        >
+          <Activity className="size-4" aria-hidden="true" />
+        </MapButton>
+        <MapButton
           className="hidden sm:flex"
           label={labelsOn ? "Sembunyikan label tempat" : "Tampilkan label tempat"}
           pressed={labelsOn}
@@ -325,6 +477,15 @@ export function OverviewMap({
           <Layers className="size-4" aria-hidden="true" />
         </MapButton>
       </div>
+
+      {/*
+        Legenda lapisan MAGMA. Di ponsel panel "Peta cuaca & medan" disembunyikan,
+        jadi legenda mengambang ini yang menjelaskan warna; di layar lebar
+        (`sm:` ke atas) legenda dipindah ke panel tersebut agar tidak tertutup.
+      */}
+      {hazardOn ? (
+        <MagmaLayerLegend tone="map" className="absolute bottom-12 left-3 z-20 w-[172px] sm:hidden" />
+      ) : null}
     </div>
   )
 }
@@ -349,7 +510,7 @@ function MapButton({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "flex size-9 items-center justify-center rounded-full border border-white/12 bg-map-deep/85 text-white/75 shadow-lg backdrop-blur transition-colors hover:bg-map-deep hover:text-white",
+        "flex size-11 items-center justify-center rounded-full sm:size-9 border border-white/12 bg-map-deep/85 text-white/75 shadow-lg backdrop-blur transition-colors hover:bg-map-deep hover:text-white",
         pressed ? "text-white" : null,
         className,
       )}

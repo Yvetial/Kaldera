@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { gateLabel } from "@/lib/status"
+import { TrailPreview } from "@/components/trails/trail-preview"
 
 type FormErrors = Record<string, string>
 
@@ -120,6 +121,21 @@ export function PlanPage() {
         </p>
       </header>
 
+      <TrailPreview
+        className="mt-3"
+        trail={trail}
+        mountain={
+          volcano && volcano.latitude != null && volcano.longitude != null
+            ? {
+                name: volcano.name,
+                latitude: volcano.latitude,
+                longitude: volcano.longitude,
+                elevation_m: volcano.elevation_m,
+              }
+            : null
+        }
+      />
+
       {saved.length ? (
         <section className="mt-3" aria-labelledby="saved-title">
           <div className="flex items-center justify-between">
@@ -153,8 +169,8 @@ export function PlanPage() {
         </section>
       ) : null}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
-        <form onSubmit={submit} noValidate className="space-y-4">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
+        <form onSubmit={submit} noValidate className="min-w-0 space-y-4">
           {Object.keys(errors).length > 0 ? (
             <div
               ref={errorRef}
@@ -188,7 +204,7 @@ export function PlanPage() {
                       setMountainCode(event.target.value)
                       setTrailId(0)
                     }}
-                    className="min-h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                    className="min-h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm"
                     aria-invalid={Boolean(errors.mountain)}
                   >
                     <option value="">Pilih gunung</option>
@@ -206,7 +222,7 @@ export function PlanPage() {
                     disabled={!trailsState.data?.length}
                     aria-invalid={Boolean(errors.trail)}
                     aria-describedby={errors.trail ? "trail-error" : undefined}
-                    className="min-h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm disabled:opacity-55"
+                    className="min-h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm disabled:opacity-55"
                   >
                     <option value="">{trailsState.loading ? "Memuat jalur…" : "Pilih jalur"}</option>
                     {(trailsState.data ?? []).map((item) => (
@@ -244,7 +260,7 @@ export function PlanPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="tolerance">Toleransi check-in (menit)</Label>
-                <select id="tolerance" value={tolerance} onChange={(event) => setTolerance(Number(event.target.value))} className="min-h-10 w-full rounded-md border border-input bg-background px-2.5 text-sm">
+                <select id="tolerance" value={tolerance} onChange={(event) => setTolerance(Number(event.target.value))} className="min-h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm">
                   {[30, 60, 120, 180].map((value) => <option key={value} value={value}>{value} menit</option>)}
                 </select>
               </div>

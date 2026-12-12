@@ -45,3 +45,68 @@ export function removeSavedPlan(token: string): void {
     /* abaikan */
   }
 }
+
+const PLAN_KEY = "kaldera.plan-cache.v1"
+const TRACK_KEY = "kaldera.track.v1"
+
+/**
+ * Salinan rencana untuk dibuka tanpa sinyal. Token tetap jadi kunci; data
+ * pribadi hanya tersimpan di perangkat dan dibersihkan saat rencana dihapus.
+ */
+export function cachePlan(token: string, plan: unknown): void {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY)
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    parsed[token] = { at: Date.now(), plan }
+    const entries = Object.entries(parsed)
+      .sort((a, b) => Number((b[1] as { at?: number }).at ?? 0) - Number((a[1] as { at?: number }).at ?? 0))
+      .slice(0, 10)
+    localStorage.setItem(PLAN_KEY, JSON.stringify(Object.fromEntries(entries)))
+  } catch {
+    /* penyimpanan penuh: mode pendakian tetap butuh jaringan */
+  }
+}
+
+export function readCachedPlan<T>(token: string): T | null {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Record<string, { plan?: T } | undefined>
+    return parsed[token]?.plan ?? null
+  } catch {
+    return null
+  }
+}
+
+export function cacheTrack(token: string, track: unknown[]): void {
+  try {
+    localStorage.setItem(`${TRACK_KEY}.${token}`, JSON.stringify(track.slice(-400)))
+  } catch {
+    /* jejak hilang saat penyimpanan penuh; tidak fatal */
+  }
+}
+
+export function readCachedTrack<T>(token: string): T[] {
+  try {
+    const raw = localStorage.getItem(`${TRACK_KEY}.${token}`)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? (parsed as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+export function clearCachedPlan(token: string): void {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      delete parsed[token]
+      localStorage.setItem(PLAN_KEY, JSON.stringify(parsed))
+    }
+    localStorage.removeItem(`${TRACK_KEY}.${token}`)
+  } catch {
+    /* abaikan */
+  }
+}

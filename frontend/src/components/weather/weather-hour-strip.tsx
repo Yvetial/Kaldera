@@ -83,7 +83,12 @@ export function WeatherHourStrip({
                 {point.source ?? "sumber tidak tersedia"}
               </span>
             </div>
-            <div className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
+            <div
+              className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]"
+              tabIndex={0}
+              role="group"
+              aria-label={`Prakiraan per jam untuk ${point.label ?? "titik"}; geser horizontal`}
+            >
               {point.hourly.map((hour) => (
                 <HourCell key={hour.time} hour={hour} />
               ))}

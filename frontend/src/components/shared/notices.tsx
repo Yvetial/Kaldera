@@ -39,7 +39,7 @@ export function InlineBanner({
       {icon ? <span className="mt-0.5 shrink-0" aria-hidden="true">{icon}</span> : null}
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>
-        {children ? <div className="mt-0.5 text-[0.8125rem] text-muted-foreground">{children}</div> : null}
+        {children ? <div className="mt-0.5 text-[0.8125rem] text-foreground/80">{children}</div> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

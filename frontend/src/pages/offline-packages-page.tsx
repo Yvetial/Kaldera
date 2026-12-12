@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
-import { Download, HardDriveDownload, RefreshCw, ShieldCheck, Trash2, TriangleAlert } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { Link, useSearchParams } from "react-router-dom"
+import { Download, HardDriveDownload, RefreshCw, Search, ShieldCheck, Trash2, TriangleAlert } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { loadVolcanoIndex } from "@/services/volcanoes"
 import { downloadOfflinePackage, checkOfflineReadiness, packageAge, type ReadinessItem } from "@/offline/package-manager"
@@ -14,25 +14,28 @@ import { cn } from "@/lib/utils"
 
 export function OfflinePackagesPage() {
   const state = useApi("offline-volcanoes", (signal) => loadVolcanoIndex(signal))
+  const [searchParams] = useSearchParams()
   const [stored, setStored] = useState<StoredPackage[]>([])
   const [progress, setProgress] = useState<Record<string, { step: string; ratio: number }>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [readiness, setReadiness] = useState<Record<string, ReadinessItem[]>>({})
   const [checking, setChecking] = useState<string | null>(null)
+  const [query, setQuery] = useState(searchParams.get("gunung") ?? "")
+  const [bulk, setBulk] = useState<{ done: number; total: number; current: string } | null>(null)
 
   const refresh = async () => setStored(await listStoredPackages())
 
   useEffect(() => {
-    refresh()
+    void refresh()
   }, [])
 
-  const download = async (code: string) => {
+  const download = async (code: string): Promise<boolean> => {
     const volcano = state.data?.volcanoes.find((item) => item.code === code)
-    if (!volcano) return
+    if (!volcano) return false
     setErrors((current) => ({ ...current, [code]: "" }))
     setProgress((current) => ({ ...current, [code]: { step: "Menyiapkan", ratio: 0.02 } }))
     try {
-      const record = await downloadOfflinePackage(volcano, (step, ratio) => {
+      await downloadOfflinePackage(volcano, (step, ratio) => {
         setProgress((current) => ({ ...current, [code]: { step, ratio } }))
       })
       await refresh()
@@ -46,7 +49,7 @@ export function OfflinePackagesPage() {
         delete next[code]
         return next
       })
-      void record
+      return true
     } catch (error) {
       setErrors((current) => ({ ...current, [code]: error instanceof Error ? error.message : "Unduhan gagal." }))
       setProgress((current) => {
@@ -54,7 +57,34 @@ export function OfflinePackagesPage() {
         delete next[code]
         return next
       })
+      return false
     }
+  }
+
+  /**
+   * Unduh paket secara berurutan dengan dua jalur paralel: cukup cepat untuk
+   * puluhan gunung, tanpa membanjiri backend/IndexedDB. Progres dihitung per
+   * paket selesai; kegagalan satu paket tidak menghentikan sisanya.
+   */
+  const downloadAll = async (codes: string[]) => {
+    const pending = codes.filter((code) => !storedByCode.has(code))
+    if (!pending.length || bulk) return
+    setBulk({ done: 0, total: pending.length, current: "" })
+    let done = 0
+    let index = 0
+    const worker = async () => {
+      while (index < pending.length) {
+        const code = pending[index]
+        index += 1
+        const volcano = state.data?.volcanoes.find((item) => item.code === code)
+        setBulk((current) => (current ? { ...current, current: volcano?.name ?? code } : current))
+        await download(code)
+        done += 1
+        setBulk((current) => (current ? { ...current, done } : current))
+      }
+    }
+    await Promise.all([worker(), worker()])
+    setBulk(null)
   }
 
   const runCheck = async (record: StoredPackage) => {
@@ -75,6 +105,18 @@ export function OfflinePackagesPage() {
   }
 
   const storedByCode = new Map(stored.map((record) => [record.magma_code, record]))
+  const all = useMemo(() => state.data?.volcanoes ?? [], [state.data])
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return all
+    return all.filter(
+      (volcano) =>
+        volcano.name.toLowerCase().includes(needle) ||
+        volcano.code.toLowerCase().includes(needle) ||
+        (volcano.province ?? "").toLowerCase().includes(needle),
+    )
+  }, [all, query])
+  const missing = visible.filter((volcano) => !storedByCode.has(volcano.code))
 
   return (
     <div className="mx-auto w-full max-w-5xl px-3 pb-8 pt-4 sm:px-4">
@@ -86,13 +128,45 @@ export function OfflinePackagesPage() {
         </p>
       </header>
 
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <label className="relative flex min-h-10 flex-1 items-center">
+          <Search className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">Cari gunung</span>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Cari gunung, kode, atau provinsi"
+            className="min-h-10 w-full rounded-md border border-input bg-background pl-8 pr-3 text-sm"
+          />
+        </label>
+        <div className="flex items-center gap-2">
+          <span className="text-[0.6875rem] text-muted-foreground">
+            {storedByCode.size}/{all.length} paket tersimpan
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!missing.length || Boolean(bulk)}
+            onClick={() => void downloadAll(missing.map((volcano) => volcano.code))}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {bulk ? `Mengunduh ${bulk.done}/${bulk.total}` : `Unduh ${missing.length} paket`}
+          </Button>
+        </div>
+      </div>
+      {bulk ? (
+        <p className="mt-1.5 text-[0.6875rem] text-muted-foreground" role="status" aria-live="polite">
+          Sedang mengunduh {bulk.current} · {bulk.done}/{bulk.total} selesai. Biarkan tab ini terbuka.
+        </p>
+      ) : null}
+
       {state.loading && !state.data ? (
         <div className="mt-4"><LoadingBlock rows={3} label="Memuat gunung" /></div>
       ) : state.error ? (
         <div className="mt-4"><ErrorState message={state.error.message} onRetry={state.reload} /></div>
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {(state.data?.volcanoes ?? []).map((volcano) => {
+          {visible.map((volcano) => {
             const record = storedByCode.get(volcano.code)
             const job = progress[volcano.code]
             const meta = levelMeta(volcano.level, volcano.level_label)
@@ -184,7 +258,7 @@ export function OfflinePackagesPage() {
                 {record ? (
                   <Link
                     to={`/rencana?gunung=${volcano.code}`}
-                    className="mt-2 inline-block text-[0.625rem] text-primary underline decoration-dotted underline-offset-2"
+                    className="mt-2 inline-block text-[0.625rem] text-primary-ink underline decoration-dotted underline-offset-2"
                   >
                     Buat rencana dan mulai mode pendakian
                   </Link>

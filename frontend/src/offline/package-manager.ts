@@ -4,18 +4,107 @@ import { saveStoredPackage, type StoredPackage } from "./db"
 
 type Progress = (step: string, ratio: number) => void
 
+const TILEJSON_URL = "https://tiles.openfreemap.org/planet"
+const DEMNAS_URL = "/api/terrain/demnas/{z}/{x}/{y}.png"
+/** Zona yang diunduh: puncak + jalur (radius kecil agar hemat kuota). */
+const TILE_ZOOM = [10, 11, 12]
+const TILE_BOX_DEG = 0.07
+const TILE_CONCURRENCY = 4
+
+function tileRange(lat: number, lon: number, zoom: number) {
+  const n = 2 ** zoom
+  const xOf = (value: number) => Math.floor(((value + 180) / 360) * n)
+  const yOf = (value: number) => {
+    const rad = (value * Math.PI) / 180
+    return Math.floor(((1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2) * n)
+  }
+  return {
+    minX: xOf(lon - TILE_BOX_DEG),
+    maxX: xOf(lon + TILE_BOX_DEG),
+    minY: yOf(lat + TILE_BOX_DEG),
+    maxY: yOf(lat - TILE_BOX_DEG),
+  }
+}
+
+/**
+ * Unduh tile peta di sekitar gunung ke Cache Storage (lewat service worker /
+ * HTTP cache) supaya peta masih tampil tanpa sinyal. Kegagalan tile tidak
+ * membatalkan paket: jumlah tile berhasil dilaporkan apa adanya.
+ */
+async function prefetchTiles(
+  volcano: VolcanoSummary,
+  onProgress: Progress,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const lat = volcano.latitude
+  const lon = volcano.longitude
+  if (lat == null || lon == null) return []
+
+  const urls: string[] = []
+  try {
+    const tilejson = await fetch(TILEJSON_URL, { signal }).then((response) => response.json())
+    const template: string | undefined = tilejson?.tiles?.[0]
+    const minZoom: number = tilejson?.minzoom ?? 0
+    const maxZoom: number = tilejson?.maxzoom ?? 14
+    if (template) {
+      for (const zoom of TILE_ZOOM) {
+        if (zoom < minZoom || zoom > maxZoom) continue
+        const { minX, maxX, minY, maxY } = tileRange(lat, lon, zoom)
+        for (let x = minX; x <= maxX; x += 1) {
+          for (let y = minY; y <= maxY; y += 1) {
+            urls.push(template.replace("{z}", String(zoom)).replace("{x}", String(x)).replace("{y}", String(y)))
+          }
+        }
+      }
+    }
+  } catch {
+    /* TileJSON gagal: lanjut ke terrain saja. */
+  }
+  for (const zoom of TILE_ZOOM) {
+    const { minX, maxX, minY, maxY } = tileRange(lat, lon, zoom)
+    for (let x = minX; x <= maxX; x += 1) {
+      for (let y = minY; y <= maxY; y += 1) {
+        urls.push(DEMNAS_URL.replace("{z}", String(zoom)).replace("{x}", String(x)).replace("{y}", String(y)))
+      }
+    }
+  }
+
+  const unique = [...new Set(urls)]
+  const stored: string[] = []
+  let index = 0
+  const worker = async () => {
+    while (index < unique.length) {
+      if (signal?.aborted) return
+      const url = unique[index]
+      index += 1
+      try {
+        const response = await fetch(url, { signal })
+        if (response.ok) stored.push(url)
+      } catch {
+        /* satu tile gagal bukan alasan membatalkan paket */
+      }
+      onProgress(
+        `Mengunduh tile peta ${stored.length}/${unique.length}`,
+        0.45 + (stored.length / Math.max(1, unique.length)) * 0.42,
+      )
+    }
+  }
+  await Promise.all(Array.from({ length: TILE_CONCURRENCY }, worker))
+  return stored
+}
+
 export async function downloadOfflinePackage(
   volcano: VolcanoSummary,
   onProgress: Progress,
   signal?: AbortSignal,
 ): Promise<StoredPackage> {
   const key = volcano.code.toLowerCase()
-  onProgress("Mengambil paket data gunung", 0.1)
+  onProgress("Mengambil paket data gunung", 0.05)
   const bundlePayload = await apiFetch<{ data: OfflineBundle }>(
     `/api/v1/mountains/${encodeURIComponent(volcano.code)}/offline-bundle?hours=24`,
     { signal, timeoutMs: 60000 },
   )
-  onProgress("Mengambil geometri jalur", 0.45)
+  onProgress("Mengambil geometri jalur", 0.2)
   const trailsPayload = await apiFetch<{ data: { id: number; name: string }[] }>(
     `/api/trails?mountain=${encodeURIComponent(volcano.name)}`,
     { signal },
@@ -24,7 +113,7 @@ export async function downloadOfflinePackage(
   const conditions: Conditions[] = []
   const total = trailsPayload.data.length
   for (const [index, trail] of trailsPayload.data.entries()) {
-    onProgress(`Menyimpan jalur ${index + 1}/${total}`, 0.5 + (index / Math.max(1, total)) * 0.35)
+    onProgress(`Menyimpan jalur ${index + 1}/${total}`, 0.22 + (index / Math.max(1, total)) * 0.2)
     const detail = await apiFetch<{ data: TrailDetail }>(`/api/trails/${trail.id}`, { signal })
     details.push(detail.data)
     try {
@@ -38,7 +127,9 @@ export async function downloadOfflinePackage(
     }
   }
 
-  onProgress("Menulis penyimpanan perangkat", 0.92)
+  const tileUrls = await prefetchTiles(volcano, onProgress, signal)
+
+  onProgress("Menulis penyimpanan perangkat", 0.94)
   const stored: StoredPackage = {
     key,
     mountain: volcano.name,
@@ -50,6 +141,7 @@ export async function downloadOfflinePackage(
     volcano,
     trails: details,
     trail_conditions: conditions,
+    tile_urls: tileUrls,
   }
   await saveStoredPackage(stored)
   onProgress("Paket tersimpan", 1)
@@ -70,13 +162,17 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
     ? (Date.now() - new Date(fetchedAt).getTime()) / 3_600_000
     : Number.POSITIVE_INFINITY
 
+  const trailCount = stored.trails.length
+  const hasSummit = Boolean(stored.bundle.summit_analysis)
   items.push({
     id: "bundle",
     label: "Paket data gunung",
-    ok: Boolean(stored.bundle?.trails?.length),
-    detail: stored.bundle?.trails?.length
-      ? `${stored.bundle.trails.length} jalur tersimpan; ${stored.trails.length} geometri lengkap`
-      : "Paket data tidak memuat jalur.",
+    ok: trailCount > 0 || hasSummit,
+    detail: trailCount
+      ? `${trailCount} jalur tersimpan; ${trailCount} geometri lengkap`
+      : hasSummit
+        ? "Belum ada jalur terkurasi; paket memuat status resmi + cuaca puncak."
+        : "Paket data tidak memuat jalur maupun analisis puncak.",
   })
   items.push({
     id: "version",
@@ -95,8 +191,11 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
   items.push({
     id: "tiles",
     label: "Tile peta koridor",
-    ok: false,
-    detail: "Paket tile topografi belum dibuat server untuk gunung ini; peta jalur memakai sketsa geometri tersimpan.",
+    ok: stored.tile_urls.length > 0,
+    detail:
+      stored.tile_urls.length > 0
+        ? `${stored.tile_urls.length} tile topografi & peta tersimpan di cache browser.`
+        : "Tile peta belum tersimpan; peta jalur memakai sketsa geometri.",
   })
 
   let storageOk = false
@@ -134,11 +233,13 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
   items.push({
     id: "weather",
     label: "Snapshot cuaca",
-    ok: stored.trail_conditions.length > 0,
+    ok: stored.trail_conditions.length > 0 || Boolean(stored.bundle.summit_analysis?.hourly?.length),
     detail:
       stored.trail_conditions.length > 0
         ? `${stored.trail_conditions.length} snapshot kondisi tersimpan; bukan prakiraan langsung.`
-        : "Snapshot cuaca tidak tersedia; tampilkan sebagai tidak diketahui saat offline.",
+        : stored.bundle.summit_analysis?.hourly?.length
+          ? "Snapshot cuaca puncak tersimpan; bukan prakiraan langsung."
+          : "Snapshot cuaca tidak tersedia; tampilkan sebagai tidak diketahui saat offline.",
   })
 
   return items

@@ -12,6 +12,8 @@ export type StoredPackage = {
   volcano: VolcanoSummary
   trails: TrailDetail[]
   trail_conditions: Conditions[]
+  /** URL tile yang sudah masuk cache browser (peta tetap tampil offline). */
+  tile_urls: string[]
 }
 
 export type QueuedEvent = {

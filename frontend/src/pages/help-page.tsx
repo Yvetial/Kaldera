@@ -89,25 +89,25 @@ export function HelpPage() {
         <h2 id="links-title" className="text-sm font-semibold">Sumber dan tindakan</h2>
         <ul className="mt-2 space-y-1.5 text-sm">
           <li>
-            <a href="https://vsi.esdm.go.id/data" target="_blank" rel="noreferrer" className="text-primary underline decoration-dotted underline-offset-2">
+            <a href="https://vsi.esdm.go.id/data" target="_blank" rel="noreferrer" className="text-primary-ink underline decoration-dotted underline-offset-2">
               MAGMA Indonesia (PVMBG)
             </a>{" "}
             — status resmi dan laporan.
           </li>
           <li>
-            <a href="https://www.bmkg.go.id/" target="_blank" rel="noreferrer" className="text-primary underline decoration-dotted underline-offset-2">
+            <a href="https://www.bmkg.go.id/" target="_blank" rel="noreferrer" className="text-primary-ink underline decoration-dotted underline-offset-2">
               BMKG
             </a>{" "}
             — prakiraan cuaca, atribusi “Sumber: BMKG”.
           </li>
           <li>
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-primary underline decoration-dotted underline-offset-2">
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="text-primary-ink underline decoration-dotted underline-offset-2">
               Open-Meteo
             </a>{" "}
             — “Weather data by Open-Meteo.com”, CC-BY 4.0.
           </li>
           <li>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-primary underline decoration-dotted underline-offset-2">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-primary-ink underline decoration-dotted underline-offset-2">
               OpenStreetMap
             </a>{" "}
             — data peta, © kontributor OSM.

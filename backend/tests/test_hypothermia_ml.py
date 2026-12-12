@@ -184,7 +184,9 @@ def test_offline_bundle_endpoint(client, seeded, monkeypatch):
     assert response.status_code == 200
     bundle = response.get_json()["data"]
 
-    assert bundle["schema_version"] == "1.0"
+    # 1.1 menambah `summit_analysis` untuk gunung tanpa jalur terkurasi.
+    assert bundle["schema_version"] == "1.1"
+    assert "summit_analysis" in bundle
     assert bundle["hours"] == 6
     assert bundle["official_magma"]["code"] == "KRA"
     assert bundle["official_magma"]["level"] == 3

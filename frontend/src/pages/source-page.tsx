@@ -79,7 +79,7 @@ export function SourcePage() {
                     <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: meta.color }} />
                     <h2 className="text-sm font-semibold">{volcano.name}</h2>
                     <span className="font-mono text-[0.625rem] text-muted-foreground">{volcano.code}</span>
-                    <Link to={`/gunung/${volcano.code}`} className="ml-auto text-[0.6875rem] text-primary underline decoration-dotted underline-offset-2">
+                    <Link to={`/gunung/${volcano.code}`} className="ml-auto text-[0.6875rem] text-primary-ink underline decoration-dotted underline-offset-2">
                       Buka detail
                     </Link>
                   </div>

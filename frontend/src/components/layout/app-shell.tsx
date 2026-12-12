@@ -1,4 +1,5 @@
-import { NavLink, Link, Outlet, useLocation } from "react-router-dom"
+import { NavLink, Link, useLocation, useOutlet } from "react-router-dom"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import {
   BookOpenCheck,
   Compass,
@@ -12,12 +13,15 @@ import {
   Sun,
   TriangleAlert,
 } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useTheme } from "@/app/providers/theme-provider"
 import { OfflineBadge } from "@/components/shared/notices"
 import { BrandMark } from "@/components/shared/brand"
+import { BrandSlot, BrandSlotProvider, type BrandRect, type BrandSlotId } from "@/components/layout/brand-slot"
+import { HomeRail } from "@/components/layout/home-rail"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import {
   Sheet,
   SheetContent,
@@ -35,6 +39,8 @@ const NAV = [
   { to: "/sumber", label: "Sumber", icon: Database },
   { to: "/bantuan", label: "Bantuan", icon: HelpCircle },
 ]
+
+const BRAND_SIZE = 40
 
 const TITLES: Record<string, string> = {
   "/": "Peta status gunung",
@@ -124,13 +130,13 @@ function TopBar() {
             : "KALDERA")
 
   return (
-    <header className="sticky top-0 z-50 bg-sidebar text-sidebar-foreground shadow-[0_1px_0_rgba(255,255,255,0.06)]">
+    <header className="z-50 bg-sidebar text-sidebar-foreground shadow-[0_1px_0_rgba(255,255,255,0.06)]">
       <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-3 sm:px-5">
         <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
-          <BrandMark className="size-9" />
+          <BrandSlot id="topbar" size="size-9" />
           <span className="leading-none">
             <span className="block text-[1.05rem] font-bold tracking-[-0.02em]">KALDERA</span>
-            <span className="mt-1 hidden font-mono text-[0.5rem] tracking-[0.22em] text-sidebar-foreground/45 sm:block">
+            <span className="mt-1 hidden font-mono text-[0.5rem] tracking-[0.22em] text-sidebar-foreground/60 sm:block">
               VOLCANO FIELD DESK
             </span>
           </span>
@@ -236,21 +242,169 @@ function BottomNav() {
 }
 
 export function AppShell() {
-  const isHome = useLocation().pathname === "/"
+  const { pathname } = useLocation()
+  const isHome = pathname === "/"
+  const isDesktop = useMediaQuery("(min-width: 1024px)")
+  const reduced = useReducedMotion()
+  const outlet = useOutlet()
+  const [slots, setSlots] = useState<Record<BrandSlotId, BrandRect | null>>({ rail: null, topbar: null })
+  const brandRef = useRef<HTMLSpanElement>(null)
+  const brandCurrent = useRef<{ x: number; y: number; scale: number } | null>(null)
+  const brandAnimation = useRef<Animation | null>(null)
+  const navTransition = reduced
+    ? { duration: 0 }
+    : { duration: 0.34, ease: [0.22, 1, 0.36, 1] as const }
+
+  const reportSlot = useCallback((id: BrandSlotId, rect: BrandRect) => {
+    setSlots((previous) => {
+      const current = previous[id]
+      if (
+        current &&
+        Math.abs(current.left - rect.left) < 0.5 &&
+        Math.abs(current.top - rect.top) < 0.5 &&
+        Math.abs(current.width - rect.width) < 0.5 &&
+        Math.abs(current.height - rect.height) < 0.5
+      ) {
+        return previous
+      }
+      return { ...previous, [id]: rect }
+    })
+  }, [])
+
+  // Logo digambar satu kali di sini, lalu meluncur antar-slot saat rail ⇄ top bar.
+  const brandRect = isDesktop ? slots[isHome ? "rail" : "topbar"] ?? slots[isHome ? "topbar" : "rail"] : null
+
+  useEffect(() => {
+    const element = brandRef.current
+    if (!element || !brandRect) return
+    const next = {
+      x: brandRect.left + (brandRect.width - BRAND_SIZE) / 2,
+      y: brandRect.top + (brandRect.height - BRAND_SIZE) / 2,
+      scale: brandRect.width / BRAND_SIZE,
+    }
+    // Posisi tujuan selalu jadi transform dasar, sehingga bila animasi
+    // dibatalkan di tengah jalan logo tetap berakhir di slot yang benar.
+    element.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`
+
+    // Jika animasi sebelumnya belum selesai, mulai dari posisi visual saat ini
+    // supaya navigasi cepat berturut-turut tetap mulus tanpa lompatan.
+    let previous = brandCurrent.current
+    if (brandAnimation.current) {
+      const rect = element.getBoundingClientRect()
+      previous = { x: rect.left, y: rect.top, scale: rect.width / BRAND_SIZE }
+      brandAnimation.current.cancel()
+      brandAnimation.current = null
+    }
+    brandCurrent.current = next
+
+    if (!previous || reduced) return
+    if (
+      Math.abs(previous.x - next.x) < 0.5 &&
+      Math.abs(previous.y - next.y) < 0.5 &&
+      Math.abs(previous.scale - next.scale) < 0.001
+    ) {
+      return
+    }
+
+    const animation = element.animate(
+      [
+        { transform: `translate3d(${previous.x}px, ${previous.y}px, 0) scale(${previous.scale})` },
+        { transform: `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})` },
+      ],
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    )
+    brandAnimation.current = animation
+    // Transform dasar sudah di posisi tujuan, jadi setelah animasi dilepas logo
+    // selalu mendarat tepat di slot — termasuk bila tab di latar belakang.
+    const release = window.setTimeout(() => {
+      if (brandAnimation.current !== animation) return
+      animation.cancel()
+      brandAnimation.current = null
+    }, 420)
+    animation.onfinish = () => {
+      window.clearTimeout(release)
+      if (brandAnimation.current !== animation) return
+      animation.cancel()
+      brandAnimation.current = null
+    }
+  }, [brandRect, reduced])
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <a href="#isi-utama" className="skip-link">
-        Lewati ke isi utama
-      </a>
-      {isHome ? null : <TopBar />}
-      <main
-        id="isi-utama"
-        tabIndex={-1}
-        className="flex min-h-0 flex-1 flex-col pb-14 outline-none lg:pb-0"
-      >
-        <Outlet />
-      </main>
-      <BottomNav />
-    </div>
+    <BrandSlotProvider report={reportSlot}>
+      <div className="relative flex min-h-dvh flex-col bg-background">
+        <a href="#isi-utama" className="skip-link">
+          Lewati ke isi utama
+        </a>
+
+        {/* Selalu dirender agar urutan anak tidak berubah dan logo tidak di-remount saat rute berganti. */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "page-ridges pointer-events-none fixed inset-0 z-0 bg-background transition-opacity duration-300 motion-reduce:transition-none",
+            isHome ? "opacity-0" : "opacity-100",
+          )}
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/80 to-background" />
+        </div>
+
+        <AnimatePresence initial={false}>
+          {isHome ? (
+            <motion.div
+              key="rail"
+              initial={{ x: -14, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -14, opacity: 0 }}
+              transition={navTransition}
+              className="fixed inset-y-0 left-0 z-40 hidden lg:block"
+            >
+              <HomeRail />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="topbar"
+              initial={{ y: -10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -10, opacity: 0 }}
+              transition={navTransition}
+              className="fixed inset-x-0 top-0 z-50"
+            >
+              <TopBar />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {brandRect ? (
+          <span
+            ref={brandRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed left-0 top-0 z-[60] hidden size-10 lg:block"
+            style={{ willChange: "transform" }}
+          >
+            <BrandMark className="size-full" />
+          </span>
+        ) : null}
+
+        <main
+          id="isi-utama"
+          tabIndex={-1}
+          className="relative z-10 flex min-h-0 flex-1 flex-col pb-14 outline-none transition-[padding] duration-300 ease-out motion-reduce:transition-none lg:pb-0"
+          style={{ paddingTop: isHome ? 0 : 64, paddingLeft: isHome && isDesktop ? 68 : 0 }}
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={pathname}
+              initial={reduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              {outlet}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+        <BottomNav />
+      </div>
+    </BrandSlotProvider>
   )
 }

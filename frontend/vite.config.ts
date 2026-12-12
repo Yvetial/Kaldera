@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png"],
+      includeAssets: ["favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png", "brand/kaldera-mark.png"],
       manifest: {
         name: "KALDERA — Status Gunung & Rencana Pendakian",
         short_name: "KALDERA",
@@ -20,14 +20,14 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        background_color: "#0a141c",
-        theme_color: "#0a141c",
+        background_color: "#181a1f",
+        theme_color: "#181a1f",
         orientation: "portrait-primary",
         categories: ["travel", "navigation", "utilities"],
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
@@ -80,7 +80,7 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     allowedHosts: [
-    "e8b0-157-85-211-97.ngrok-free.app",
+    "a3e4-157-85-211-97.ngrok-free.app",
     ],
     proxy: {
       "/api": {

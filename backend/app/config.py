@@ -52,7 +52,13 @@ class Config:
         "DATABASE_URL", f"sqlite:///{BACKEND_DIR / 'kaldera.db'}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {"pool_pre_ping": True}
+    # Pool lebih longgar: analisis realtime memakai beberapa koneksi sekaligus.
+    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {
+        "pool_pre_ping": True,
+        "pool_size": 10,
+        "max_overflow": 20,
+        "pool_timeout": 10,
+    }
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB, batas unggah GPX
 
     # --- MAGMA ---
@@ -150,7 +156,8 @@ class Config:
 
     # --- Batas laju ---
     RATELIMIT_ENABLED = env_bool("RATELIMIT_ENABLED", True)
-    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    # Skema "kaldera-memory" = MemoryStorage dengan penjadwalan timer aman thread.
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "kaldera-memory://")
     RATELIMIT_DEFAULT = os.getenv("RATELIMIT_DEFAULT", "200 per minute")
     RATELIMIT_HEADERS_ENABLED = True
     RATE_LIMIT_PLAN_CREATE = "10 per hour"
@@ -161,6 +168,8 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    # SQLite in-memory memakai StaticPool; argumen pool tidak berlaku.
+    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {}
     SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     MAGMA_MODE = "mock"

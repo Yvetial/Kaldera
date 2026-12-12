@@ -31,7 +31,7 @@ export function TrailCard({
             </Link>
           </h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-muted-foreground">
-            <span className={cn(isSample && "text-status-3")}>{isSample ? "Data contoh, belum diverifikasi" : trail.data_source}</span>
+            <span className={cn(isSample && "text-muted-foreground")}>{isSample ? "Data contoh, belum diverifikasi" : trail.data_source}</span>
             {trail.closed_by_manager ? <span className="text-status-4">Ditutup pengelola</span> : null}
           </p>
         </div>

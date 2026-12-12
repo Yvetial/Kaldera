@@ -28,9 +28,8 @@ export function LevelBadge({
         color: meta.on,
       }}
     >
-      <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: meta.color }} />
       {showLevelNumber ? `Level ${meta.short}` : null}
-      <span className="text-muted-foreground">·</span>
+      <span aria-hidden="true" style={{ opacity: 0.65 }}>·</span>
       <span>{meta.description}</span>
     </span>
   )
@@ -68,7 +67,7 @@ export function LevelNotice({ level, label }: { level: number; label: string }) 
 export function StaleDot({ stale }: { stale: boolean }) {
   if (!stale) return null
   return (
-    <span className="inline-flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
+    <span className="inline-flex items-center gap-1 text-[0.6875rem] text-stale">
       <AlertTriangle className="size-3" aria-hidden="true" />
       snapshot lama
     </span>

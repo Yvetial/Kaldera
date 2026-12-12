@@ -72,10 +72,10 @@ def _validate_config(app: Flask) -> None:
             raise RuntimeError(
                 "SECRET_KEY masih nilai pengembangan. Isi SECRET_KEY acak di .env."
             )
-        if str(cfg["RATELIMIT_STORAGE_URI"]).startswith("memory://"):
+        if "memory" in str(cfg["RATELIMIT_STORAGE_URI"]):
             log.warning(
-                "RATELIMIT_STORAGE_URI=memory://: batas laju tidak dibagi antar "
-                "proses. Gunakan Redis (atau satu proses API) di production."
+                "RATELIMIT_STORAGE_URI berbasis memori: batas laju tidak dibagi "
+                "antar proses. Gunakan Redis (atau satu proses API) di production."
             )
 
     if cfg["MAGMA_MODE"] == "live" and not (
@@ -114,15 +114,29 @@ def _configure_logging() -> None:
 
 
 def _register_blueprints(app: Flask) -> None:
-    from .api import alerts, bundles, hazards, health, manager, offline, source, terrain, volcanoes
+    from .api import (
+        alerts,
+        analysis,
+        bundles,
+        geo,
+        hazards,
+        health,
+        manager,
+        offline,
+        source,
+        terrain,
+        volcanoes,
+    )
     from .plans.routes import bp as plans_bp
     from .trails.routes import bp as trails_bp
 
     for blueprint in (
         health.bp,
         volcanoes.bp,
+        analysis.bp,
         alerts.bp,
         hazards.bp,
+        geo.bp,
         trails_bp,
         source.bp,
         offline.bp,

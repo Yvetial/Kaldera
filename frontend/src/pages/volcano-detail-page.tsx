@@ -4,6 +4,7 @@ import { ArrowLeft, Box, Map as MapIcon, Route, Share2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { loadVolcano, loadVolcanoTrails } from "@/services/volcanoes"
+import { loadVolcanoAnalysis } from "@/services/analysis"
 import { formatDate } from "@/lib/format"
 import { MountainStatusPanel } from "@/components/volcano/mountain-status-panel"
 import { TrailCard } from "@/components/trails/trail-card"
@@ -11,6 +12,10 @@ import { EmptyState, ErrorState, LoadingBlock } from "@/components/shared/feedba
 import { StaleBanner } from "@/components/shared/notices"
 import { LevelBadge } from "@/components/volcano/level-badge"
 import { TrailMap } from "@/components/map/trail-map"
+import { VolcanoAnalysisCard } from "@/components/volcano/volcano-analysis-card"
+import { MagmaObservation } from "@/components/volcano/magma-observation"
+import { MagmaLayerLegend, MagmaLayerToggle } from "@/components/map/magma-layer-control"
+import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { Button } from "@/components/ui/button"
 import type { TrailDetail, TrailSummary } from "@/types/api"
 
@@ -22,12 +27,17 @@ export function VolcanoDetailPage() {
   const { code = "" } = useParams()
   const volcanoState = useApi(`volcano:${code}`, (signal) => loadVolcano(code, signal))
   const trailState = useApi(`volcano-trails:${code}`, (signal) => loadVolcanoTrails(code, signal))
+  const analysisState = useApi(`volcano-analysis:${code}`, (signal) =>
+    loadVolcanoAnalysis(code, { hours: 6, signal }),
+  )
   const [view, setView] = useState<View>("2d")
+  const [magmaOn, setMagmaOn] = useState(false)
+  const magma = useMagmaLayer(magmaOn)
   const [selectedTrail, setSelectedTrail] = useState<number | null>(null)
   const [threeFailed, setThreeFailed] = useState(false)
 
   const volcano = volcanoState.data
-  const trails = trailState.data ?? []
+  const trails = useMemo(() => trailState.data ?? [], [trailState.data])
 
   const mapTrail = useMemo<TrailDetail | null>(() => {
     if (!trails.length) return null
@@ -114,7 +124,9 @@ export function VolcanoDetailPage() {
               <h2 id="terrain-title" className="text-sm font-semibold">
                 Visualisasi medan
               </h2>
-              <div className="ml-auto flex items-center gap-1 rounded-md border border-border p-0.5" role="group" aria-label="Pilih tampilan peta">
+              <div className="ml-auto flex items-center gap-1.5">
+                <MagmaLayerToggle on={magmaOn} onToggle={setMagmaOn} loading={magma.loading} />
+                <div className="flex items-center gap-1 rounded-md border border-border p-0.5" role="group" aria-label="Pilih tampilan peta">
                 <button
                   type="button"
                   onClick={() => setView("2d")}
@@ -141,9 +153,10 @@ export function VolcanoDetailPage() {
                   <Box className="size-3.5" aria-hidden="true" />
                   3D
                 </button>
+                </div>
               </div>
             </div>
-            <div className="relative h-[320px] sm:h-[380px]">
+            <div className="relative h-[440px] sm:h-[540px] xl:h-[620px]">
               {view === "3d" ? (
                 <Suspense
                   fallback={
@@ -151,6 +164,8 @@ export function VolcanoDetailPage() {
                   }
                 >
                   <MountainOverview3D
+                    hazardFeatures={magma.features}
+                    hazardOn={magmaOn}
                     latitude={volcano.latitude}
                     longitude={volcano.longitude}
                     name={volcano.name}
@@ -164,18 +179,28 @@ export function VolcanoDetailPage() {
                   />
                 </Suspense>
               ) : mapTrail ? (
-                <TrailMap trail={mapTrail} className="h-full rounded-none border-0" showExposure={false} showPois={false} />
+                <TrailMap
+                  trail={mapTrail}
+                  hazardFeatures={magma.features}
+                  hazardOn={magmaOn}
+                  className="h-full rounded-none border-0"
+                  showExposure={false}
+                  showPois={false}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center bg-muted p-4 text-center text-xs text-muted-foreground">
                   Belum ada geometri jalur untuk digambar. Peta ringkasan gunung belum tersedia.
                 </div>
               )}
             </div>
+            {magmaOn ? <MagmaLayerLegend className="mx-3 mt-2" /> : null}
             <p className="border-t border-border/70 px-3 py-2 text-[0.625rem] text-muted-foreground">
-              Visualisasi medan, bukan penilaian medan. Eksagerasi vertikal 3D 1,0; data terrain DEMNAS BIG
-              dengan cadangan SRTM bila wilayah tidak tercakup.
+              Visualisasi medan, bukan penilaian medan. Relief warna dan bayangan, eksagerasi vertikal 1,35;
+              data terrain DEMNAS BIG dengan cadangan SRTM bila wilayah tidak tercakup.
             </p>
           </section>
+
+          <MagmaObservation code={volcano.code} />
 
           <section aria-labelledby="trails-title" className="rounded-lg border border-border bg-card p-3.5">
             <div className="flex items-center justify-between gap-2">
@@ -184,7 +209,7 @@ export function VolcanoDetailPage() {
                 Jalur terdaftar
               </h2>
               {trails.length > 1 ? (
-                <Link to={`/bandingkan?trails=${trails.slice(0, 2).map((trail) => trail.id).join(",")}`} className="text-xs text-primary underline decoration-dotted underline-offset-2">
+                <Link to={`/bandingkan?trails=${trails.slice(0, 2).map((trail) => trail.id).join(",")}`} className="text-xs text-primary-ink underline decoration-dotted underline-offset-2">
                   Bandingkan
                 </Link>
               ) : null}
@@ -260,7 +285,12 @@ export function VolcanoDetailPage() {
           </section>
         </div>
 
-        <div className="order-1 lg:order-2">
+        <div className="order-1 space-y-3 lg:order-2">
+          <VolcanoAnalysisCard
+            analysis={analysisState.data}
+            loading={analysisState.loading}
+            error={analysisState.error?.message ?? null}
+          />
           <MountainStatusPanel volcano={volcano} />
         </div>
       </div>

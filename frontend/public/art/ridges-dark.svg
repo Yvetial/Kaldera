@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" fill="none">
+  <defs>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#E85D04" stop-opacity=".28" />
+      <stop offset="1" stop-color="#E85D04" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="haze" x1="0" y1="360" x2="0" y2="720" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B0F14" stop-opacity="0" />
+      <stop offset=".7" stop-color="#0B0F14" stop-opacity=".62" />
+      <stop offset="1" stop-color="#0B0F14" stop-opacity="1" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="1210" cy="152" r="320" fill="url(#sun)" />
+  <circle cx="1210" cy="152" r="52" fill="#FDBA74" fill-opacity=".18" />
+
+  <path
+    d="M0 402 74 371 128 383 196 332 252 354 318 296 366 322 424 286 486 331 548 305 604 341 668 291 726 326 792 279 858 319 914 300 978 341 1042 310 1104 350 1168 307 1230 338 1296 292 1362 331 1424 303 1490 344 1552 321 1600 337V720H0Z"
+    fill="#334155"
+    fill-opacity=".34"
+  />
+  <path
+    d="M0 470 58 440 122 456 180 410 238 438 300 388 356 421 416 392 476 438 540 405 596 441 660 402 722 431 782 396 846 434 910 410 970 447 1034 414 1098 449 1160 421 1222 451 1284 416 1348 446 1412 425 1476 452 1540 428 1600 447V720H0Z"
+    fill="#1E293B"
+    fill-opacity=".55"
+  />
+  <path
+    d="M0 548 62 518 124 536 188 500 252 528 312 490 372 520 434 496 496 530 558 502 620 534 684 505 746 536 808 512 872 542 936 516 998 544 1062 520 1124 547 1186 522 1250 548 1312 526 1376 550 1440 530 1502 552 1560 534 1600 545V720H0Z"
+    fill="#0F172A"
+    fill-opacity=".75"
+  />
+
+  <rect x="0" y="360" width="1600" height="360" fill="url(#haze)" />
+  <g stroke="#94A3B8" stroke-opacity=".12" stroke-width="1">
+    <path d="M0 630c180-28 300 18 480-6s330 26 520 0 340 18 600-8" />
+    <path d="M0 676c200-24 320 14 500-10s350 22 540-2 330 14 560-6" />
+  </g>
+</svg>

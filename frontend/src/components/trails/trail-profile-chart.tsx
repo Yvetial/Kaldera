@@ -23,10 +23,10 @@ function haversineKm(aLat: number, aLon: number, bLat: number, bLon: number): nu
 export function buildProfile(trail: TrailDetail, summitElevationM: number | null): ProfilePoint[] {
   const points: ExposurePoint[] = trail.exposure_points.length
     ? trail.exposure_points
-    : trail.geometry.map(([lat, lon], index) => ({
+    : trail.geometry.map((point, index) => ({
         index,
-        lat,
-        lon,
+        lat: point[0],
+        lon: point[1],
         krb_level: 0,
         ground_movement_zone: null,
       }))
@@ -35,6 +35,8 @@ export function buildProfile(trail: TrailDetail, summitElevationM: number | null
   let cumulative = 0
   const summit = summitElevationM ?? ascent
   const base = Math.max(0, summit - ascent)
+  // Katalog OSM membawa elevasi per titik (indeks 2); pakai bila tersedia.
+  const demProfile = trail.geometry.length >= 2 && trail.geometry.every((point) => point.length > 2)
 
   return points.map((point, index) => {
     if (index > 0) {
@@ -43,7 +45,7 @@ export function buildProfile(trail: TrailDetail, summitElevationM: number | null
     const ratio = points.length === 1 ? 1 : index / (points.length - 1)
     return {
       distanceKm: total > 0 ? ratio * total : cumulative,
-      elevationM: base + (summit - base) * ratio,
+      elevationM: demProfile ? trail.geometry[index][2] : base + (summit - base) * ratio,
       krb: point.krb_level,
       zone: point.ground_movement_zone,
     }
@@ -169,27 +171,29 @@ export function TrailProfileChart({
           luar KRB
         </span>
       </figcaption>
-      <table className="sr-only">
-        <caption>Data profil jalur {trail.name}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Jarak (km)</th>
-            <th scope="col">Elevasi (m)</th>
-            <th scope="col">Tingkat KRB</th>
-            <th scope="col">Zona gerakan tanah</th>
-          </tr>
-        </thead>
-        <tbody>
-          {profile.map((point, index) => (
-            <tr key={index}>
-              <td>{point.distanceKm.toFixed(2)}</td>
-              <td>{Math.round(point.elevationM)}</td>
-              <td>{krbLabel(point.krb)}</td>
-              <td>{point.zone ?? "tidak tersedia"}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Data profil jalur {trail.name}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Jarak (km)</th>
+              <th scope="col">Elevasi (m)</th>
+              <th scope="col">Tingkat KRB</th>
+              <th scope="col">Zona gerakan tanah</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {profile.map((point, index) => (
+              <tr key={index}>
+                <td>{point.distanceKm.toFixed(2)}</td>
+                <td>{Math.round(point.elevationM)}</td>
+                <td>{krbLabel(point.krb)}</td>
+                <td>{point.zone ?? "tidak tersedia"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

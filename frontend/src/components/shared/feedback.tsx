@@ -21,7 +21,7 @@ export function EmptyState({
         {icon ?? <Inbox className="size-4.5" />}
       </span>
       <div>
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h2 className="text-base font-semibold">{title}</h2>
         <p className="mt-1 max-w-[52ch] text-sm text-muted-foreground">{description}</p>
       </div>
       {action}
@@ -47,7 +47,7 @@ export function ErrorState({
       <div className="flex items-start gap-3">
         <AlertCircle className="mt-0.5 size-4.5 shrink-0 text-status-4" aria-hidden="true" />
         <div className="min-w-0">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <h2 className="text-base font-semibold">{title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{message}</p>
           {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
           {onRetry ? (

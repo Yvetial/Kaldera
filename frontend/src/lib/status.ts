@@ -21,7 +21,7 @@ const LEVELS: Record<number, LevelMeta> = {
     tone: "level-1",
     color: "var(--status-1)",
     soft: "var(--status-1-soft)",
-    on: "#ffffff",
+    on: "#111827",
     description: "Normal",
   },
   2: {
@@ -39,7 +39,7 @@ const LEVELS: Record<number, LevelMeta> = {
     tone: "level-3",
     color: "var(--status-3)",
     soft: "var(--status-3-soft)",
-    on: "#ffffff",
+    on: "#111827",
     description: "Siaga",
   },
   4: {
@@ -139,6 +139,11 @@ export function hypothermiaLabel(code: number): string {
 
 export function hypothermiaTone(code: number): string {
   return ["var(--risk-0)", "var(--risk-1)", "var(--risk-2)", "var(--risk-3)"][code] ?? "var(--stale)"
+}
+
+/** Warna teks risiko; versi `-ink` dijaga kontras AA di atas kartu. */
+export function hypothermiaInk(code: number): string {
+  return ["var(--risk-0-ink)", "var(--risk-1-ink)", "var(--risk-2-ink)", "var(--risk-3-ink)"][code] ?? "var(--stale-ink)"
 }
 
 export function hypothermiaSoft(code: number): string {

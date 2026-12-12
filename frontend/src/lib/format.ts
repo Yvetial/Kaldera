@@ -95,7 +95,7 @@ export function humanizeMinutes(minutes: number): string {
 }
 
 /** Nilai input `datetime-local` untuk waktu Jakarta, bukan waktu perangkat. */
-export function jakartaInputValue(date = new Date(), offsetHours = 2): string {
+export function jakartaInputValue(date = new Date(), offsetHours = 7): string {
   const shifted = new Date(date.getTime() + offsetHours * 3600_000)
   return shifted.toISOString().slice(0, 16)
 }

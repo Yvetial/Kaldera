@@ -20,8 +20,12 @@ Vite mem-proxy `/api` ke `http://127.0.0.1:5000`; frontend tidak pernah memegang
 ```bash
 npm run build        # tsc -b + vite build
 npm run lint         # oxlint
+npm test             # Vitest: format, status, api, plan-store, notices, antrean offline
 npx tsc -b           # typecheck saja
 ```
+
+Status kriteria penerimaan Frontplan §13 beserta bukti dan deviasi ada di
+`../docs/FRONTEND_ACCEPTANCE.md`.
 
 ## Struktur
 
@@ -32,8 +36,17 @@ npx tsc -b           # typecheck saja
 | `src/components/map/` | MapLibre: peta ringkas, peta jalur, terrain 3D lazy |
 | `src/services/` | Pemanggilan `/api` + token pengelola di `sessionStorage` |
 | `src/offline/` | Dexie: paket tersimpan, antrean check-in/SOS, sinkronisasi |
-| `src/maps/styles.ts` | Gaya vektor OpenFreeMap (terang/gelap, overview/jalur) |
+| `src/maps/styles.ts` | Gaya vektor OpenFreeMap (gelap untuk beranda, terang untuk jalur) |
 | `src/lib/` | Format WIB, pemetaan status resmi, indeks rencana lokal |
+
+## Beranda peta
+
+- Header gelap (Basalt Slate) berisi pencarian, filter wilayah (Semua/Jawa/Sumatra/Bali & Nusa Tenggara/Sulawesi/Maluku & Papua), cuaca ringkas, dan CTA **Buat rencana**.
+- Klik wilayah memfilter marker **dan** memindahkan peta ke batas wilayah tersebut. Zoom-out dibatasi sampai seluruh Indonesia; pengguna tidak bisa keluar dari cakupan ini.
+- Rail kiri berisi logo (aset Frame 2278), navigasi ikon, tautan pengelola, dan avatar. Di layar kecil rail diganti bottom navigation.
+- Marker netral (bukan warna status); marker aktif memakai Magma Ember + halo. Titik Alpine Pine menandai gunung yang sudah punya rencana tersimpan.
+- Kartu pratinjau memisahkan **Status resmi MAGMA** (warna status PVMBG) dari **Analisis KALDERA** (skala biru–ungu hipotermia). Bila model belum tersedia untuk gunung itu, kartu menulis “Belum dinilai” — tidak menebak.
+- Legenda, skala, kontrol peta, dan atribusi selalu tampil. Warna diambil dari token CSS (`--brand-*`, `--status-*`, `--risk-*`), tidak hardcode di komponen.
 
 ## Peta dan terrain
 
@@ -47,7 +60,8 @@ npx tsc -b           # typecheck saja
 - Status gunung selalu berasal dari MAGMA/PVMBG beserta `source`, waktu ambil, dan penanda `stale`; tidak ada skor gabungan atau kata “aman”.
 - Hanya satu gunung (`Anak Krakatau`) memiliki jalur contoh di basis data; `data_source` yang mengandung “contoh” memunculkan banner demo dan label jalur contoh.
 - Paket offline belum membundel tile koridor peta; `readiness` melaporkan item yang belum lengkap apa adanya.
-- Profil elevasi jalur menginterpolasi basecamp → puncak karena data elevasi per titik belum tersedia.
+- Profil elevasi jalur menginterpolasi basecamp → puncak karena data elevasi per titik belum tersedia; chart memberi label estimasi.
+- Analisis hipotermia hanya tampil bila backend menyediakan model untuk gunung itu (kini Anak Krakatau). Gunung lain menampilkan “Belum dinilai”, bukan angka contoh.
 - Service worker: `NetworkFirst` untuk `/api` non-sensitif, `CacheFirst` untuk tile; endpoint rencana/pengelola/SOS/auth tidak di-cache.
 
 ## Lisensi aset

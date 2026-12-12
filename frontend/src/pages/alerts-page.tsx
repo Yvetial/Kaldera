@@ -6,6 +6,8 @@ import { formatDateTime, formatRelative } from "@/lib/format"
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/shared/feedback"
 import { StaleBanner } from "@/components/shared/notices"
 import { SourceFooter } from "@/components/shared/source-footer"
+import { MagmaActivityPanel } from "@/components/hazards/magma-activity-panel"
+import { useMagmaActivity } from "@/hooks/use-magma-activity"
 import { cn } from "@/lib/utils"
 
 type Filter = "all" | "ven" | "vona"
@@ -20,6 +22,7 @@ export function AlertsPage() {
     selected ? loadAlert(selected, signal) : Promise.resolve(null),
   )
 
+  const activity = useMagmaActivity()
   const alerts = useMemo(() => listState.data?.data ?? [], [listState.data])
   const active = alerts.find((item) => item.identifier === selected) ?? null
 
@@ -99,7 +102,7 @@ export function AlertsPage() {
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[0.5625rem] tracking-[0.12em] text-muted-foreground">{alert.kind.toUpperCase()}</span>
                           {alert.expired ? <span className="rounded border border-border px-1 text-[0.5625rem] text-muted-foreground">kedaluwarsa</span> : null}
-                          {alert.stale ? <span className="text-[0.5625rem] text-status-2">snapshot lama</span> : null}
+                          {alert.stale ? <span className="text-[0.5625rem] text-stale">snapshot lama</span> : null}
                         </span>
                         <span className="mt-0.5 block text-sm font-medium leading-snug">{alert.title}</span>
                         <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">{alert.summary}</span>
@@ -167,7 +170,7 @@ export function AlertsPage() {
                   </div>
                 ) : null}
                 {active.link ? (
-                  <a href={active.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline decoration-dotted underline-offset-2">
+                  <a href={active.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary-ink underline decoration-dotted underline-offset-2">
                     Buka notis di sumber MAGMA
                     <ExternalLink className="size-3" aria-hidden="true" />
                   </a>
@@ -186,6 +189,8 @@ export function AlertsPage() {
           )}
         </aside>
       </div>
+
+      <MagmaActivityPanel digest={activity.digest} loading={activity.loading} onRefresh={activity.reload} />
     </div>
   )
 }

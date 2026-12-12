@@ -92,7 +92,8 @@ export type TrailSummary = {
   name: string
   mountain: string
   magma_code: string
-  geometry: [number, number][]
+  /** [lat, lon] atau [lat, lon, elevasi_m] bila katalog jalur punya profil DEM. */
+  geometry: number[][]
   distance_km: number | null
   ascent_m: number | null
   data_source: string
@@ -260,23 +261,6 @@ export type CapAlert = {
 
 export type AlertDetail = AlertItem & { cap: CapAlert | null }
 
-export type HazardCollection = {
-  ground_movement: HazardItem[]
-  earthquakes: HazardItem[]
-  press: HazardItem[]
-  statistics: { id: string; title: string; occurred_at: string; data: unknown } | null
-  rektek: { id: string; title: string; occurred_at: string; data: unknown } | null
-  fetched_at: string | null
-}
-
-export type HazardItem = {
-  id: string
-  title: string
-  occurred_at: string | null
-  data: Record<string, unknown> | null
-  fetched_at: string
-}
-
 export type PlanContact = {
   name: string
   email: string | null
@@ -289,7 +273,7 @@ export type Plan = {
   contact_name: string | null
   has_contact_email: boolean
   has_contact_phone: boolean
-  trail: { id: number; name: string } | null
+  trail: { id: number; name: string; magma_code?: string | null } | null
   start_at: string
   expected_down_at: string
   tolerance_minutes: number
@@ -353,7 +337,7 @@ export type ManagerPlan = {
   token: string
   hiker_name: string
   contact: PlanContact
-  trail: { id: number; name: string } | null
+  trail: { id: number; name: string; magma_code?: string | null } | null
   start_at: string
   expected_down_at: string
   deadline: string
@@ -385,6 +369,26 @@ export type OfficialMagma = {
   level_since?: string | null
   fetched_at?: string | null
   note?: string
+}
+
+export type SummitAnalysis = {
+  trail_id: null
+  checkpoint_name: string
+  elevation_m: number
+  source: string
+  attribution: string
+  attribution_url: string
+  cached: boolean
+  stale: boolean
+  hourly: {
+    time: string | null
+    temp_c: number | null
+    wind_kmh: number | null
+    rain_mm: number | null
+    humidity_pct: number | null
+  }[]
+  segment_hypothermia_risk: HypothermiaRisk[]
+  model_available: boolean
 }
 
 export type OfflineBundle = {
@@ -428,6 +432,7 @@ export type OfflineBundle = {
     error: string | null
     disclaimer: string
   }[]
+  summit_analysis: SummitAnalysis | null
   analysis_disclaimer: string
   generated_at?: string
   schema_version?: string
@@ -478,4 +483,129 @@ export type SourcePayload = {
   ven?: Record<string, unknown[]>
   vona?: Record<string, unknown[]>
   fetched_at?: string | null
+}
+
+export type AnalysisRisk = {
+  code: number | null
+  label: string | null
+  wind_chill_c: number | null
+  confidence: number | null
+  forecast_time: string | null
+  checkpoint: string | null
+  factors: string[]
+  model_available: boolean
+  disclaimer: string
+}
+
+export type AnalysisPoint = {
+  label: string
+  latitude: number
+  longitude: number
+  elevation_m: number
+  is_summit: boolean
+  hours: {
+    time: string | null
+    temperature_c: number | null
+    wind_speed_kmh: number | null
+    rain_mm: number | null
+    cloud_cover_pct: number | null
+  }[]
+  source: string
+  attribution: string
+  attribution_url: string
+  fetched_at: string
+  stale: boolean
+  error: string | null
+}
+
+export type VolcanoAnalysis = {
+  code: string
+  name: string
+  province: string | null
+  elevation_m: number | null
+  level: number
+  level_label: string
+  level_since: string | null
+  hours: number
+  gate: Gate
+  weather: {
+    class: string | null
+    severity: number | null
+    rules_version: string | null
+    thresholds_note: string | null
+    now: {
+      temperature_c: number | null
+      wind_speed_kmh: number | null
+      rain_mm: number | null
+      cloud_cover_pct: number | null
+      time: string | null
+    } | null
+    points: AnalysisPoint[]
+    error: string | null
+    enabled: boolean
+  }
+  kaldera: AnalysisRisk
+  busy?: boolean
+  trail: {
+    id: number
+    name: string
+    distance_km: number | null
+    ascent_m: number | null
+    data_source: string
+  } | null
+  trail_count: number | null
+  magma: {
+    latest_var: { noticenumber: string; tanggal: string | null; stale: boolean } | null
+    latest_ven: { local_datetime: string | null; level_label: string | null; stale: boolean } | null
+    latest_vona: { color_code: string | null; issued_utc: string | null; stale: boolean } | null
+    nearby: {
+      earthquakes: number
+      ground_movements: number
+      nearest_km: number | null
+      window_days: number
+    }
+  }
+  source: string
+  source_time: string | null
+  fetched_at: string | null
+  stale: boolean
+  disclaimer: string
+  analysis_source?: {
+    weather: string
+    attribution: string
+    attribution_url: string
+  }
+}
+
+export type HazardFeature = {
+  type: "Feature"
+  geometry: { type: "Point"; coordinates: [number, number] }
+  properties: {
+    layer: "quake" | "ground" | "volcano"
+    id?: string
+    title?: string
+    magnitude?: number | null
+    depth_km?: number | null
+    place?: string | null
+    tsunami_potential?: boolean | null
+    occurred_at?: string | null
+    fetched_at?: string | null
+    code?: string
+    name?: string
+    province?: string | null
+    elevation_m?: number | null
+    level?: number
+    level_label?: string
+    level_since?: string | null
+    vona_color_code?: string | null
+    vona_issued_at?: string | null
+    ven_level_label?: string | null
+    ven_local_datetime?: string | null
+    regency?: string | null
+  }
+}
+
+export type HazardFeatureCollection = {
+  type: "FeatureCollection"
+  features: HazardFeature[]
 }

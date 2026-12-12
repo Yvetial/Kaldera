@@ -1,33 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link, NavLink } from "react-router-dom"
-import {
-  Bell,
-  BookOpenCheck,
-  CloudSun,
-  Compass,
-  Database,
-  HardDriveDownload,
-  HelpCircle,
-  Menu,
-  Route,
-  Search,
-  Shield,
-  TriangleAlert,
-  X,
-} from "lucide-react"
+import { Link } from "react-router-dom"
+import { Bell, CloudSun, Menu, Route, Search, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { loadVolcanoIndex } from "@/services/volcanoes"
+import { listAlerts } from "@/services/alerts"
 import { loadConditions } from "@/services/trails"
-import { loadHypothermiaSummary, type HypothermiaSummary } from "@/services/hypothermia"
+import { loadVolcanoAnalysis } from "@/services/analysis"
+import { useMagmaLayer } from "@/hooks/use-magma-layer"
+import { MagmaLayerLegend } from "@/components/map/magma-layer-control"
 import { listSavedPlans } from "@/lib/plan-store"
-import { weatherMeta } from "@/lib/status"
+import { levelMeta, weatherMeta } from "@/lib/status"
+import { formatRelative } from "@/lib/format"
+import { useOnlineStatus } from "@/hooks/use-online"
 import { BrandMark } from "@/components/shared/brand"
 import { OverviewMap } from "@/components/map/overview-map"
 import { VolcanoHoverCard } from "@/components/volcano/volcano-hover-card"
 import { LoadingBlock } from "@/components/shared/feedback"
-import type { Conditions } from "@/types/api"
+import type { Conditions, VolcanoAnalysis } from "@/types/api"
 
 type Anchor = { x: number; y: number; width: number; height: number }
 
@@ -81,6 +72,9 @@ function regionOf(province: string | null): RegionKey {
 
 export function HomePage() {
   const state = useApi("volcano-index", (signal) => loadVolcanoIndex(signal))
+  const alerts = useApi("home-alerts", (signal) => listAlerts({ limit: 20 }, signal))
+  const { online } = useOnlineStatus()
+  const activeAlerts = (alerts.data?.data ?? []).filter((alert) => !alert.expired).length
   const [selected, setSelected] = useState<string | null>(null)
   const [pinned, setPinned] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -89,28 +83,34 @@ export function HomePage() {
   const [region, setRegion] = useState<RegionKey>("semua")
   const [listOpen, setListOpen] = useState(false)
   const [conditions, setConditions] = useState<Conditions | null>(null)
-  const [risk, setRisk] = useState<HypothermiaSummary | null>(null)
-  const [riskLoading, setRiskLoading] = useState(false)
+  const [analysisFor, setAnalysisFor] = useState<{ code: string; data: VolcanoAnalysis | null } | null>(null)
+  const [hazardOn, setHazardOn] = useState(false)
   const closeTimer = useRef<number | null>(null)
   const isDesktop = useMediaQuery("(min-width: 1024px)")
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const volcanoes = state.data?.volcanoes ?? []
+  const volcanoes = useMemo(() => state.data?.volcanoes ?? [], [state.data])
   const trailCounts = state.data?.trailCounts ?? new Map<string, number>()
   const planMountains = useMemo(() => new Set(listSavedPlans().map((plan) => plan.mountain)), [])
+
+  const trailList = useMemo(() => state.data?.trails ?? [], [state.data])
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return volcanoes.filter((volcano) => {
       if (region !== "semua" && regionOf(volcano.province) !== region) return false
       if (!needle) return true
+      const matchesTrail = trailList.some(
+        (trail) => trail.magma_code === volcano.code && trail.name.toLowerCase().includes(needle),
+      )
       return (
+        matchesTrail ||
         volcano.name.toLowerCase().includes(needle) ||
         volcano.code.toLowerCase().includes(needle) ||
         (volcano.province ?? "").toLowerCase().includes(needle)
       )
     })
-  }, [volcanoes, query, region])
+  }, [volcanoes, trailList, query, region])
 
   const activeCode = pinned ?? hovered ?? selected
   const activeVolcano = activeCode ? volcanoes.find((item) => item.code === activeCode) ?? null : null
@@ -153,25 +153,30 @@ export function HomePage() {
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
   }, [])
 
+
   useEffect(() => {
-    if (!activeVolcano) {
-      setRisk(null)
-      return
-    }
-    let cancelled = false
-    setRisk(null)
-    setRiskLoading(true)
-    loadHypothermiaSummary(activeVolcano.name)
-      .then((summary) => {
-        if (!cancelled) setRisk(summary)
+    if (!activeVolcano) return
+    const code = activeVolcano.code
+    const controller = new AbortController()
+    loadVolcanoAnalysis(code, { hours: 6, signal: controller.signal })
+      .then((payload) => {
+        if (!controller.signal.aborted) setAnalysisFor({ code, data: payload })
       })
-      .finally(() => {
-        if (!cancelled) setRiskLoading(false)
+      .catch(() => {
+        if (!controller.signal.aborted) setAnalysisFor({ code, data: null })
       })
-    return () => {
-      cancelled = true
-    }
+    return () => controller.abort()
   }, [activeVolcano])
+
+  // Diturunkan dari state, bukan state terpisah, agar tidak perlu setState sinkron
+  // di dalam effect saat gunung aktif berganti.
+  const analysis = analysisFor && analysisFor.code === activeVolcano?.code ? analysisFor.data : null
+  const analysisLoading = Boolean(activeVolcano) && analysisFor?.code !== activeVolcano?.code
+
+  // Lapisan MAGMA dimuat sekali per sesi lewat hook bersama; peta lain memakai
+  // cache yang sama sehingga tidak ada permintaan berulang.
+  const magma = useMagmaLayer(hazardOn)
+  const hazardFeatures = magma.features
 
   const weatherClass = conditions?.weather?.class ?? conditions?.gate.weather_class ?? null
 
@@ -180,18 +185,16 @@ export function HomePage() {
       <h1 className="sr-only">Status gunung api Indonesia</h1>
 
       <div className="flex min-h-0 flex-1">
-        <HomeRail />
-
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Header overlay gelap semi-solid */}
           <header className="z-30 shrink-0 border-b border-white/10 bg-sidebar/95 px-3 py-2.5 backdrop-blur-md sm:px-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Link to="/" className="order-1 flex items-center gap-2 lg:hidden">
+              <Link to="/" aria-label="KALDERA, beranda" className="order-1 flex items-center gap-2 lg:hidden">
                 <BrandMark className="size-8" />
                 <span className="hidden text-sm font-bold tracking-tight sm:inline">KALDERA</span>
               </Link>
 
-              <label className="relative order-2 flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/12 bg-white/[0.06] px-3 text-white focus-within:border-primary/70 focus-within:ring-1 focus-within:ring-primary/40 sm:w-auto sm:min-w-[220px] sm:max-w-[320px]">
+              <label className="relative order-2 flex min-h-11 min-w-0 flex-1 sm:min-h-10 items-center gap-2 rounded-lg border border-white/12 bg-white/[0.06] px-3 text-white focus-within:border-primary/70 focus-within:ring-1 focus-within:ring-primary/40 sm:w-auto sm:min-w-[190px] sm:max-w-[320px]">
                 <Search className="size-4 shrink-0 text-white/50" aria-hidden="true" />
                 <span className="sr-only">Cari gunung atau jalur</span>
                 <input
@@ -206,7 +209,7 @@ export function HomePage() {
                     <X className="size-3.5" aria-hidden="true" />
                   </button>
                 ) : (
-                  <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-mono text-[0.5625rem] text-white/45 sm:block">
+                  <kbd className="hidden rounded border border-white/15 px-1.5 py-0.5 font-mono text-[0.5625rem] text-white/60 sm:block">
                     Ctrl K
                   </kbd>
                 )}
@@ -220,7 +223,7 @@ export function HomePage() {
                     onClick={() => setRegion(item.key)}
                     aria-pressed={region === item.key}
                     className={cn(
-                      "min-h-9 shrink-0 rounded-lg px-3 text-[0.6875rem] font-medium transition-colors",
+                      "min-h-11 shrink-0 rounded-lg px-3 text-[0.6875rem] font-medium transition-colors sm:min-h-9",
                       region === item.key
                         ? "bg-white text-[#111827]"
                         : "text-white/55 hover:bg-white/8 hover:text-white",
@@ -232,21 +235,29 @@ export function HomePage() {
               </div>
 
               <div className="order-3 ml-auto flex items-center gap-1.5 sm:order-none">
-                <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] text-white/70 md:inline-flex">
-                  <CloudSun className="size-3.5 text-primary" aria-hidden="true" />
-                  {weatherClass ? weatherMeta(weatherClass).label : "Cuaca belum dimuat"}
-                </span>
+                {weatherClass ? (
+                  <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] text-white/70 xl:inline-flex">
+                    <CloudSun className="size-3.5 text-primary" aria-hidden="true" />
+                    {weatherMeta(weatherClass).label}
+                  </span>
+                ) : null}
                 <Link
                   to="/peringatan"
                   aria-label="Buka peringatan letusan dan abu vulkanik"
                   className="relative hidden size-10 items-center justify-center rounded-lg text-white/65 hover:bg-white/8 hover:text-white sm:flex"
                 >
                   <Bell className="size-4.5" aria-hidden="true" />
-                  <span className="absolute right-2 top-2 size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  {activeAlerts > 0 ? (
+                    <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.5rem] font-bold leading-4 text-primary-foreground">
+                      {activeAlerts}
+                    </span>
+                  ) : (
+                    <span className="absolute right-2 top-2 size-1.5 rounded-full bg-status-1" aria-hidden="true" />
+                  )}
                 </Link>
                 <Link
                   to="/rencana"
-                  className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex"
+                  className="hidden min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex sm:min-h-10"
                 >
                   <Route className="size-4" aria-hidden="true" />
                   Buat rencana
@@ -277,6 +288,9 @@ export function HomePage() {
               }}
               onAnchor={setAnchor}
               focusBounds={REGION_BOUNDS[region]}
+              hazardFeatures={hazardFeatures}
+              hazardOn={hazardOn}
+              onToggleHazard={setHazardOn}
               className="absolute inset-0 h-full min-h-[440px] w-full"
             />
 
@@ -285,7 +299,7 @@ export function HomePage() {
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-white/80 backdrop-blur">
                 <span className="font-mono tabular">{visible.length}</span> gunung
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/12 px-2.5 py-1 text-[0.6875rem] font-medium text-[#ffb27a] backdrop-blur">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/12 px-2.5 py-1 text-[0.6875rem] font-medium text-primary backdrop-blur">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
                 {state.data?.demo ? "Mode demo" : "Data langsung"}
               </span>
@@ -293,7 +307,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={state.reload}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-status-4/50 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-[#fecaca] backdrop-blur"
+                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-status-4/50 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-status-4 backdrop-blur"
                 >
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-status-4" />
                   Gagal memuat · coba lagi
@@ -303,7 +317,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={state.reload}
-                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-status-2/45 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-[#fde68a] backdrop-blur hover:bg-map-deep"
+                  className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-status-2/45 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-status-2 backdrop-blur hover:bg-map-deep"
                   title="Data resmi belum diperbarui; klik untuk memuat ulang"
                 >
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-status-2" />
@@ -314,7 +328,7 @@ export function HomePage() {
 
             {/* Panel legenda kiri bawah */}
             <div className="pointer-events-none absolute bottom-10 left-3 z-20 hidden max-w-[260px] rounded-xl border border-white/10 bg-sidebar/94 p-3 text-white/80 shadow-xl backdrop-blur sm:block">
-              <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-white/45">PETA CUACA &amp; MEDAN</p>
+              <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-white/60">PETA CUACA &amp; MEDAN</p>
               <ul className="mt-2 space-y-1.5 text-[0.6875rem]">
                 <li className="flex items-center gap-2">
                   <span aria-hidden="true" className="size-2.5 rounded-full bg-primary ring-2 ring-primary/25" />
@@ -329,7 +343,30 @@ export function HomePage() {
                   Punya rencana
                 </li>
               </ul>
-              <p className="mt-2 border-t border-white/10 pt-2 text-[0.625rem] leading-relaxed text-white/45">
+              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-white/10 pt-2">
+                {[1, 2, 3, 4].map((level) => {
+                  const meta = levelMeta(level)
+                  return (
+                    <span key={level} className="flex items-center gap-1.5 text-[0.5625rem] text-white/75">
+                      <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: meta.color }} />
+                      L{meta.short} {meta.description}
+                    </span>
+                  )
+                })}
+              </div>
+              {hazardOn ? (
+                <MagmaLayerLegend
+                  className="mt-2 border-white/12 bg-map-deep/60 text-white/70"
+                />
+              ) : null}
+              <p className="mt-2 flex items-center justify-between gap-2 font-mono text-[0.5rem] text-white/60">
+                <span className="inline-flex items-center gap-1">
+                  <span aria-hidden="true" className={online ? "size-1.5 rounded-full bg-pine" : "size-1.5 rounded-full bg-status-2"} />
+                  {online ? "Terhubung" : "Offline"}
+                </span>
+                <span>{state.data?.meta.fetched_at ? `data ${formatRelative(state.data.meta.fetched_at)}` : "waktu data —"}</span>
+              </p>
+              <p className="mt-1.5 text-[0.5625rem] leading-relaxed text-white/60">
                 Hover gunung untuk ringkasan · Klik untuk detail. Status resmi MAGMA/PVMBG, bukan kanal
                 peringatan.
               </p>
@@ -346,8 +383,8 @@ export function HomePage() {
               volcano={activeVolcano}
               trailCount={activeVolcano ? trailCounts.get(activeVolcano.code) ?? 0 : 0}
               conditions={conditions && activeVolcano && conditions.trail.magma_code === activeVolcano.code ? conditions : null}
-              risk={risk}
-              riskLoading={riskLoading}
+              analysis={analysis}
+              analysisLoading={analysisLoading}
               anchor={anchor}
               onClose={() => {
                 setPinned(null)
@@ -419,73 +456,3 @@ function levelDot(level: number): string {
   return level >= 1 && level <= 4 ? `var(--status-${level})` : "var(--stale)"
 }
 
-function HomeRail() {
-  return (
-    <aside className="hidden w-[68px] shrink-0 flex-col items-center border-r border-white/8 bg-sidebar py-3 lg:flex">
-      <Link to="/" aria-label="KALDERA, beranda" className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        <BrandMark className="size-10" />
-      </Link>
-      <nav aria-label="Navigasi utama" className="mt-5 flex w-full flex-1 flex-col items-center gap-1">
-        <RailLink to="/" label="Beranda" icon={Compass} end />
-        <RailLink to="/peringatan" label="Peringatan" icon={TriangleAlert} />
-        <RailLink to="/rencana" label="Rencana" icon={BookOpenCheck} />
-        <RailLink to="/paket-offline" label="Offline" icon={HardDriveDownload} />
-        <span className="my-2 h-px w-7 bg-white/10" aria-hidden="true" />
-        <RailLink to="/sumber" label="Sumber" icon={Database} />
-        <RailLink to="/bantuan" label="Bantuan" icon={HelpCircle} />
-      </nav>
-      <div className="flex flex-col items-center gap-2">
-        <Link
-          to="/pengelola"
-          aria-label="Dashboard pengelola"
-          className="flex size-10 items-center justify-center rounded-lg text-white/50 hover:bg-white/8 hover:text-white"
-        >
-          <Shield className="size-4.5" aria-hidden="true" />
-        </Link>
-        <span
-          className="relative flex size-8 items-center justify-center rounded-full bg-primary text-[0.625rem] font-bold text-primary-foreground"
-          aria-label="Profil pendaki"
-        >
-          RA
-          <span aria-hidden="true" className="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-sidebar bg-pine" />
-        </span>
-      </div>
-    </aside>
-  )
-}
-
-function RailLink({
-  to,
-  label,
-  icon: Icon,
-  end,
-}: {
-  to: string
-  label: string
-  icon: typeof Compass
-  end?: boolean
-}) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      title={label}
-      aria-label={label}
-      className={({ isActive }) =>
-        cn(
-          "relative flex size-10 items-center justify-center rounded-lg transition-colors",
-          isActive ? "bg-white/8 text-primary" : "text-white/50 hover:bg-white/8 hover:text-white",
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {isActive ? (
-            <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-r bg-primary" />
-          ) : null}
-          <Icon className="size-4.5" aria-hidden="true" />
-        </>
-      )}
-    </NavLink>
-  )
-}
