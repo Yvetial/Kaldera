@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KALDERA — Share Card Template</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #f8f9fa;
+    --muted: rgba(248, 249, 250, .64);
+    --faint: rgba(248, 249, 250, .42);
+    --ember: #e85d04;
+    --ember-bright: #ff8a3d;
+    --line: rgba(255, 255, 255, .14);
+    --deep: #081114;
+    --card: #10191b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #070d10; }
+  body {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    color: var(--ink);
+    padding: 100px 64px 72px;
+    display: flex;
+    gap: 44px;
+    align-items: flex-start;
+    width: max-content;
+    min-height: 100vh;
+  }
+  .board-head { position: fixed; left: 64px; top: 0; padding-top: 14px; }
+  .board-head p { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+  .board-head h1 { font-size: 15px; font-weight: 700; letter-spacing: .02em; margin-top: 2px; }
+  .board-head h1 span { color: var(--ember-bright); }
+  #board { display: flex; align-items: flex-start; gap: 44px; }
+  .frame { display: flex; flex-direction: column; gap: 14px; }
+  .caption { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .caption b { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  .caption span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .card {
+    position: relative;
+    width: 540px;
+    overflow: hidden;
+    border-radius: 26px;
+    background: var(--card);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .06);
+    isolation: isolate;
+  }
+  .card.story { height: 960px; }
+  .card.feed { height: 675px; }
+  .card.overlay { height: 960px; background: transparent; box-shadow: none; }
+  .map-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 52%;
+  }
+  .card.feed .map-img { object-position: center 46%; }
+  .map-grade { position: absolute; inset: 0; }
+  .map-grade::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(6, 13, 16, .82) 0%, rgba(6, 13, 16, .1) 22%, transparent 38%);
+  }
+  .map-grade::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 38%, rgba(6, 13, 16, .55) 60%, rgba(5, 11, 13, .97) 92%);
+  }
+  .vignette {
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 140px 30px rgba(3, 8, 10, .55);
+  }
+  .route { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .route .casing { stroke: rgba(4, 10, 12, .62); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+  .route .line { stroke: var(--ember-bright); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .route .dash { stroke: rgba(255, 255, 255, .55); stroke-width: 1; stroke-dasharray: 2 7; fill: none; }
+  .map-label {
+    position: absolute; font-size: 8px; font-weight: 700; letter-spacing: .16em;
+    text-transform: uppercase; color: rgba(255, 255, 255, .78);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .85); white-space: nowrap;
+  }
+  .map-label::before {
+    content: ""; display: inline-block; width: 18px; height: 1px;
+    background: rgba(255, 255, 255, .5); vertical-align: 3px; margin-right: 6px;
+  }
+.brand-row { position: absolute; top: 24px; left: 26px; right: 26px; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
+  .brand { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 800; letter-spacing: .2em; }
+  .brand img { width: 25px; height: 25px; border-radius: 7px; box-shadow: 0 4px 14px rgba(232, 93, 4, .35); }
+  .chip-date { border: 1px solid rgba(255, 255, 255, .2); background: rgba(8, 17, 20, .5); padding: 7px 11px; border-radius: 999px; font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .74); }
+  .content { position: absolute; left: 28px; right: 28px; bottom: 26px; z-index: 3; }
+  .risk-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(249, 115, 22, .15); border: 1px solid rgba(249, 115, 22, .4); color: #ffb27a; font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .risk-pill i { width: 5px; height: 5px; border-radius: 50%; background: #ff8a3d; box-shadow: 0 0 8px #ff8a3d; }
+  .title { font-size: 40px; line-height: 1.02; letter-spacing: -.032em; font-weight: 800; margin-top: 12px; }
+  .sub { font-size: 10.5px; color: var(--muted); margin-top: 7px; }
+  .sub b { color: rgba(255, 255, 255, .82); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 17px; padding: 13px 0 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat + .stat { border-left: 1px solid rgba(255, 255, 255, .1); padding-left: 13px; }
+  .stat b { display: block; font-size: 21px; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat b em { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0; color: var(--muted); margin-left: 2px; }
+  .stat span { display: block; font-size: 7.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-top: 4px; }
+  .profile { margin-top: 13px; }
+  .profile svg { display: block; width: 100%; height: 32px; overflow: visible; }
+  .profile-meta { display: flex; justify-content: space-between; margin-top: 4px; font-size: 7px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--faint); }
+  .disclaimer { margin-top: 11px; font-size: 7.6px; line-height: 1.5; color: rgba(248, 249, 250, .48); max-width: 396px; }
+  .foot-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+  .foot-mark { font-size: 9px; font-weight: 700; letter-spacing: .18em; color: rgba(255, 255, 255, .4); white-space: nowrap; }
+  .card.feed .title { font-size: 34px; }
+  .card.feed .stats { grid-template-columns: repeat(3, 1fr); }
+  .card.feed .profile { display: none; }
+  .card.feed .content { bottom: 24px; }
+  .card.feed .disclaimer { max-width: 340px; }
+.overlay-stage {
+    position: relative; width: 540px; height: 960px; border-radius: 26px; overflow: hidden;
+    background-color: #0b1416;
+    background-image: repeating-conic-gradient(rgba(255, 255, 255, .055) 0% 25%, transparent 0% 50%);
+    background-size: 26px 26px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+  .overlay-inner {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    text-align: center; padding: 34px 32px 150px; justify-content: flex-end;
+    text-shadow: 0 1px 14px rgba(0, 0, 0, .55);
+  }
+  .ov-brand { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 800; letter-spacing: .26em; }
+  .ov-brand img { width: 22px; height: 22px; border-radius: 6px; }
+  .ov-eyebrow { margin-top: 20px; font-size: 7.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+  .ov-title { margin-top: 8px; font-size: 29px; font-weight: 800; letter-spacing: -.025em; }
+  .ov-sub { margin-top: 5px; font-size: 10px; color: rgba(255, 255, 255, .62); }
+  .ov-stats { margin-top: 24px; width: 264px; }
+  .ov-stat { padding: 12px 0 11px; border-top: 1px solid rgba(255, 255, 255, .18); }
+  .ov-stat:last-of-type { border-bottom: 1px solid rgba(255, 255, 255, .18); }
+  .ov-stat span { font-size: 8.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .56); }
+  .ov-stat b { display: block; margin-top: 2px; font-size: 30px; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+  .ov-glyph { margin-top: 36px; width: 262px; height: 142px; }
+  .overlay .risk-pill { margin-top: 22px; }
+  .ov-foot { position: absolute; left: 0; right: 0; bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .ov-foot b { font-size: 15px; font-weight: 800; letter-spacing: .3em; }
+  .ov-foot span { font-size: 8px; font-weight: 600; letter-spacing: .18em; color: rgba(255, 255, 255, .45); }
+</style>
+</head>
+<body>
+  <div class="board-head">
+    <p>KALDERA · Base Design</p>
+    <h1>Share Card <span>/ 3 varian</span></h1>
+  </div>
+  <div id="board">
+<figure class="frame">
+  <div class="caption"><b>01 · Story 9:16</b><span>1080 × 1920</span></div>
+  <article class="card story" id="card-story">
+    <img class="map-img" src="terrain-merbabu.png" alt="Peta topografi Gunung Merbabu dari DEMNAS">
+    <div class="map-grade"></div>
+    <div class="vignette"></div>
+    <svg class="route" viewBox="0 0 540 960" fill="none" aria-hidden="true">
+      <path class="casing" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+      <path class="line" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+      <path class="dash" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+      <circle cx="176" cy="604" r="4.2" fill="#0b1417" stroke="#f8f9fa" stroke-width="2"/>
+      <circle cx="306" cy="424" r="3.2" fill="#ff8a3d" stroke="#0b1417" stroke-width="1.6"/>
+      <g transform="translate(366 356)">
+        <circle r="12" fill="#0b1417" stroke="rgba(255,255,255,.8)" stroke-width="1.2"/>
+        <path d="M0 -5.2 L5.4 3.6 H-5.4 Z" fill="#fff"/>
+      </g>
+    </svg>
+    <span class="map-label" style="left:64px;top:624px">Selo · 1.500 m</span>
+    <span class="map-label" style="left:330px;top:418px">Batas vegetasi · 2.600 m</span>
+    <span class="map-label" style="left:296px;top:327px">Puncak · 3.145 m</span>
+    <header class="brand-row">
+      <span class="brand"><img src="../../frontend/public/brand/kaldera-mark.png" alt="">KALDERA</span>
+      <span class="chip-date">Rencana · 12 Des 2026</span>
+    </header>
+    <div class="content">
+      <span class="risk-pill"><i></i>Risiko Tinggi · Kode 2</span>
+      <h2 class="title">Gunung Merbabu</h2>
+      <p class="sub">Via Selo · Jawa Tengah · <b>3.145 mdpl</b></p>
+      <div class="stats">
+        <div class="stat"><b>5,4<em>km</em></b><span>Jarak</span></div>
+        <div class="stat"><b>+1.645<em>m</em></b><span>Pendakian</span></div>
+        <div class="stat"><b>5j 45<em>m</em></b><span>Durasi</span></div>
+        <div class="stat"><b>4,3<em>°C</em></b><span>Wind chill</span></div>
+      </div>
+      <div class="profile">
+        <svg viewBox="0 0 484 32" fill="none" aria-hidden="true">
+          <path d="M0 29 L60 26.5 L112 25.5 L160 24 L200 21 L240 20 L286 17 L330 16 L376 11 L430 8 L484 4.5 L484 32 L0 32 Z" fill="rgba(232,93,4,.10)"/>
+          <path d="M0 29 L60 26.5 L112 25.5 L160 24" stroke="#2d6a4f" stroke-width="2" stroke-linecap="round"/>
+          <path d="M160 24 L200 21 L240 20 L286 17" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+          <path d="M286 17 L330 16 L376 11 L430 8 L484 4.5" stroke="#f97316" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="484" cy="4.5" r="2.4" fill="#f97316"/>
+          <circle cx="0" cy="29" r="2.2" fill="#2d6a4f"/>
+        </svg>
+        <div class="profile-meta"><span>Selo 1.500 m</span><span>Batas vegetasi 2.600 m</span><span>Puncak 3.145 m</span></div>
+      </div>
+      <div class="foot-row">
+        <p class="disclaimer">Indikator risiko cuaca &amp; medan (analisis internal KALDERA). Bukan status resmi PVMBG.</p>
+        <span class="foot-mark">kaldera.id</span>
+      </div>
+    </div>
+  </article>
+</figure>
+<figure class="frame">
+  <div class="caption"><b>02 · Feed 4:5</b><span>1080 × 1350</span></div>
+  <article class="card feed" id="card-feed">
+    <img class="map-img" src="terrain-merbabu.png" alt="Peta topografi Gunung Merbabu dari DEMNAS">
+    <div class="map-grade"></div>
+    <div class="vignette"></div>
+    <svg class="route" viewBox="0 0 540 675" fill="none" aria-hidden="true">
+      <g transform="translate(0 -170)">
+        <path class="casing" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+        <path class="line" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+        <path class="dash" d="M176 604 L188 580 L203 552 L222 536 L236 512 L252 500 L268 474 L290 452 L306 424 L322 410 L336 388 L352 372 L366 356"/>
+        <circle cx="176" cy="604" r="4.2" fill="#0b1417" stroke="#f8f9fa" stroke-width="2"/>
+        <circle cx="306" cy="424" r="3.2" fill="#ff8a3d" stroke="#0b1417" stroke-width="1.6"/>
+        <g transform="translate(366 356)">
+          <circle r="12" fill="#0b1417" stroke="rgba(255,255,255,.8)" stroke-width="1.2"/>
+          <path d="M0 -5.2 L5.4 3.6 H-5.4 Z" fill="#fff"/>
+        </g>
+      </g>
+    </svg>
+    <span class="map-label" style="left:64px;top:400px">Selo · 1.500 m</span>
+    <span class="map-label" style="left:296px;top:157px">Puncak · 3.145 m</span>
+    <header class="brand-row">
+      <span class="brand"><img src="../../frontend/public/brand/kaldera-mark.png" alt="">KALDERA</span>
+      <span class="chip-date">Rencana · 12 Des 2026</span>
+    </header>
+    <div class="content">
+      <span class="risk-pill"><i></i>Risiko Tinggi · Kode 2</span>
+      <h2 class="title">Gunung Merbabu</h2>
+      <p class="sub">Via Selo · Jawa Tengah · <b>3.145 mdpl</b></p>
+      <div class="stats">
+        <div class="stat"><b>5,4<em>km</em></b><span>Jarak</span></div>
+        <div class="stat"><b>+1.645<em>m</em></b><span>Pendakian</span></div>
+        <div class="stat"><b>5j 45<em>m</em></b><span>Durasi</span></div>
+      </div>
+      <div class="foot-row">
+        <p class="disclaimer">Indikator risiko cuaca &amp; medan (analisis internal KALDERA). Bukan status resmi PVMBG.</p>
+        <span class="foot-mark">kaldera.id</span>
+      </div>
+    </div>
+  </article>
+</figure>
+<figure class="frame">
+  <div class="caption"><b>03 · Overlay transparan</b><span>PNG alpha · 1080 × 1920</span></div>
+  <div class="overlay-stage">
+    <article class="card overlay" id="card-overlay">
+      <div class="overlay-inner">
+        <div class="ov-brand"><img src="../../frontend/public/brand/kaldera-mark.png" alt=""><b>KALDERA</b></div>
+        <p class="ov-eyebrow">Rencana pendakian · 12 Des 2026</p>
+        <h2 class="ov-title">Gunung Merbabu</h2>
+        <p class="ov-sub">Via Selo · 3.145 mdpl</p>
+        <div class="ov-stats">
+          <div class="ov-stat"><span>Jarak</span><b>5,4 km</b></div>
+          <div class="ov-stat"><span>Durasi</span><b>5j 45m</b></div>
+          <div class="ov-stat"><span>Pendakian</span><b>+1.645 m</b></div>
+        </div>
+        <svg class="ov-glyph" viewBox="0 0 200 110" fill="none" aria-hidden="true">
+          <path d="M15 98 L26 89 L39 79 L56 73 L69 65 L83 60 L97 51 L117 43 L131 33 L146 28 L158 20 L172 14 L185 8"
+                stroke="#ff8a3d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+                style="filter: drop-shadow(0 0 10px rgba(232,93,4,.55))"/>
+          <circle cx="15" cy="98" r="4" fill="#f8f9fa"/>
+        </svg>
+        <span class="risk-pill"><i></i>Risiko Tinggi · Kode 2</span>
+        <div class="ov-foot"><b>KALDERA</b><span>kaldera.id</span></div>
+      </div>
+    </article>
+  </div>
+</figure>
+</div>
+</body>
+</html>
