@@ -16,7 +16,7 @@ def test_health(client):
 def test_volcanoes_before_sync(client):
     empty = client.get("/api/volcanoes").get_json()
     assert empty["data"] == []
-    assert "Belum ada data MAGMA" in empty["note"]
+    assert "belum tersedia" in empty["note"]
 
 
 def test_volcanoes_from_cache(client, seeded):

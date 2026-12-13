@@ -84,7 +84,7 @@ def check_overdue(now: datetime | None = None) -> dict:
         if _attempts.get(plan.id, 0) >= MAX_NOTIFY_ATTEMPTS:
             continue
         subject = (
-            f"[KALDERA] Rencana pendakian belum ditutup — "
+            f"[KALDERA] Rencana pendakian belum ditutup: "
             f"{plan.hiker_name or 'pendaki'}"
         )
         if send_email(plan.contact_email, subject, overdue_message(plan)):
@@ -107,7 +107,12 @@ def purge_expired(now: datetime | None = None) -> int:
     cutoff = now - timedelta(days=current_app.config["PLAN_RETENTION_DAYS"])
     plans = HikePlan.query.filter(
         HikePlan.created_at < cutoff,
-        HikePlan.status.in_(["closed", "overdue"]),
+        db.or_(
+            HikePlan.status.in_(["closed", "overdue"]),
+            # Rencana "active" yang ditinggalkan (target turunnya sudah lewat
+            # jauh) tetap menyimpan kontak darurat; ini bukan fitur, ini PII.
+            db.and_(HikePlan.status == "active", HikePlan.expected_down_at < cutoff),
+        ),
     ).all()
     ids = [plan.id for plan in plans]
     if ids:

@@ -315,3 +315,80 @@ class ManagerUser(db.Model, SerializerMixin):
 
     def to_dict(self, exclude: tuple[str, ...] = ()) -> dict:
         return super().to_dict(exclude=("password_hash",))
+
+class HikerAccount(db.Model, SerializerMixin):
+    """Akun pendaki: menyimpan riwayat pendakian agar bisa disinkronkan.
+
+    Akun ini tidak memberi hak pengelola dan tidak menyentuh data kebencanaan;
+    fungsinya hanya menyimpan catatan perjalanan milik pendaki sendiri.
+    """
+
+    __tablename__ = "hiker_account"
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(200), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    display_name = db.Column(db.String(120))
+    created_at = db.Column(db.DateTime, default=utcnow)
+
+    def to_dict(self, exclude: tuple[str, ...] = ()) -> dict:
+        return super().to_dict(exclude=("password_hash",))
+
+
+class HikeRecord(db.Model, SerializerMixin):
+    """Satu sesi pendakian milik akun.
+
+    `client_record_id` dibuat di perangkat sehingga unggahan berulang (misalnya
+    setelah offline) bersifat idempoten: satu sesi hanya tersimpan sekali.
+    """
+
+    __tablename__ = "hike_record"
+
+    id = db.Column(db.Integer, primary_key=True)
+    account_id = db.Column(
+        db.Integer, db.ForeignKey("hiker_account.id"), nullable=False, index=True
+    )
+    client_record_id = db.Column(db.String(64), nullable=False)
+    plan_token = db.Column(db.String(64))
+    trail_id = db.Column(db.Integer)
+    mountain_name = db.Column(db.String(120))
+    trail_name = db.Column(db.String(160))
+    started_at = db.Column(db.DateTime)
+    ended_at = db.Column(db.DateTime)
+    track = db.Column(db.JSON, default=list)
+    stats = db.Column(db.JSON, default=dict)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+    __table_args__ = (
+        db.UniqueConstraint("account_id", "client_record_id"),
+        db.Index("ix_hike_account_started", "account_id", "started_at"),
+    )
+
+
+class PushSubscription(db.Model, SerializerMixin):
+    """Langganan Web Push satu perangkat.
+
+    `endpoint` berasal dari browser dan unik per langganan. Posisi kasar
+    (dibulatkan klien) hanya dipakai untuk menilai jangkauan pemberitahuan
+    KALDERA, bukan untuk menetapkan daerah aman. `state` menyimpan riwayat
+    singkat (kunci peringatan yang sudah dikirim dan level gunung terakhir)
+    agar notifikasi tidak berulang.
+    """
+
+    __tablename__ = "push_subscription"
+
+    id = db.Column(db.Integer, primary_key=True)
+    endpoint = db.Column(db.Text, unique=True, nullable=False)
+    p256dh = db.Column(db.Text, nullable=False)
+    auth = db.Column(db.Text, nullable=False)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    state = db.Column(db.JSON, default=dict)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+    last_push_at = db.Column(db.DateTime)
+    last_error = db.Column(db.String(200))
+
+    @property
+    def has_position(self) -> bool:
+        return self.latitude is not None and self.longitude is not None

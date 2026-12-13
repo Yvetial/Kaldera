@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from urllib.parse import urlparse
 
 from flask import jsonify, request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -105,6 +106,64 @@ class LoginRequest(StrictModel):
     email: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=8, max_length=200)
 
+class RegisterRequest(StrictModel):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=8, max_length=200)
+    display_name: str | None = Field(default=None, max_length=120)
+
+    @field_validator("email")
+    @classmethod
+    def email_shape(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("format email tidak valid")
+        return cleaned
+
+    @field_validator("display_name")
+    @classmethod
+    def display_shape(cls, value: str | None) -> str | None:
+        return _clean_text(value)
+
+
+class TrackPoint(StrictModel):
+    """Satu titik jejak GPS; `at` adalah epoch milidetik dari perangkat."""
+
+    lat: float = Field(ge=LAT_RANGE[0], le=LAT_RANGE[1])
+    lon: float = Field(ge=LNG_RANGE[0], le=LNG_RANGE[1])
+    at: float | None = None
+
+
+class HikeRecordInput(StrictModel):
+    """Catatan satu sesi pendakian yang diunggah dari perangkat."""
+
+    client_record_id: str = Field(min_length=8, max_length=64)
+    plan_token: str | None = Field(default=None, max_length=64)
+    trail_id: int | None = Field(default=None, ge=1)
+    mountain_name: str | None = Field(default=None, max_length=120)
+    trail_name: str | None = Field(default=None, max_length=160)
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    track: list[TrackPoint] = Field(default_factory=list, max_length=4000)
+    stats: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("client_record_id")
+    @classmethod
+    def record_id_shape(cls, value: str) -> str:
+        if not EVENT_ID.match(value):
+            raise ValueError("client_record_id harus 8-64 karakter [A-Za-z0-9_-]")
+        return value
+
+    @field_validator("mountain_name", "trail_name")
+    @classmethod
+    def name_shape(cls, value: str | None) -> str | None:
+        return _clean_text(value)
+
+    @model_validator(mode="after")
+    def window_order(self):
+        if self.ended_at and self.started_at and self.ended_at < self.started_at:
+            raise ValueError("ended_at harus setelah started_at")
+        return self
+
 
 class TrailClosure(StrictModel):
     closed: bool
@@ -114,6 +173,52 @@ class TrailClosure(StrictModel):
     @classmethod
     def reason_shape(cls, value: str | None) -> str | None:
         return _clean_text(value)
+
+
+class PushKeys(StrictModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=80)
+
+
+# Layanan push resmi peramban: FCM (Chrome/Edge), Mozilla, WNS, Apple.
+PUSH_HOST_SUFFIXES = (
+    "push.apple.com",
+    "push.services.mozilla.com",
+    "fcm.googleapis.com",
+    "notify.windows.com",
+)
+
+
+class PushPoint(StrictModel):
+    lat: float = Field(ge=LAT_RANGE[0], le=LAT_RANGE[1])
+    lon: float = Field(ge=LNG_RANGE[0], le=LNG_RANGE[1])
+
+
+class PushSubscribeInput(StrictModel):
+    """Langganan Web Push dari satu perangkat."""
+
+    endpoint: str = Field(min_length=20, max_length=1000)
+    keys: PushKeys
+    position: PushPoint | None = None
+
+    @field_validator("endpoint")
+    @classmethod
+    def endpoint_shape(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned.startswith("https://"):
+            raise ValueError("endpoint harus URL https")
+        host = urlparse(cleaned).hostname or ""
+        if not any(host == suffix or host.endswith(f".{suffix}") for suffix in PUSH_HOST_SUFFIXES):
+            # Hanya layanan push resmi yang boleh: mencegah server dipakai
+            # memanggil host sembarang (SSRF) lewat endpoint palsu.
+            raise ValueError("endpoint bukan layanan push yang dikenal")
+        return cleaned
+
+
+class PushPositionInput(StrictModel):
+    endpoint: str = Field(min_length=20, max_length=1000)
+    lat: float | None = Field(default=None, ge=LAT_RANGE[0], le=LAT_RANGE[1])
+    lon: float | None = Field(default=None, ge=LNG_RANGE[0], le=LNG_RANGE[1])
 
 
 def validate(schema: type[StrictModel]):

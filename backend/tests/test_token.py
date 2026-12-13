@@ -205,3 +205,71 @@ def test_invalidate_token_removes_file(live, tmp_path):
     magma.invalidate_token()
     assert not token_file.exists()
     assert magma._token is None
+
+
+def test_login_401_reports_rejected_credentials(live):
+    fake, _calls, config = live
+    fake.post = lambda *a, **k: FakeResponse(401, {"message": "Invalid app_id or secret_key"})
+    magma = MagmaClient(config, http=fake)
+
+    with pytest.raises(MagmaUnauthorized, match="ditolak"):
+        magma.get_json("/api/v2/volcano/list")
+
+    assert magma.stats["last_error"] == "unauthorized"
+
+
+def test_login_403_waf_is_reported_as_waf_not_network(live):
+    """WAF membalas HTML untuk secret_key kedaluwarsa: pesan harus jelas."""
+    fake, _calls, config = live
+    fake.post = lambda *a, **k: FakeResponse(
+        403,
+        text=(
+            "<html><head><title>Request Rejected</title></head><body>"
+            "Sistem Kami mengindikasikan adanya aktivitas mencurigakan"
+            "</body></html>"
+        ),
+    )
+    magma = MagmaClient(config, http=fake)
+
+    with pytest.raises(MagmaUnauthorized) as excinfo:
+        magma.get_json("/api/v2/volcano/list")
+
+    message = str(excinfo.value)
+    assert "WAF" in message
+    assert "kedaluwarsa" in message
+    assert "jaringan" in message  # menegaskan ini bukan masalah koneksi
+    assert magma.stats["last_error"] == "waf_rejected"
+
+
+def test_login_403_plain_is_reported_as_forbidden(live):
+    fake, _calls, config = live
+    fake.post = lambda *a, **k: FakeResponse(403, text='{"message":"app disabled"}')
+    magma = MagmaClient(config, http=fake)
+
+    with pytest.raises(MagmaUnauthorized, match="403"):
+        magma.get_json("/api/v2/volcano/list")
+
+    assert magma.stats["last_error"] == "forbidden"
+
+
+def test_request_403_waf_mentions_waf_not_credentials(live):
+    fake, _calls, config = live
+    calls = fake.calls
+    calls["responses"] = [
+        FakeResponse(403, text="<html><title>Request Rejected</title><body>mencurigakan</body></html>")
+    ]
+    magma = MagmaClient(config, http=fake)
+    magma._token = "token-valid"
+
+    with pytest.raises(MagmaUnauthorized, match="WAF"):
+        magma.get_json("/api/v2/volcano/list")
+
+    assert magma.stats["last_error"] == "waf_rejected"
+
+
+def test_waf_helper_ignores_normal_json(live):
+    from app.magma.client import _looks_like_waf_block
+
+    assert _looks_like_waf_block('{"message":"Invalid app_id or secret_key"}') is False
+    assert _looks_like_waf_block("<html><title>Request Rejected</title>") is True
+    assert _looks_like_waf_block("") is False

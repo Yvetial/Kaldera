@@ -54,7 +54,7 @@ def list_volcanoes():
             [],
             None,
             kind="volcano",
-            note="Belum ada data MAGMA di cache. Jalankan worker atau mode snapshot.",
+            note="Data resmi MAGMA belum tersedia. Coba lagi nanti.",
         )
     return disaster_response(
         [_volcano_public(item) for item in volcanoes],

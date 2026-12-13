@@ -17,6 +17,7 @@ from .models import (
     Poi,
     Trail,
     TrailExposure,
+    Volcano,
 )
 from .security.auth import hash_password
 
@@ -25,11 +26,17 @@ def register_cli(app) -> None:
     app.cli.add_command(init_db)
     app.cli.add_command(create_manager)
     app.cli.add_command(seed_demo)
+    app.cli.add_command(magma_check)
+    app.cli.add_command(seed_mountains)
+    app.cli.add_command(seed_trails)
+    app.cli.add_command(enrich_trails)
     app.cli.add_command(poll_magma)
     app.cli.add_command(check_overdue_command)
     app.cli.add_command(purge_plans)
     app.cli.add_command(compute_exposure)
     app.cli.add_command(prune_weather)
+    app.cli.add_command(push_dispatch)
+    app.cli.add_command(push_keygen)
 
 
 @click.command("init-db")
@@ -107,7 +114,7 @@ def seed_demo(email: str, password: str | None):
                 ],
                 distance_km=distance,
                 ascent_m=ascent,
-                data_source="Data contoh KALDERA — bukan jalur resmi, belum diverifikasi",
+                data_source="Data contoh KALDERA, bukan jalur resmi, belum diverifikasi",
                 verified_at=None,
             )
             db.session.add(trail)
@@ -145,7 +152,7 @@ def seed_demo(email: str, password: str | None):
                     latitude=SAMPLE_POINTS[0][0] + offsets,
                     longitude=SAMPLE_POINTS[0][1],
                     validation_status="sample",
-                    source="Data contoh KALDERA — perlu validasi pengelola",
+                    source="Data contoh KALDERA, perlu validasi pengelola",
                 )
             )
 
@@ -170,6 +177,46 @@ def seed_demo(email: str, password: str | None):
     click.echo("Data demo siap. Gunung: Anak Krakatau (KRA).")
 
 
+@click.command("enrich-trails")
+@click.option("--zoom", default=12, show_default=True, help="Zoom tile DEMNAS untuk sampling.")
+@click.option("--limit", default=0, show_default=True, help="Batasi jumlah jalur (0 = semua).")
+@with_appcontext
+def enrich_trails(zoom: int, limit: int):
+    """Isi elevasi titik jalur dari tile DEMNAS dan hitung ulang tanjakan."""
+    from .trails.elevation import sample_points
+    from .trails.seed import _ascent
+
+    trails = Trail.query.order_by(Trail.id).all()
+    if limit:
+        trails = trails[:limit]
+    updated = 0
+    for trail in trails:
+        points = trail.geometry or []
+        if len(points) < 2 or all(len(point) > 2 for point in points):
+            continue
+        flat = [[float(point[0]), float(point[1])] for point in points if len(point) >= 2]
+        heights = sample_points(flat, zoom=zoom)
+        if not any(value is not None for value in heights):
+            continue
+        known = [(index, value) for index, value in enumerate(heights) if value is not None]
+        filled = []
+        for index, value in enumerate(heights):
+            if value is None:
+                before = max((pair for pair in known if pair[0] < index), default=None, key=lambda pair: pair[0])
+                after = min((pair for pair in known if pair[0] > index), default=None, key=lambda pair: pair[0])
+                if before and after:
+                    ratio = (index - before[0]) / (after[0] - before[0])
+                    value = before[1] + (after[1] - before[1]) * ratio
+                else:
+                    value = (before or after)[1]
+            filled.append([flat[index][0], flat[index][1], round(float(value), 1)])
+        trail.geometry = filled
+        trail.ascent_m = _ascent(filled)
+        updated += 1
+    db.session.commit()
+    click.echo(f"{updated}/{len(trails)} jalur diperkaya elevasi DEMNAS.")
+
+
 @click.command("poll-magma")
 @click.option("--full/--no-var", default=True, help="Sertakan VAR per gunung dipantau.")
 @with_appcontext
@@ -181,6 +228,98 @@ def poll_magma(full: bool):
     result = run_cycle(codes)
     for key, value in result.items():
         click.echo(f"{key}: {value}")
+
+
+@click.command("magma-check")
+@with_appcontext
+def magma_check():
+    """Diagnosa kredensial MAGMA tanpa menarik data (aman dijalankan kapan saja)."""
+    from .magma.client import MagmaError, MagmaRateLimited, MagmaUnauthorized
+    from .utils import get_magma_client
+
+    config = current_app.config
+    client = get_magma_client()
+    mode = config["MAGMA_MODE"]
+    click.echo(f"mode         : {mode}")
+    click.echo(f"base_url     : {config['MAGMA_BASE_URL']}")
+    click.echo(f"app_id       : {'terisi' if config.get('MAGMA_APP_ID') else 'KOSONG'}")
+    click.echo(
+        f"secret_key   : {'terisi' if config.get('MAGMA_SECRET_KEY') else 'KOSONG'}"
+    )
+
+    if mode == "mock":
+        click.echo("hasil        : mock — tidak memanggil jaringan MAGMA.")
+        return
+
+    try:
+        client.login()
+    except MagmaRateLimited as exc:
+        click.echo(f"hasil        : DIBATASI (coba lagi {exc.retry_after} detik)")
+        raise SystemExit(3) from None
+    except MagmaUnauthorized as exc:
+        click.echo(f"hasil        : GAGAL — {exc}")
+        click.echo("tips         : kredensial MAGMA biasanya berlaku ~3 hari; minta yang baru.")
+        raise SystemExit(1) from None
+    except MagmaError as exc:
+        click.echo(f"hasil        : GAGAL — {exc}")
+        raise SystemExit(1) from None
+
+    status = client.token_status()
+    click.echo("hasil        : login OK")
+    click.echo(f"token_expires: {status.get('expires_at')}")
+
+
+@click.command("seed-mountains")
+@with_appcontext
+def seed_mountains():
+    """Buat baris `mountain` untuk setiap gunung MAGMA (idempoten)."""
+    created = 0
+    for volcano in Volcano.query.order_by(Volcano.code).all():
+        row = Mountain.query.filter_by(magma_code=volcano.code).first()
+        if row is not None:
+            continue
+        row = Mountain.query.filter_by(name=volcano.name).first()
+        if row is None:
+            row = Mountain(name=volcano.name)
+            db.session.add(row)
+            created += 1
+        row.magma_code = volcano.code
+        row.package_version = row.package_version or "magma-1"
+        if row.bbox is None and volcano.latitude is not None and volcano.longitude is not None:
+            box = 0.12
+            row.bbox = [
+                volcano.longitude - box,
+                volcano.latitude - box,
+                volcano.longitude + box,
+                volcano.latitude + box,
+            ]
+    db.session.commit()
+    click.echo(f"{created} gunung ditambahkan. Total: {Mountain.query.count()}.")
+
+
+@click.command("seed-trails")
+@click.option("--catalog", default=None, help="Berkas katalog JSON (default data/trails/catalog.json).")
+@click.option("--keep/--replace", default=False, show_default=True, help="Pertahankan jalur lama atau ganti.")
+@click.option("--enrich/--no-enrich", default=True, show_default=True, help="Isi elevasi titik dari tile DEMNAS.")
+@with_appcontext
+def seed_trails(catalog: str | None, keep: bool, enrich: bool):
+    """Isi jalur pendakian dari katalog OpenStreetMap yang dibundel."""
+    from .trails.seed import load_catalog, seed_catalog
+
+    try:
+        payload = load_catalog(catalog)
+    except FileNotFoundError as exc:
+        raise click.ClickException(str(exc)) from exc
+    result = seed_catalog(payload, replace=not keep, enrich=enrich)
+    from .trails.seed import seed_missing_routes
+
+    fallback = seed_missing_routes() if enrich else 0
+    result["fallback_routes"] = fallback
+    click.echo(
+        "Gunung: {mountains} · jalur baru: {trails_created} · diganti: {trails_replaced} "
+        "· diperbarui: {trails_refreshed} · POI: {pois_created} "
+        "· rute pendekatan: {fallback_routes}".format(**result)
+    )
 
 
 @click.command("check-overdue")
@@ -284,3 +423,29 @@ def prune_weather(days: int):
     from .weather import prune_cache
 
     click.echo(f"{prune_cache(days)} baris cache cuaca dihapus.")
+
+
+@click.command("push-dispatch")
+@with_appcontext
+def push_dispatch():
+    """Jalankan satu siklus notifikasi Web Push (manual/cron)."""
+    from .push.dispatch import dispatch_once
+
+    stats = dispatch_once(current_app._get_current_object())
+    click.echo(
+        f"Langganan {stats['subscriptions']} · terkirim {stats['sent']} · "
+        f"dilewati {stats['skipped']} · dihapus {stats['gone']} · gagal {stats['errors']}"
+    )
+
+
+@click.command("push-keygen")
+@with_appcontext
+def push_keygen():
+    """Tampilkan kunci VAPID publik untuk klien (kunci privat tidak dicetak)."""
+    from .push.vapid import ensure_vapid
+
+    keys = ensure_vapid(current_app._get_current_object())
+    if not keys:
+        click.echo("PUSH_ENABLED nonaktif atau kunci VAPID belum tersedia.")
+        return
+    click.echo(f"VAPID public key: {keys['public_key']}")

@@ -80,9 +80,9 @@ class OpenMeteoClient:
             fallback = self._fallback(key, exc)
             if fallback is not None:
                 return fallback
-            raise WeatherError(
-                f"Open-Meteo tidak dapat dihubungi: {type(exc).__name__}"
-            ) from None
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            reason = f"HTTP {status}" if status else type(exc).__name__
+            raise WeatherError(f"Open-Meteo tidak dapat dihubungi: {reason}") from None
 
         normalized = {"points": self.normalize(payload), "raw": payload}
         if not normalized["points"]:

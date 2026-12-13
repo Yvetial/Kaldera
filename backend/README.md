@@ -27,10 +27,40 @@ Redis bila proses lebih dari satu. `FLASK_DEBUG` harus tetap `false`.
 
 Akun pengelola: `flask --app run.py create-manager --email ... --password ...`.
 
+## Cek lingkungan model
+
+Model hipotermia adalah artefak joblib dari scikit-learn. Versi pustaka yang
+berbeda dari saat pelatihan membuat sklearn memperingatkan
+`InconsistentVersionWarning`, dan prediksi bisa bergeser diam-diam. Periksa
+sebelum deploy atau setelah `pip install`:
+
+```bash
+.venv/bin/python tools/check_model_env.py            # 0 siap, 1 gagal, 2 peringatan
+.venv/bin/python tools/check_model_env.py --strict   # peringatan dihitung gagal (CI)
+.venv/bin/python tools/check_model_env.py --json     # keluaran mesin
+```
+
+Yang diperiksa: versi Python (>=3.11), setiap paket `requirements.txt` beserta
+batas versinya, impor numpy/joblib/sklearn, kontrak artefak (8 fitur, 4 kelas,
+urutan fitur sama dengan `app.ml.features.FEATURES`), versi sklearn saat model
+dilatih, dan uji prediksi dingin vs hangat.
+
 ## Mode MAGMA
 
 - `MAGMA_MODE=mock` (default): respons contoh dari `backend/tests/fixtures/magma`.
 - `MAGMA_MODE=live`: butuh `MAGMA_APP_ID` + `MAGMA_SECRET_KEY`.
+
+Diagnosa kredensial tanpa menarik data:
+
+```bash
+PYTHONPATH=. RUN_SCHEDULER=false ../.venv/bin/python -m flask --app run.py magma-check
+```
+
+Kredensial MAGMA adalah JWT berumur pendek (sekitar 3 hari, `exp` di dalam
+token). Bila sudah kedaluwarsa, WAF di depan MAGMA membalas **HTTP 403 berisi
+HTML "Request Rejected"** — bukan 401 JSON, dan bukan gangguan jaringan.
+`magma-check` dan `poll-magma` membedakan keduanya; minta secret baru di portal
+MAGMA lalu perbarui `MAGMA_SECRET_KEY`.
 
 ### Aturan token
 
@@ -57,11 +87,14 @@ Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
 | `GET /api/volcanoes/{code}/visual` | frame CCTV/IRCAM/thermal terbaru (immutable) |
 | `GET /api/volcanoes/{code}/helicorder` | seismometer + URL gambar helicorder |
 | `GET /api/alerts`, `GET /api/alerts/{identifier}` | peringatan CAP + isi CAP terurai |
-| `GET /api/hazards` | gerakan tanah, gempa, statistik, rektek terbaru |
+| `GET /api/hazards` | gerakan tanah, gempa, statistik aktivitas 1 hari (VAR/VEN/VONA), rekomendasi teknis terbaru — dipakai panel Aktivitas MAGMA |
 | `GET /api/hazards/{ground|quake}/{id}` | detail item geohazard dari cache |
 | `GET /api/press`, `GET /api/press/{id}` | siaran pers PVMBG (metadata) |
 | `GET /api/trails`, `GET /api/trails/{id}` | jalur, fasilitas, paparan KRB |
 | `GET /api/trails/{id}/conditions?start=&hours=` | kelas cuaca per jam + gerbang keputusan |
+| `GET /api/volcanoes/{code}/analysis?hours=` | analisis realtime semua gunung: cuaca puncak, risiko hipotermia, gerbang, VAR/VEN/VONA, gempa ≤150 km |
+| `GET /api/geo/hazards?layers=quake,ground,volcano` | FeatureCollection GeoJSON untuk lapisan peta MAGMA (dipakai semua peta: beranda, gunung, jalur, rencana, mode pendakian) |
+| `GET /api/geo/near?lat=&lon=&radius_km=` | kejadian MAGMA di sekitar satu titik |
 | `GET /api/compare?trails=a,b` | perbandingan faktor, tanpa skor tunggal |
 | `GET /api/source?code=&limit=` | nilai mentah MAGMA untuk pencocokan panitia |
 | `GET /api/offline`, `GET /api/offline/{mountain}/manifest` | paket offline |
@@ -119,6 +152,41 @@ Data kebencanaan selalu memuat `source`, `source_url`, `source_time`,
   diisi setelah email benar-benar terkirim.
 - Health check tidak menembak jaringan dan tidak terkena rate limit.
 
+## Katalog jalur pendakian
+
+Jalur OSM dibundel sebagai berkas, bukan diambil saat runtime:
+
+```bash
+# sekali saat menyiapkan rilis (butuh jaringan ke Overpass)
+python tools/fetch_osm.py --out /tmp/osm                    # way OSM + jalan akses per gunung
+python tools/build_trail_catalog.py --osm /tmp/osm --out backend/data/trails/catalog.json
+
+# di mesin/CI tanpa jaringan
+cd backend && PYTHONPATH=. ../.venv/bin/python -m flask seed-mountains
+cd backend && PYTHONPATH=. ../.venv/bin/python -m flask seed-trails
+```
+
+`seed-trails` menulis `mountain` + `trail` + `poi`. Setiap baris menyimpan
+`data_source` eksplisit: "OpenStreetMap (ODbL 1.0) — belum diverifikasi
+KALDERA". Rute `derived` adalah garis lurus dari akses jalan terdekat ke puncak
+dan diberi label "bukan jalur pendakian resmi". Tidak ada jalur OSM yang
+ditampilkan sebagai jalur resmi PVMBG/pengelola.
+
+Katalog memuat 66 gunung; tiga sisanya (Anak Krakatau, Sangeangapi, Batutara)
+tidak punya way kaki di OSM karena merupakan pulau vulkanik terpencil, sehingga
+memakai rute pendekatan berlabel "estimasi" atau data contoh yang ditandai
+eksplisit. Semua 69 gunung MAGMA tetap punya minimal satu jalur bergemetri.
+
+Way OSM yang ujungnya bersambung disatukan otomatis (`stitch_ways`, toleransi
+60 m, batas 30 km) supaya satu jalur pendakian tidak muncul sebagai beberapa
+potongan. `seed-trails` juga mengisi elevasi per titik dari tile DEMNAS dan
+memperbarui jalur yang sudah dipakai `hike_plan` di tempat (FK aman, tanpa
+salinan duplikat).
+
+`GET /api/volcanoes/{code}/analysis` selalu mengembalikan data MAGMA; bila
+sumber cuaca sedang dibatasi (kuota/jaringan) atau analisis lain sedang padat,
+`weather.error` diisi dan sisa payload tetap disajikan (tidak ada 5xx).
+
 ## Pemanfaatan API MAGMA
 
 Endpoint yang dipanggil poller (jadwal di `POLL_INTERVALS`): `volcano/list`,
@@ -153,5 +221,10 @@ dan penolakan header injection.
 - Pra-hitung paparan jalur (`tools/compute_exposure.py`) dan pembuat paket
   offline belum termasuk; CLI `compute-exposure` mengisi `trail_exposure` bila
   `MAGMA_MODE=live`.
-- Saran jam mulai (F6, P1), model cuaca (`ml/`), WMS proxy, dan Web Push belum
-  diimplementasi.
+- Saran jam mulai (F6, P1) dan WMS proxy belum diimplementasi.
+- Web Push sudah ada: `app/push/` (langganan tanpa akun, VAPID, dispatcher) dan
+  handler `frontend/public/push-sw.js`.
+- Paket offline sudah ada: `app/api/bundles.py` + `app/api/offline.py`
+  (manifest) dan pengunduh di `frontend/src/offline/`.
+- Model hipotermia sudah ada di `app/ml/`; cache cuacanya diatur
+  `HYPOTHERMIA_CACHE_DB`.
