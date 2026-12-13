@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl"
 import { overviewStyle } from "@/maps/styles"
+import { loadMapLibre } from "@/maps/maplibre"
 
 /**
  * Snapshot peta untuk kartu bagikan.
@@ -263,7 +264,7 @@ async function buildSnapshot(options: {
   const { track, summit, width, height } = options
   if (track.length < 2) return null
 
-  const maplibregl = await import("maplibre-gl")
+  const maplibregl = await loadMapLibre()
   const container = document.createElement("div")
   container.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px;height:${height}px;pointer-events:none`
   document.body.appendChild(container)

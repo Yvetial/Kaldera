@@ -42,13 +42,18 @@ def dispatch_once(app) -> dict:
             digest_hours=digest_hours,
             volcano_radius_km=volcano_radius,
         )
-        sub.state = state
         if payload is None:
+            # Tidak ada yang dikirim: tandai "sudah dilihat" agar tidak diulang.
+            sub.state = state
             stats["skipped"] += 1
+            db.session.commit()
             continue
 
         status, message = send_push(sub, payload, app)
         if status == "sent":
+            # State baru hanya disimpan setelah pengiriman benar-benar sukses,
+            # supaya kegagalan sementara tidak menghapus peringatan.
+            sub.state = state
             sub.last_push_at = now
             sub.last_error = None
             stats["sent"] += 1
@@ -64,8 +69,9 @@ def dispatch_once(app) -> dict:
         else:
             sub.last_error = message
             stats["errors"] += 1
-
-    db.session.commit()
+        # Commit per langganan: I/O jaringan di atas tidak boleh menahan lock
+        # tulis SQLite sampai seluruh daftar selesai.
+        db.session.commit()
     stats["at"] = iso(now)
     stats["tags"] = sent_keys[:5]
     return stats

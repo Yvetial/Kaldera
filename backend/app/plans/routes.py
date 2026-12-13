@@ -5,6 +5,7 @@ import threading
 from datetime import timedelta
 
 from flask import Blueprint, current_app, jsonify
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db, limiter
 from ..models import Checkin, HikePlan, SosEvent, Trail
@@ -13,6 +14,9 @@ from ..security.validators import CheckinCreate, PlanCreate, SosCreate, validate
 from ..utils import as_utc, error, iso, utcnow
 from .notify import send_email
 from .overdue import deadline
+
+# Batas jumlah check-in yang dikirim pada detail rencana.
+MAX_CHECKINS = 200
 
 bp = Blueprint("plans", __name__)
 
@@ -172,6 +176,8 @@ def plan_detail(token: str):
     checkins = (
         Checkin.query.filter_by(plan_id=plan.id)
         .order_by(Checkin.checked_at.asc())
+        # Batasi payload: riwayat panjang tidak perlu dikirim seluruhnya.
+        .limit(MAX_CHECKINS)
         .all()
     )
     sos = (
@@ -201,7 +207,7 @@ def plan_detail(token: str):
 
 
 @bp.post("/api/plans/<token>/checkin")
-@limiter.limit("60 per minute")
+@limiter.limit(lambda: current_app.config["RATE_LIMIT_CHECKIN"])
 def plan_checkin(token: str):
     plan = _active_plan(token)
     if plan is None:
@@ -236,7 +242,15 @@ def plan_checkin(token: str):
         plan.last_known_lon = model.longitude
         plan.last_known_at = checked_at
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Balapan dua kiriman (klien offline menyinkronkan ulang): balas
+        # idempoten, bukan 500.
+        db.session.rollback()
+        if Checkin.query.filter_by(plan_id=plan.id, client_event_id=model.client_event_id).first() is None:
+            raise
+        return jsonify({"data": plan_public(plan), "duplicate": True, "server_time": iso(utcnow())})
     return jsonify({"data": plan_public(plan), "server_time": iso(utcnow())})
 
 
@@ -256,7 +270,7 @@ def plan_close(token: str):
 
 
 @bp.post("/api/sos")
-@limiter.limit("10 per minute")
+@limiter.limit(lambda: current_app.config["RATE_LIMIT_SOS"])
 def create_sos():
     model, failure = validate(SosCreate)
     if failure:
@@ -297,7 +311,29 @@ def create_sos():
         plan.last_known_lon = model.longitude
         plan.last_known_at = utcnow()
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        stored = SosEvent.query.filter_by(
+            plan_id=plan.id, client_event_id=model.client_event_id
+        ).first()
+        if stored is None:
+            raise
+        return (
+            jsonify(
+                {
+                    "data": sos_public(stored),
+                    "duplicate": True,
+                    "status_label": (
+                        "Diteruskan ke kontak"
+                        if stored.status == "forwarded"
+                        else "Terkirim ke server"
+                    ),
+                }
+            ),
+            200,
+        )
 
     # Jujur soal status: "diteruskan" hanya setelah email benar-benar terkirim.
     label = "Terkirim ke server"

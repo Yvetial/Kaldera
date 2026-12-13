@@ -214,7 +214,12 @@ class MagmaClient:
         if response.status_code >= 500:
             self.stats["errors"] += 1
             raise MagmaUnavailable(f"MAGMA membalas {response.status_code} saat login.")
-        response.raise_for_status()
+        if response.status_code >= 400:
+            # Jangan pakai raise_for_status(): pesannya memuat URL lengkap yang
+            # berisi secret_key, dan itu bocor ke log lewat log.exception.
+            self.stats["errors"] += 1
+            self.stats["last_error"] = "login_rejected"
+            raise MagmaError(f"Login MAGMA ditolak (HTTP {response.status_code}).")
 
         payload = response.json()
         token = payload.get("token")

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from flask import Blueprint, current_app, jsonify, request
 
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import Mountain, Poi, Trail, Volcano
 from ..orchestrator.bundle_builder import DEFAULT_HOURS, build_bundle
 from ..services.weather_client import WeatherClient
@@ -75,6 +75,7 @@ def _virtual_mountain(volcano: Volcano) -> SimpleNamespace:
 
 
 @bp.get("/api/v1/mountains/<mountain>/offline-bundle")
+@limiter.limit("120 per hour")
 def offline_bundle(mountain: str):
     """Paket siap IndexedDB. `official_magma` tidak pernah diubah model."""
     if not SLUG.match(_slug(mountain)):

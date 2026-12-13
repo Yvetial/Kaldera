@@ -6,6 +6,7 @@ import type { ExposurePoint, HazardFeature, Poi, TrailDetail } from "@/types/api
 import { trailStyle } from "@/maps/styles"
 import { exposeDevMap } from "@/lib/dev-hooks"
 import { installMagmaLayers, syncMagmaLayers } from "@/maps/magma-layers"
+import { loadMapLibre } from "@/maps/maplibre"
 
 type TrailMapProps = {
   trail: TrailDetail
@@ -93,7 +94,7 @@ export function TrailMap({
     let disposed = false
     let map: MapLibreMap | null = null
 
-    import("maplibre-gl")
+    loadMapLibre()
       .then((maplibregl) => {
         if (disposed || !containerRef.current || !bounds) return
         map = new maplibregl.Map({
@@ -222,7 +223,7 @@ export function TrailMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || !position) return
-    import("maplibre-gl").then((maplibregl) => {
+    loadMapLibre().then((maplibregl) => {
       if (!mapRef.current) return
       if (!markerRef.current) {
         markerRef.current = new maplibregl.Marker({ color: "#e85d04" }).setLngLat([position.lon, position.lat]).addTo(map)

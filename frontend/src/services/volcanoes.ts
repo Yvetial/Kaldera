@@ -45,11 +45,23 @@ export async function loadVolcanoIndex(signal?: AbortSignal): Promise<{
   }
 }
 
+/**
+ * Satu permintaan detail per kode dipakai bersama: halaman detail memanggil
+ * `loadVolcano` dan `loadVolcanoTrails` sekaligus, dan keduanya butuh data yang
+ * sama. Hasil disimpan singkat agar tidak ada GET ganda.
+ */
+const detailCache = new Map<string, { at: number; promise: Promise<VolcanoDetail> }>()
+const DETAIL_TTL_MS = 60_000
+
 export async function loadVolcano(code: string, signal?: AbortSignal): Promise<VolcanoDetail> {
-  const payload = await apiFetch<{ data: VolcanoDetail }>(`/api/volcanoes/${encodeURIComponent(code)}`, {
+  const cached = detailCache.get(code)
+  if (cached && Date.now() - cached.at < DETAIL_TTL_MS) return cached.promise
+  const promise = apiFetch<{ data: VolcanoDetail }>(`/api/volcanoes/${encodeURIComponent(code)}`, {
     signal,
-  })
-  return payload.data
+  }).then((payload) => payload.data)
+  promise.catch(() => detailCache.delete(code))
+  detailCache.set(code, { at: Date.now(), promise })
+  return promise
 }
 
 export async function loadVolcanoTrails(code: string, signal?: AbortSignal): Promise<TrailSummary[]> {

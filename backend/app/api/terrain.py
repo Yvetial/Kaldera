@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 from flask import Blueprint, Response, current_app
 
+from ..extensions import limiter
 from ..http import client as http_client
 from ..utils import error
 
@@ -212,6 +213,7 @@ def _fetch_fallback(z: int, x: int, y: int) -> bytes:
 
 
 @bp.get("/api/terrain/demnas/<int:z>/<int:x>/<int:y>.png")
+@limiter.limit("600 per hour")
 def demnas_tile(z: int, x: int, y: int):
     """Tile terrarium 256px: DEMNAS lebih dulu, cadangan terrarium global."""
     if not (MIN_ZOOM <= z <= MAX_ZOOM):
@@ -243,8 +245,12 @@ def demnas_tile(z: int, x: int, y: int):
 
     path = _cache_path(z, x, y)
     try:
+        # Tulis ke berkas sementara lalu ganti atomik, supaya tile setengah jadi
+        # tidak pernah tersaji ke klien lain.
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(png)
+        temp = path.with_suffix(".tmp")
+        temp.write_bytes(png)
+        temp.replace(path)
     except OSError:
         current_app.logger.warning("Gagal menulis cache terrain %s", path)
 

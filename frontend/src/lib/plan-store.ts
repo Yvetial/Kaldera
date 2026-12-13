@@ -57,6 +57,9 @@ export function removeSavedPlan(token: string): void {
   } catch {
     /* abaikan */
   }
+  // Hapus juga salinan rencana + jejak GPS: data pribadi tidak boleh tertinggal
+  // di perangkat setelah pengguna menghapus rencananya.
+  clearCachedPlan(token)
 }
 
 const PLAN_KEY = "kaldera.plan-cache.v1"

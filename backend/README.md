@@ -191,5 +191,10 @@ dan penolakan header injection.
 - Pra-hitung paparan jalur (`tools/compute_exposure.py`) dan pembuat paket
   offline belum termasuk; CLI `compute-exposure` mengisi `trail_exposure` bila
   `MAGMA_MODE=live`.
-- Saran jam mulai (F6, P1), model cuaca (`ml/`), WMS proxy, dan Web Push belum
-  diimplementasi.
+- Saran jam mulai (F6, P1) dan WMS proxy belum diimplementasi.
+- Web Push sudah ada: `app/push/` (langganan tanpa akun, VAPID, dispatcher) dan
+  handler `frontend/public/push-sw.js`.
+- Paket offline sudah ada: `app/api/bundles.py` + `app/api/offline.py`
+  (manifest) dan pengunduh di `frontend/src/offline/`.
+- Model hipotermia sudah ada di `app/ml/`; cache cuacanya diatur
+  `HYPOTHERMIA_CACHE_DB`.

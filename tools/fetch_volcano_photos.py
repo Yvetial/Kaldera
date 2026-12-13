@@ -5,7 +5,7 @@ lisensi dari Wikimedia Commons. Hanya berkas berlisensi bebas (CC0/PD/CC BY/
 CC BY-SA) yang disimpan; sisanya dilewati dan kartu memakai ilustrasi SVG.
 
 Keluaran:
-  frontend/public/volcanoes/<CODE>.jpg     foto 1200 px (thumbnail Commons)
+  frontend/public/volcanoes/<CODE>.webp    foto 640 px (thumbnail Commons)
   frontend/public/volcanoes/credits.json   atribusi per gunung
 """
 
@@ -178,6 +178,26 @@ def download(url: str, target: Path) -> int:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=90) as response:
         payload = response.read()
+    if target.suffix == ".webp":
+        import shutil
+        import subprocess
+        import tempfile
+
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise RuntimeError("ffmpeg dibutuhkan untuk mengubah foto menjadi WebP.")
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as temp:
+            temp.write(payload)
+            source = temp.name
+        try:
+            subprocess.run(
+                [ffmpeg, "-loglevel", "error", "-y", "-i", source, "-vf", "scale='min(640,iw)':-2",
+                 "-c:v", "libwebp", "-quality", "74", "-compression_level", "5", str(target)],
+                check=True,
+            )
+        finally:
+            Path(source).unlink(missing_ok=True)
+        return target.stat().st_size
     target.write_bytes(payload)
     return len(payload)
 
@@ -221,23 +241,17 @@ def resize_all(credits: dict[str, dict], out: Path, width: int) -> None:
     """Unduh ulang sebagai thumbnail Commons pada lebar tertentu."""
     saved = 0
     for code in sorted(credits):
-        target = out / f"{code}.jpg"
+        target = out / f"{code}.webp"
         title = urllib.parse.quote(credits[code]["title"], safe="")
         url = f"https://commons.wikimedia.org/wiki/Special:FilePath/{title}?width={width}"
         before = target.stat().st_size if target.is_file() else 0
         try:
-            payload_request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(payload_request, timeout=90) as response:
-                data = response.read()
+            size = download(url, target)
         except (urllib.error.URLError, TimeoutError) as exc:
             print(f"gagal {code}: {exc}", flush=True)
             continue
-        if not data.startswith(b"\xff\xd8"):
-            print(f"lewati {code} (bukan JPEG)", flush=True)
-            continue
-        target.write_bytes(data)
-        saved += max(0, before - len(data))
-        print(f"{code} {before//1024:5d} -> {len(data)//1024:4d} KB", flush=True)
+        saved += max(0, before - size)
+        print(f"{code} {before//1024:5d} -> {size//1024:4d} KB", flush=True)
         time.sleep(0.3)
     print(f"hemat {saved/1048576:.1f} MB", flush=True)
 
@@ -269,7 +283,7 @@ def main() -> int:
         if wanted and volcano["code"] not in wanted:
             continue
         code, name = volcano["code"], volcano["name"]
-        target = out / f"{code}.jpg"
+        target = out / f"{code}.webp"
         if target.is_file() and not args.force:
             print(f"skip {code} {name} (ada)", flush=True)
             found += 1
@@ -318,7 +332,7 @@ def main() -> int:
             failed += 1
             continue
         credits[code] = {
-            "file": f"/volcanoes/{code}.jpg",
+            "file": f"/volcanoes/{code}.webp",
             "title": file_name,
             "artist": meta["artist"],
             "license": meta["license"],

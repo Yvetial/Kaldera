@@ -83,7 +83,7 @@ def manifest(mountain: str):
         return error(
             "Paket offline belum dibuat untuk gunung ini.",
             404,
-            hint="Jalankan tools/build_tiles.sh lalu salin paket ke data/offline/.",
+            hint="Jalankan CLI offline-bundle lalu salin paket ke data/offline/.",
         )
 
     payload.setdefault("mountain", row.name)

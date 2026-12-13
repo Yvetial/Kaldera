@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { trailStyle } from "@/maps/styles"
 import { exposeDevMap } from "@/lib/dev-hooks"
 import { installMagmaLayers, syncMagmaLayers } from "@/maps/magma-layers"
+import { loadMapLibre } from "@/maps/maplibre"
 
 type MountainOverview3DProps = {
   latitude: number
@@ -49,7 +50,7 @@ export default function MountainOverview3D({
     let disposed = false
     let map: MapLibreMap | null = null
 
-    import("maplibre-gl")
+    loadMapLibre()
       .then((maplibregl) => {
         if (disposed || !containerRef.current) return
         const style = trailStyle(true)

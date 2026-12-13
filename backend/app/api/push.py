@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 
 from flask import Blueprint, current_app, jsonify
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db, limiter
 from ..models import PushSubscription
@@ -81,8 +82,19 @@ def subscribe():
     if created:
         if PushSubscription.query.count() >= MAX_SUBSCRIPTIONS:
             return jsonify({"error": "Batas langganan push tercapai."}), 409
-        sub = PushSubscription(endpoint=model.endpoint)
+        sub = PushSubscription(
+            endpoint=model.endpoint, p256dh=model.keys.p256dh, auth=model.keys.auth
+        )
         db.session.add(sub)
+        try:
+            db.session.flush()
+        except IntegrityError:
+            # Perangkat yang sama mendaftar dua kali bersamaan.
+            db.session.rollback()
+            sub = PushSubscription.query.filter_by(endpoint=model.endpoint).first()
+            if sub is None:
+                raise
+            created = False
 
     sub.p256dh = model.keys.p256dh
     sub.auth = model.keys.auth
@@ -123,6 +135,7 @@ def position():
 
 
 @bp.delete("/api/push/subscribe")
+@limiter.limit("60 per hour")
 def unsubscribe():
     model, failure = validate(PushPositionInput)
     if failure:

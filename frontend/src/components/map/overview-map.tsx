@@ -8,6 +8,7 @@ import { levelColor } from "@/lib/status"
 import { exposeDevMap } from "@/lib/dev-hooks"
 import { installMagmaLayers, syncMagmaLayers } from "@/maps/magma-layers"
 import { MagmaLayerLegend } from "@/components/map/magma-layer-control"
+import { loadMapLibre } from "@/maps/maplibre"
 
 type Anchor = { x: number; y: number; width: number; height: number }
 
@@ -87,6 +88,8 @@ export function OverviewMap({
   const onHoverRef = useRef(onHover)
   onHoverRef.current = onHover
   const hoveredRef = useRef<string | null>(null)
+  /** Waktu kirim anchor terakhir; kartu tidak perlu ikut 60 fps saat pan. */
+  const anchorAtRef = useRef(0)
 
   /**
    * Posisi marker ditulis langsung ke style tiap frame, bukan lewat state React.
@@ -119,6 +122,9 @@ export function OverviewMap({
       onAnchorRef.current(null)
       return
     }
+    const now = performance.now()
+    if (now - anchorAtRef.current < 80) return
+    anchorAtRef.current = now
     const point = map!.project([volcano.longitude, volcano.latitude])
     onAnchorRef.current({ x: point.x, y: point.y, width, height })
   }, [])
@@ -133,6 +139,7 @@ export function OverviewMap({
       return
     }
     const point = map.project([volcano.longitude, volcano.latitude])
+    anchorAtRef.current = performance.now()
     onAnchorRef.current({ x: point.x, y: point.y, width: node.clientWidth, height: node.clientHeight })
   }, [])
 
@@ -154,7 +161,7 @@ export function OverviewMap({
     let disposed = false
     let map: MapLibreMap | null = null
 
-    import("maplibre-gl")
+    loadMapLibre()
       .then((maplibregl) => {
         if (disposed || !containerRef.current) return
 

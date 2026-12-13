@@ -75,7 +75,7 @@ function MobileMenu() {
         <button
           type="button"
           aria-label="Buka menu navigasi"
-          className="flex size-10 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent lg:hidden"
+          className="flex size-11 items-center justify-center rounded-lg text-sidebar-foreground/80 hover:bg-sidebar-accent lg:hidden"
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
@@ -175,7 +175,7 @@ function MobileTopBar() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? "Gunakan tema terang" : "Gunakan tema gelap"}
-            className="flex size-10 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex size-11 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             {theme === "dark" ? <Sun className="size-4.5" aria-hidden="true" /> : <Moon className="size-4.5" aria-hidden="true" />}
           </button>

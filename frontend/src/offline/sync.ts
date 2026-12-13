@@ -1,3 +1,4 @@
+import { ApiError } from "@/services/api"
 import { checkIn, closePlan, sendSos } from "@/services/plans"
 import { isSignedIn, uploadHike } from "@/services/account"
 import {
@@ -42,19 +43,38 @@ async function deliver(event: QueuedEvent): Promise<void> {
   await closePlan(event.plan_token)
 }
 
-/** Kirim antrean berurutan. Event yang gagal tetap tersimpan agar bisa dicoba lagi. */
+/** Batas percobaan sebelum event ditandai gagal permanen dan dilewati. */
+const MAX_ATTEMPTS = 10
+
+/**
+ * Kirim antrean berurutan. Kegagalan jaringan disimpan untuk dicoba lagi;
+ * galat 4xx (mis. rencana sudah ditutup) bersifat permanen agar antrean tidak
+ * berputar selamanya dan menghalangi event berikutnya.
+ */
 export async function syncPendingEvents(planToken?: string): Promise<SyncResult> {
   const events = await pendingEvents(planToken)
   let sent = 0
   let failed = 0
   for (const event of events) {
     if (!event.id) continue
+    if (event.attempts >= MAX_ATTEMPTS) {
+      failed += 1
+      continue
+    }
     try {
       await deliver(event)
       await removeEvent(event.id)
       sent += 1
     } catch (error) {
-      await failEvent(event.id, error instanceof Error ? error.message : "Gagal mengirim")
+      const permanent =
+        error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429
+      const message = error instanceof Error ? error.message : "Gagal mengirim"
+      if (permanent) {
+        // Tidak akan pernah berhasil: buang agar antrean tetap maju.
+        await removeEvent(event.id)
+      } else {
+        await failEvent(event.id, message)
+      }
       failed += 1
     }
   }

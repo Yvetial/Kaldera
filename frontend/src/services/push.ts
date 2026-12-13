@@ -55,10 +55,25 @@ export function currentPosition(): Promise<{ lat: number; lon: number }> {
 async function registration(): Promise<ServiceWorkerRegistration | null> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null
   try {
-    return await navigator.serviceWorker.ready
+    const current = await navigator.serviceWorker.getRegistration()
+    if (current?.active) return current
+    // `ready` tidak pernah selesai bila pendaftaran SW gagal (mode privat,
+    // kebijakan perangkat). Batasi tunggu agar UI tidak menggantung.
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 4000)),
+    ])
   } catch {
     return null
   }
+}
+
+/** Kunci VAPID bisa berganti setelah deploy; langganan lama harus diganti. */
+function sameKey(left: ArrayBuffer | null | undefined, right: Uint8Array<ArrayBuffer>): boolean {
+  if (!left) return false
+  const bytes = new Uint8Array(left)
+  if (bytes.length !== right.length) return false
+  return bytes.every((value, index) => value === right[index])
 }
 
 export async function subscribePush(
@@ -69,13 +84,14 @@ export async function subscribePush(
   const reg = await registration()
   if (!reg) throw new Error("Notifikasi belum siap. Coba lagi.")
 
+  const key = base64ToBytes(config.public_key)
   const existing = await reg.pushManager.getSubscription()
+  if (existing && !sameKey(existing.options?.applicationServerKey, key)) {
+    await existing.unsubscribe().catch(() => undefined)
+  }
   const sub =
-    existing ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: base64ToBytes(config.public_key),
-    }))
+    (existing && sameKey(existing.options?.applicationServerKey, key) ? existing : null) ??
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
 
   const payload = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
   if (!payload.endpoint || !payload.keys?.p256dh || !payload.keys.auth) {

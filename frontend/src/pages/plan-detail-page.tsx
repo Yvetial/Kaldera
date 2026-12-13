@@ -3,12 +3,13 @@ import { Link, useParams } from "react-router-dom"
 import { AlertOctagon, ArrowLeft, CheckCircle2, Clock3, CloudUpload, Footprints, MapPin, PhoneCall, Radio, ShieldAlert } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { checkIn, closePlan, loadPlan, sendSos } from "@/services/plans"
+import type { Plan } from "@/types/api"
 import { loadTrail } from "@/services/trails"
 import { loadVolcano } from "@/services/volcanoes"
-import { archiveCachedHike, enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
+import { archiveCachedHike, enqueueCheckin, enqueueClose, enqueueSos, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { formatDateTime, formatRelative } from "@/lib/format"
-import { hikeSyncedAt, markSavedPlanClosed, readCachedTrack } from "@/lib/plan-store"
+import { cachePlan, hikeSyncedAt, markSavedPlanClosed, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
 import { PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,9 @@ export function PlanDetailPage() {
   const { token = "" } = useParams()
   const { online } = useOnlineStatus()
   const state = useApi(`plan:${token}`, (signal) => loadPlan(token, signal))
-  const plan = state.data
+  // Tanpa sinyal, buka salinan terakhir yang tersimpan di perangkat.
+  const cachedPlan = useMemo(() => readCachedPlan<Plan>(token), [token])
+  const plan = state.data ?? (state.error ? cachedPlan : null)
   const [busy, setBusy] = useState<"checkin" | "sos" | "close" | "sync" | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [sosOpen, setSosOpen] = useState(false)
@@ -39,6 +42,10 @@ export function PlanDetailPage() {
     () => readCachedTrack<{ lat: number; lon: number; at: number }>(token),
     [token],
   )
+
+  useEffect(() => {
+    if (state.data) cachePlan(token, state.data)
+  }, [state.data, token])
 
   useEffect(() => {
     if (online) syncPendingEvents(token).then((result) => {
@@ -68,7 +75,7 @@ export function PlanDetailPage() {
   if (state.loading && !plan) {
     return <div className="mx-auto w-full max-w-4xl p-4"><LoadingBlock rows={3} label="Memuat rencana" /></div>
   }
-  if (state.error || !plan) {
+  if (!plan) {
     return (
       <div className="mx-auto w-full max-w-2xl p-4">
         <h1 className="sr-only">Rencana pendakian</h1>
@@ -157,15 +164,23 @@ export function PlanDetailPage() {
       // Riwayat disimpan LEBIH DULU: menutup rencana tidak boleh membuat jejak
       // GPS yang sudah direkam hilang sebelum sempat disinkronkan ke akun.
       const archived = await archiveCachedHike(token, plan)
-      await closePlan(token)
+      if (online) {
+        await closePlan(token)
+      } else {
+        // Tanpa sinyal: tutup lokal, kirim penutupan saat jaringan kembali.
+        await enqueueClose(token)
+      }
       // Entri tetap ada di daftar perangkat, hanya ditandai selesai.
       markSavedPlanClosed(token)
+      const closing = online
+        ? "Rencana ditutup"
+        : "Rencana ditutup di perangkat; penutupan dikirim saat terhubung"
       setMessage(
         archived === "synced"
-          ? "Rencana ditutup; riwayat pendakian sudah tersimpan ke akun."
+          ? `${closing}; riwayat pendakian sudah tersimpan ke akun.`
           : archived === "queued"
-            ? "Rencana ditutup; riwayat menunggu di perangkat."
-            : "Rencana ditutup. Belum ada jejak GPS yang bisa disimpan ke akun.",
+            ? `${closing}; riwayat menunggu di perangkat.`
+            : `${closing}. Belum ada jejak GPS yang bisa disimpan ke akun.`,
       )
       setSyncedAt(archived === "synced" ? new Date().toISOString() : null)
       state.reload()
@@ -283,6 +298,11 @@ export function PlanDetailPage() {
             <div>
               <dt className="text-[0.625rem] text-muted-foreground">Kontak tepercaya</dt>
               <dd className="mt-0.5 truncate text-xs">{plan.contact_name ?? "tidak tersedia"} {plan.has_contact_email ? "· email" : ""} {plan.has_contact_phone ? "· telepon" : ""}</dd>
+              {plan.has_contact_phone && !plan.has_contact_email ? (
+                <dd className="mt-1 text-[0.625rem] text-status-3">
+                  Kontak ini tidak punya email, jadi peringatan keterlambatan dan SOS tidak dikirim otomatis — hubungi lewat telepon.
+                </dd>
+              ) : null}
             </div>
           </dl>
           <p className="mt-2 text-[0.625rem] text-muted-foreground">

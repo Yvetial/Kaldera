@@ -79,7 +79,7 @@ export function StaleBanner({
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium hover:bg-accent disabled:opacity-60"
           >
             <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} aria-hidden="true" />
             Muat ulang

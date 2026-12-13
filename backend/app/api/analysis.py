@@ -260,8 +260,9 @@ def _analysis(code: str):
 
             def load(label, lat, lon, elevation):
                 # Sesi DB per thread + konteks aplikasi (pola sama dengan trail routes).
-                # Slot cuaca membatasi permintaan serentak ke Open-Meteo.
-                with _WEATHER_SLOTS, app.app_context():
+                # Slot diambil sekali oleh pemanggil; jangan ambil lagi di sini
+                # (semaphore yang sama akan saling menunggu sampai buntu).
+                with app.app_context():
                     return forecast(
                         "openmeteo",
                         point_key=f"analysis:{volcano.code}:{label}",

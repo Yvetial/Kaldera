@@ -1,6 +1,6 @@
 import { apiFetch } from "@/services/api"
 import type { Conditions, OfflineBundle, TrailDetail, VolcanoSummary } from "@/types/api"
-import { saveStoredPackage, type StoredPackage } from "./db"
+import { deleteStoredPackage, listStoredPackages, saveStoredPackage, type StoredPackage } from "./db"
 
 type Progress = (step: string, ratio: number) => void
 
@@ -93,12 +93,37 @@ async function prefetchTiles(
   return stored
 }
 
+function isQuotaError(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === "QuotaExceededError" || error.code === 22)
+}
+
+/** Simpan paket; bila kuota penuh, buang paket tertua lalu coba sekali lagi. */
+async function persistPackage(record: StoredPackage): Promise<void> {
+  try {
+    await saveStoredPackage(record)
+    return
+  } catch (error) {
+    if (!isQuotaError(error)) throw error
+    const oldest = (await listStoredPackages()).at(-1)
+    if (!oldest) throw new Error("Ruang penyimpanan penuh; hapus paket lain lalu coba lagi.")
+    await deleteStoredPackage(oldest.key)
+    await saveStoredPackage(record)
+  }
+}
+
 export async function downloadOfflinePackage(
   volcano: VolcanoSummary,
   onProgress: Progress,
   signal?: AbortSignal,
 ): Promise<StoredPackage> {
   const key = volcano.code.toLowerCase()
+  // Minta penyimpanan permanen sebelum mengunduh supaya paket tidak dibuang
+  // browser saat ruang menipis.
+  try {
+    await navigator.storage?.persist?.()
+  } catch {
+    /* izin ditolak: unduhan tetap jalan */
+  }
   onProgress("Mengambil paket data gunung", 0.05)
   const bundlePayload = await apiFetch<{ data: OfflineBundle }>(
     `/api/v1/mountains/${encodeURIComponent(volcano.code)}/offline-bundle?hours=24`,
@@ -143,7 +168,7 @@ export async function downloadOfflinePackage(
     trail_conditions: conditions,
     tile_urls: tileUrls,
   }
-  await saveStoredPackage(stored)
+  await persistPackage(stored)
   onProgress("Paket tersimpan", 1)
   return stored
 }
@@ -188,14 +213,25 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
       ? `${Math.round(snapshotAgeHours)} jam sejak data resmi diambil`
       : "Waktu data resmi tidak tersedia.",
   })
+  // Verifikasi ke Cache Storage: tile bisa sudah dievict atau tidak pernah
+  // masuk cache, dan pengguna di lapangan bergantung pada laporan ini.
+  let tilesOnDevice = 0
+  if (stored.tile_urls.length && typeof caches !== "undefined") {
+    for (const url of stored.tile_urls) {
+      try {
+        if (await caches.match(url)) tilesOnDevice += 1
+      } catch {
+        /* cache tidak tersedia: anggap belum tersimpan */
+      }
+    }
+  }
   items.push({
     id: "tiles",
     label: "Peta area jalur",
-    ok: stored.tile_urls.length > 0,
-    detail:
-      stored.tile_urls.length > 0
-        ? `${stored.tile_urls.length} bagian peta tersimpan di perangkat.`
-        : "Peta belum tersimpan; jalur memakai sketsa.",
+    ok: tilesOnDevice > 0,
+    detail: stored.tile_urls.length
+      ? `${tilesOnDevice} dari ${stored.tile_urls.length} bagian peta terverifikasi di perangkat.`
+      : "Peta belum tersimpan; jalur memakai sketsa.",
   })
 
   let storageOk = false

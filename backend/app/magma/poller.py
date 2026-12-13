@@ -47,10 +47,12 @@ def sync_volcanoes(client=None) -> int:
     fetched_at = meta["fetched_at"]
 
     statuses = {"by_name": {}}
+    statuses_ok = True
     try:
         status_payload, _ = client.status_dates()
         statuses = parsers.parse_status_dates(status_payload)
     except MagmaError as exc:
+        statuses_ok = False
         log.warning("status-date gagal, label level memakai data terakhir: %s", exc)
 
     for item in volcanoes:
@@ -67,8 +69,10 @@ def sync_volcanoes(client=None) -> int:
         row.elevation_m = item["elevation_m"]
         row.smithsonian_id = item["smithsonian_id"]
         row.level = item["level"]  # diteruskan apa adanya dari ga_status
-        row.level_label = status.get("label")  # label resmi dari latest[].status
-        row.level_since = _as_date(status.get("date") or item["level_since"])
+        if statuses_ok:
+            # Jangan hapus label resmi hanya karena status-date gagal sesaat.
+            row.level_label = status.get("label")  # label resmi dari latest[].status
+            row.level_since = _as_date(status.get("date") or item["level_since"])
         row.fetched_at = fetched_at
         row.raw = item["raw"]
 
@@ -319,6 +323,23 @@ def prune_remote(keep: int = REMOTE_KEEP) -> int:
     return deleted
 
 
+# Batas jumlah baris cache per tabel laporan; data resmi tetap bisa diambil
+# ulang dari MAGMA bila diperlukan.
+ALERT_KEEP = 400
+
+
+def prune_alerts(keep: int = ALERT_KEEP) -> int:
+    """Batasi pertumbuhan tabel CAP/VAR/VEN/VONA (raw XML/JSON besar)."""
+    deleted = 0
+    for model in (CapAlert, VarReport, VenEvent, VonaNotice):
+        rows = model.query.order_by(model.id.desc()).offset(keep).all()
+        for row in rows:
+            db.session.delete(row)
+            deleted += 1
+    db.session.commit()
+    return deleted
+
+
 # -- siklus manual --------------------------------------------------------
 
 def run_cycle(codes: list[str] | None = None) -> dict:
@@ -373,7 +394,9 @@ def start_scheduler(app) -> None:
 
     if app.extensions.get("scheduler") is not None:
         return
-    if not app.config.get("POLLER_ENABLED"):
+    polling = bool(app.config.get("POLLER_ENABLED"))
+    maintenance = bool(app.config.get("MAINTENANCE_ENABLED", True))
+    if not polling and not maintenance:
         return
 
     scheduler = BackgroundScheduler(timezone="UTC")
@@ -411,29 +434,39 @@ def start_scheduler(app) -> None:
             replace_existing=True,
         )
 
-    push("volcanoes", sync_volcanoes, intervals["volcano_list"])
-    push("statuses", sync_statuses, intervals["status_date"])
-    push("ven", sync_ven_latest, intervals["ven"])
-    push("vona", sync_vona_latest, intervals["vona"])
-    push("cap", sync_cap_feed, intervals["cap_feed"])
-    push("press", sync_press, intervals["press"])
-    push("ground", sync_ground_movements, intervals["ground_movement"])
-    push("quake", sync_earthquakes, intervals["earthquake"])
-    push("statistics", sync_statistics, intervals["statistics"])
-    push("rektek", sync_rektek, intervals["rektek"])
-    for code in codes:
-        push(f"var:{code}", sync_var, intervals["var"], jitter=60)
-        push(f"visual:{code}", sync_visual, intervals["visual"], jitter=60)
-        push(f"helicorder:{code}", sync_helicorder, intervals["helicorder"], jitter=60)
+    if polling:
+        push("volcanoes", sync_volcanoes, intervals["volcano_list"])
+        push("statuses", sync_statuses, intervals["status_date"])
+        push("ven", sync_ven_latest, intervals["ven"])
+        push("vona", sync_vona_latest, intervals["vona"])
+        push("cap", sync_cap_feed, intervals["cap_feed"])
+        push("press", sync_press, intervals["press"])
+        push("ground", sync_ground_movements, intervals["ground_movement"])
+        push("quake", sync_earthquakes, intervals["earthquake"])
+        push("statistics", sync_statistics, intervals["statistics"])
+        push("rektek", sync_rektek, intervals["rektek"])
+        for code in codes:
+            push(f"var:{code}", sync_var, intervals["var"], jitter=60)
+            push(f"visual:{code}", sync_visual, intervals["visual"], jitter=60)
+            push(f"helicorder:{code}", sync_helicorder, intervals["helicorder"], jitter=60)
 
-    from ..plans.overdue import check_overdue, purge_expired
-    from ..weather import prune_cache
+    # Job pemeliharaan tetap jalan walau poller MAGMA dimatikan (mis. API yang
+    # hanya menyajikan cache): alarm overdue dan retensi PII tidak boleh mati.
+    if maintenance:
+        from ..plans.overdue import check_overdue, purge_expired
+        from ..weather import prune_cache
 
-    push("overdue", check_overdue, app.config["OVERDUE_CHECK_SECONDS"])
-    push("retention", purge_expired, 6 * 60 * 60)
-    push("prune", prune_remote, 6 * 60 * 60)
-    push("weather-prune", prune_cache, 24 * 60 * 60)
+        push("overdue", check_overdue, app.config["OVERDUE_CHECK_SECONDS"])
+        push("retention", purge_expired, 6 * 60 * 60)
+        push("prune", prune_remote, 6 * 60 * 60)
+        push("prune-alerts", prune_alerts, 6 * 60 * 60)
+        push("weather-prune", prune_cache, 24 * 60 * 60)
 
     scheduler.start()
     app.extensions["scheduler"] = scheduler
-    log.info("Penjadwal MAGMA aktif (%s job).", len(scheduler.get_jobs()))
+    log.info(
+        "Penjadwal aktif (%s job; poller=%s, maintenance=%s).",
+        len(scheduler.get_jobs()),
+        polling,
+        maintenance,
+    )

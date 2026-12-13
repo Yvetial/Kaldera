@@ -60,11 +60,16 @@ def send_push(subscription, payload: dict, app) -> tuple[str, str | None]:
             vapid_claims={"sub": app.config["VAPID_SUBJECT"]},
             ttl=3600,
             timeout=10,
+            # Bahaya harus sampai cepat; layanan push menurunkan prioritas
+            # notifikasi tanpa header ini.
+            headers={"Urgency": "high" if (payload.get("tone") or "info") == "danger" else "normal"},
         )
         return "sent", None
     except WebPushException as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
-        if status in {404, 410}:
+        # 401/403 juga berarti langganan tidak bisa dipakai lagi (kunci VAPID
+        # berubah atau langganan dicabut): hapus agar tidak diulang terus.
+        if status in {401, 403, 404, 410}:
             return "gone", f"HTTP {status}"
         log.warning("Push gagal: %s", exc)
         return "error", str(exc)[:200]

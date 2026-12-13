@@ -28,7 +28,7 @@ import {
 const ENABLED_KEY = "kaldera.hazard-watch.v1"
 const SEEN_KEY = "kaldera.hazard-seen.v1"
 const POLL_MS = 5 * 60 * 1000
-const DEBOUNCE_MS = 4000
+const DEBOUNCE_MS = 60_000
 
 export type WatchStatus = {
   enabled: boolean
@@ -145,12 +145,20 @@ export function enableHazardWatch(): void {
     // abaikan; status di memori tetap berubah
   }
   publish({ enabled: true, error: null })
-  if (typeof Notification !== "undefined" && Notification.permission === "default") {
-    Notification.requestPermission()
-      .then((permission) => publish({ notifications: permission }))
-      .catch(() => publish({ notifications: notificationState() }))
+  // Izin harus selesai dulu: `pushManager.subscribe` gagal bila diminta sebelum
+  // pengguna menjawab, dan langganan latar belakang tidak akan pernah aktif.
+  const ask = async () => {
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      try {
+        const permission = await Notification.requestPermission()
+        publish({ notifications: permission })
+      } catch {
+        publish({ notifications: notificationState() })
+      }
+    }
+    await syncPushSubscription()
   }
-  void syncPushSubscription()
+  void ask()
   toast.info({
     key: "hazard-watch-enabled",
     title: "Peringatan posisi aktif",
@@ -306,7 +314,12 @@ export function useHazardWatch(): void {
         // Segarkan posisi di server agar push latar belakang tetap relevan.
         const endpoint = await pushEndpoint().catch(() => null)
         if (endpoint) {
-          const zone = await updatePushPosition(endpoint, { lat: position.lat, lon: position.lon }).catch(
+          // Bulatkan sebelum dikirim: server hanya perlu akurasi ~1 km.
+          const coarse = {
+            lat: Math.round(position.lat * 100) / 100,
+            lon: Math.round(position.lon * 100) / 100,
+          }
+          const zone = await updatePushPosition(endpoint, coarse).catch(
             () => null,
           )
           if (zone) saveZone(zone)

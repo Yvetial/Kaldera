@@ -75,9 +75,20 @@ export async function saveStoredPackage(record: StoredPackage): Promise<void> {
   await db.packages.put(record)
 }
 
-export async function deleteStoredPackage(key: string): Promise<void> {
+export async function deleteStoredPackage(key: string): Promise<number> {
+  const record = await db.packages.get(key)
   await db.packages.delete(key)
-  await db.events.where("plan_token").equals(key).delete()
+  const urls = record?.tile_urls ?? []
+  if (!urls.length || typeof caches === "undefined") return 0
+  // Buang tile paket ini dari semua cache agar kuota kembali terpakai.
+  let removed = 0
+  for (const name of await caches.keys()) {
+    const cache = await caches.open(name)
+    for (const url of urls) {
+      if (await cache.delete(url)) removed += 1
+    }
+  }
+  return removed
 }
 
 export async function queueEvent(event: Omit<QueuedEvent, "id" | "attempts" | "last_error">): Promise<number> {

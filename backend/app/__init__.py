@@ -14,7 +14,11 @@ Lapisan keamanan yang dipasang di sini:
 
 from __future__ import annotations
 
+import atexit
 import logging
+import os
+import re
+import sys
 
 from flask import Flask, jsonify, request
 
@@ -32,6 +36,14 @@ SENSITIVE_PREFIXES = (
     "/api/account",
     "/api/push",
 )
+
+
+_PLAN_TOKEN_PATH = re.compile(r"(/api/plans/)[^/]+")
+
+
+def _redacted_path(path: str) -> str:
+    """Sembunyikan token rencana sebelum menulis path ke log."""
+    return _PLAN_TOKEN_PATH.sub(r"\1<token>", path)
 
 
 def create_app(config_object=None) -> Flask:
@@ -57,15 +69,36 @@ def create_app(config_object=None) -> Flask:
 
     register_cli(app)
 
-    if not app.config.get("TESTING"):
+    if not app.config.get("TESTING") and app.config.get("RUN_SCHEDULER", True) and not _running_cli():
         _configure_logging()
         from .magma.poller import start_scheduler
         from .push.dispatch import start_push_scheduler
 
         start_scheduler(app)
         start_push_scheduler(app)
+        # Matikan penjadwal dengan rapi (tunggu job berjalan) saat proses keluar,
+        # supaya siklus tidak terputus di tengah tulis DB atau panggilan jaringan.
+        atexit.register(_shutdown_schedulers, app)
 
     return app
+
+
+def _running_cli() -> bool:
+    """Perintah CLI (init-db, seed, poll-magma) tidak boleh menyalakan penjadwal."""
+    if os.environ.get("FLASK_RUN_FROM_CLI") == "true":
+        return True
+    return bool(sys.argv) and os.path.basename(sys.argv[0]) == "flask"
+
+
+def _shutdown_schedulers(app: Flask) -> None:
+    for key in ("scheduler", "push_scheduler"):
+        scheduler = app.extensions.get(key)
+        if scheduler is None or not getattr(scheduler, "running", False):
+            continue
+        try:
+            scheduler.shutdown(wait=True)
+        except Exception:  # noqa: BLE001 - proses sedang keluar
+            pass
 
 
 def _validate_config(app: Flask) -> None:
@@ -77,9 +110,26 @@ def _validate_config(app: Flask) -> None:
         raise RuntimeError("MAGMA_MODE harus 'mock' atau 'live'.")
 
     if cfg["IS_PRODUCTION"]:
-        if cfg["SECRET_KEY"] == "dev-only-change-me":
+        key = str(cfg["SECRET_KEY"])
+        weak = ("dev-only", "change-me", "ganti-", "rahasia", "secret", "example")
+        if len(key) < 32 or any(marker in key.lower() for marker in weak):
             raise RuntimeError(
-                "SECRET_KEY masih nilai pengembangan. Isi SECRET_KEY acak di .env."
+                "SECRET_KEY produksi lemah. Isi SECRET_KEY acak minimal 32 karakter di .env."
+            )
+        if cfg["MAGMA_MODE"] == "mock" and not cfg.get("ALLOW_MOCK_IN_PRODUCTION"):
+            raise RuntimeError(
+                "MAGMA_MODE=mock tidak boleh di produksi (data contoh terlihat resmi). "
+                "Pakai MAGMA_MODE=live atau set ALLOW_MOCK_IN_PRODUCTION=1 untuk demo."
+            )
+        if cfg.get("AUTO_CREATE_DB"):
+            raise RuntimeError(
+                "AUTO_CREATE_DB harus false di produksi. Jalankan 'flask --app run.py init-db' saat rilis."
+            )
+        if cfg["FORCE_HTTPS"] and int(cfg.get("TRUSTED_PROXY_HOPS", 0)) < 1:
+            raise RuntimeError(
+                "FORCE_HTTPS aktif tanpa TRUSTED_PROXY_HOPS: header X-Forwarded-* akan "
+                "diabaikan sehingga HSTS dan pembatasan per-IP salah. Set TRUSTED_PROXY_HOPS=1 "
+                "di belakang Caddy."
             )
         if "memory" in str(cfg["RATELIMIT_STORAGE_URI"]):
             log.warning(
@@ -171,8 +221,12 @@ def _register_error_handlers(app: Flask) -> None:
         return error("Endpoint tidak ditemukan.", 404)
 
     @app.errorhandler(405)
-    def method_not_allowed(_):
-        return error("Metode tidak diizinkan.", 405)
+    def method_not_allowed(exc):
+        response, status = error("Metode tidak diizinkan.", 405)
+        allow = getattr(exc, "valid_methods", None)
+        if allow:
+            response.headers["Allow"] = ", ".join(sorted(allow))
+        return response, status
 
     @app.errorhandler(413)
     def payload_too_large(_):
@@ -195,7 +249,8 @@ def _register_error_handlers(app: Flask) -> None:
 
     @app.errorhandler(500)
     def internal_error(exc):
-        log.error("Kesalahan server pada %s", request.path, exc_info=exc)
+        # Path bisa memuat token rencana; jangan catat utuh.
+        log.error("Kesalahan server pada %s", _redacted_path(request.path), exc_info=exc)
         return error("Kesalahan server.", 500)
 
 
@@ -215,7 +270,15 @@ def _register_hooks(app: Flask) -> None:
 
         if not response.headers.get("Cache-Control"):
             path = request.path
-            if request.method != "GET" or path.startswith(SENSITIVE_PREFIXES) or path == "/api/health":
+            # Respons galat tidak boleh di-cache publik; `/api/geo` memuat
+            # koordinat pengguna sehingga juga tidak boleh disimpan bersama.
+            if (
+                request.method != "GET"
+                or response.status_code >= 400
+                or path.startswith(SENSITIVE_PREFIXES)
+                or path.startswith("/api/geo")
+                or path == "/api/health"
+            ):
                 response.headers["Cache-Control"] = "no-store"
             else:
                 seconds = int(app.config.get("PUBLIC_CACHE_SECONDS", 60))

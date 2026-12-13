@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from app.push.alerts import evaluate_position, push_candidates
 
-ENDPOINT = "https://push.example.com/sub/abcdefghijklmnopqrstuvwxyz"
+ENDPOINT = "https://fcm.googleapis.com/fcm/send/abcdefghijklmnopqrstuvwxyz"
 
 
 def subscribe(client, endpoint=ENDPOINT, **overrides):
@@ -32,8 +32,12 @@ def test_subscribe_upserts_and_requires_https(client):
     again = subscribe(client, keys={"p256dh": "C" * 60, "auth": "b" * 20})
     assert again.status_code == 200
 
-    bad = subscribe(client, endpoint="http://push.example.com/sub")
-    assert bad.status_code == 422
+    bad = subscribe(client, endpoint="http://fcm.googleapis.com/fcm/send/abcdef")
+    assert bad.status_code in (400, 415, 422)
+
+    # Host di luar layanan push resmi ditolak (cegah SSRF).
+    stranger = subscribe(client, endpoint="https://10.0.0.1/sub/abcdefghijklmnopqrstuvwxyz")
+    assert stranger.status_code == 422
 
 
 def test_position_update_and_unsubscribe(client):

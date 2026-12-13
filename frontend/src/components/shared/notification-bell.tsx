@@ -90,7 +90,7 @@ export function NotificationBell({
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "relative flex size-10 items-center justify-center rounded-lg",
+          "relative flex size-11 items-center justify-center rounded-lg",
           variant === "map"
             ? "text-white/65 hover:bg-white/8 hover:text-white"
             : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",

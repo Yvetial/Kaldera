@@ -1,0 +1,69 @@
+# Operasional KALDERA
+
+Runbook singkat untuk menjalankan API + web di produksi. Semua nilai di sini
+sudah divalidasi kode (`backend/app/__init__.py:_validate_config`), jadi
+konfigurasi yang salah membuat proses menolak start, bukan jalan diam-diam.
+
+## 1. Variabel lingkungan wajib (production)
+
+| Kunci | Nilai | Catatan |
+| --- | --- | --- |
+| `APP_ENV` | `production` | Mengaktifkan seluruh guard. |
+| `SECRET_KEY` | acak ≥32 karakter | `openssl rand -hex 32`. Kunci lemah/marker (`ganti-`, `dev-only`, `secret`, `example`) ditolak. |
+| `MAGMA_MODE` | `live` | `mock` ditolak kecuali `ALLOW_MOCK_IN_PRODUCTION=1` (mis. demo publik). |
+| `MAGMA_APP_ID`, `MAGMA_SECRET_KEY` | kredensial | Wajib bila `live`; tanpa ini hanya cache yang disajikan. |
+| `AUTO_CREATE_DB` | `false` | Skema dibuat lewat `flask --app run.py init-db`. |
+| `TRUSTED_PROXY_HOPS` | `1` | Di belakang Caddy. Wajib ≥1 bila `FORCE_HTTPS=true`. |
+| `FORCE_HTTPS` | `true` | Mengirim HSTS. Redirect HTTP→HTTPS tetap tugas Caddy. |
+| `POLLER_ENABLED` | `true` (worker penjadwal) | Isi cache MAGMA. |
+| `MAINTENANCE_ENABLED` | `true` | Alarm overdue, retensi PII, prune. Jalan tanpa poller. |
+| `RUN_SCHEDULER` | `true` hanya di satu proses | Worker WSGI lain: `false`. |
+| `RATELIMIT_STORAGE_URI` | `redis://…` | Wajib bila >1 proses API; `kaldera-memory://` hanya untuk satu proses. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | kunci + `mailto:` nyata | Tanpa kunci, Web Push mati (endpoint melaporkan `enabled: false`). |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | SMTP nyata | TLS diverifikasi (`ssl.create_default_context`). Kontak yang hanya punya telepon tidak menerima email. |
+| `DATABASE_URL` | `sqlite:///kaldera.db` | Relatif → `backend/instance/kaldera.db` (lokasi kanonik). |
+
+## 2. Urutan rilis
+
+```bash
+pip install -r backend/requirements.txt
+flask --app run.py init-db           # skema; wajib saat AUTO_CREATE_DB=false
+flask --app run.py seed-mountains    # katalog gunung awal (sekali)
+flask --app run.py seed-trails       # jalur awal (sekali)
+# Satu proses memegang penjadwal; tambah worker dengan RUN_SCHEDULER=false.
+gunicorn -w 1 --threads 4 --timeout 120 --chdir backend run:app
+```
+
+Frontend: `cd frontend && npm ci && npm run build`, lalu sajikan `dist/`.
+Service worker dan `index.html` **harus** dikirim dengan `Cache-Control: no-cache`
+dari lapisan edge; aset ber-hash boleh `immutable`.
+
+## 3. Healthcheck
+
+```bash
+curl -fsS http://127.0.0.1:5000/api/health
+```
+
+- HTTP 200 → `status: ok`.
+- HTTP 503 → `status: degraded`. Periksa `database`, `scheduler_missing`, dan
+  `data_freshness.stale` (usia data status gunung melewati `STALE_VOLCANO_SECONDS`).
+- Alarm bila `jobs[].ok=false` atau `magma.login_blocked_for > 0`.
+
+## 4. Backup & restore SQLite
+
+```bash
+sqlite3 backend/instance/kaldera.db ".backup '/backup/kaldera-$(date +%F).db'"
+# Restore: hentikan API, ganti berkas, jalankan `flask --app run.py init-db`,
+# lalu uji `curl -fsS localhost:5000/api/health`.
+```
+
+Jangan menyalin `.db` tanpa `-wal`/`-shm` saat server berjalan.
+
+## 5. Rotasi rahasia
+
+| Rahasia | Efek |
+| --- | --- |
+| `SECRET_KEY` | Semua token pengelola/pendaki tidak valid → pengguna harus masuk ulang. |
+| `MAGMA_SECRET_KEY` | Token MAGMA lama dipakai sampai kedaluwarsa; hapus `MAGMA_TOKEN_FILE` bila ragu. |
+| VAPID | Semua langganan push lama mati; klien berlangganan ulang otomatis saat dibuka (`pushsubscriptionchange`). |
+| SMTP | Tidak ada efek ke data. |

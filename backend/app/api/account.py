@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db, limiter
 from ..models import HikerAccount, HikeRecord
@@ -76,7 +77,12 @@ def register():
         display_name=model.display_name or model.email.split("@")[0],
     )
     db.session.add(account)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Dua pendaftaran bersamaan: yang kalah balapan diberi jawaban tegas.
+        db.session.rollback()
+        return error("Email sudah terdaftar. Silakan masuk.", 409)
 
     return (
         jsonify(
@@ -161,6 +167,17 @@ def upsert_hike():
             return error("Batas jumlah catatan pendakian tercapai.", 409)
         record = HikeRecord(account_id=g.hiker.id, client_record_id=model.client_record_id)
         db.session.add(record)
+        try:
+            # Cek balapan di sini: dua unggahan bersamaan tidak boleh jadi 500.
+            db.session.flush()
+        except IntegrityError:
+            db.session.rollback()
+            record = HikeRecord.query.filter_by(
+                account_id=g.hiker.id, client_record_id=model.client_record_id
+            ).first()
+            if record is None:
+                raise
+            created = False
 
     # Nama gunung/jalur dilengkapi server: pendaki bisa menyimpan tanpa pernah
     # mengunduh paket offline, sedangkan ringkasan summit membutuhkan namanya.

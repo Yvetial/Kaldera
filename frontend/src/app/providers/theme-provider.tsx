@@ -29,6 +29,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     root.classList.toggle("dark", theme === "dark")
     root.style.colorScheme = theme
+    // Status bar PWA mengikuti tema; tanpa ini bilah perangkat tetap gelap
+    // walau aplikasi memakai tema terang.
+    const meta = document.querySelector('meta[name="theme-color"]:not([media])')
+    meta?.setAttribute("content", theme === "dark" ? "#111318" : "#f8f9fa")
     try {
       localStorage.setItem(STORAGE_KEY, theme)
     } catch {

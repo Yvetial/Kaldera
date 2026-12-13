@@ -5,7 +5,6 @@ import { NotificationBell } from "@/components/shared/notification-bell"
 import { useApi } from "@/hooks/use-api"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { loadVolcanoIndex } from "@/services/volcanoes"
-import { loadConditions } from "@/services/trails"
 import { loadVolcanoAnalysis } from "@/services/analysis"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { MagmaLayerLegend } from "@/components/map/magma-layer-control"
@@ -19,7 +18,7 @@ import type { RegionKey } from "@/lib/home-filter"
 import { OverviewMap } from "@/components/map/overview-map"
 import { VolcanoHoverCard } from "@/components/volcano/volcano-hover-card"
 import { LoadingBlock } from "@/components/shared/feedback"
-import type { Conditions, VolcanoAnalysis } from "@/types/api"
+import type { VolcanoAnalysis } from "@/types/api"
 
 type Anchor = { x: number; y: number; width: number; height: number }
 
@@ -67,7 +66,6 @@ export function HomePage() {
   const [pinned, setPinned] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const [anchor, setAnchor] = useState<Anchor | null>(null)
-  const [conditions, setConditions] = useState<Conditions | null>(null)
   const [analysisFor, setAnalysisFor] = useState<{ code: string; data: VolcanoAnalysis | null } | null>(null)
   const [hazardOn, setHazardOn] = useState(false)
   const closeTimer = useRef<number | null>(null)
@@ -99,16 +97,6 @@ export function HomePage() {
 
   const activeCode = pinned ?? hovered ?? selected
   const activeVolcano = activeCode ? volcanoes.find((item) => item.code === activeCode) ?? null : null
-
-  useEffect(() => {
-    const trailId = state.data?.trails?.[0]?.id
-    if (!trailId) return
-    const controller = new AbortController()
-    loadConditions(trailId, { hours: 3 }, controller.signal)
-      .then((payload) => setConditions(payload))
-      .catch(() => setConditions(null))
-    return () => controller.abort()
-  }, [state.data?.trails])
 
   // Panel daftar dan kolom cari tidak dibiarkan terbuka saat pengguna
   // meninggalkan beranda, karena statusnya disimpan di store bersama.
@@ -142,14 +130,20 @@ export function HomePage() {
     if (!activeVolcano) return
     const code = activeVolcano.code
     const controller = new AbortController()
-    loadVolcanoAnalysis(code, { hours: 6, signal: controller.signal })
-      .then((payload) => {
-        if (!controller.signal.aborted) setAnalysisFor({ code, data: payload })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setAnalysisFor({ code, data: null })
-      })
-    return () => controller.abort()
+    // Hover yang cepat tidak boleh menghasilkan satu request per gunung.
+    const timer = window.setTimeout(() => {
+      loadVolcanoAnalysis(code, { hours: 6, signal: controller.signal })
+        .then((payload) => {
+          if (!controller.signal.aborted) setAnalysisFor({ code, data: payload })
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setAnalysisFor({ code, data: null })
+        })
+    }, 200)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
   }, [activeVolcano])
 
   // Diturunkan dari state, bukan state terpisah, agar tidak perlu setState sinkron
@@ -162,7 +156,7 @@ export function HomePage() {
   const magma = useMagmaLayer(hazardOn)
   const hazardFeatures = magma.features
 
-  const weatherClass = conditions?.weather?.class ?? conditions?.gate.weather_class ?? null
+  const weatherClass = analysis?.weather?.class ?? null
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-map text-white">
@@ -296,7 +290,6 @@ export function HomePage() {
             <VolcanoHoverCard
               volcano={activeVolcano}
               trailCount={activeVolcano ? trailCounts.get(activeVolcano.code) ?? 0 : 0}
-              conditions={conditions && activeVolcano && conditions.trail.magma_code === activeVolcano.code ? conditions : null}
               analysis={analysis}
               analysisLoading={analysisLoading}
               anchor={anchor}

@@ -2,12 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
-@import "@fontsource/prompt/400.css";
-@import "@fontsource/prompt/500.css";
-@import "@fontsource/prompt/600.css";
-@import "@fontsource/prompt/700.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/prompt/latin-400.css";
+@import "@fontsource/prompt/latin-500.css";
+@import "@fontsource/prompt/latin-600.css";
+@import "@fontsource/prompt/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -312,6 +312,16 @@
 .maplibregl-ctrl-attrib a {
   color: inherit;
   text-decoration: underline;
+}
+
+/* Kontrol peta bawaan MapLibre 29 px: naikkan ke target sentuh 44 px. */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  background-size: 22px 22px;
 }
 
 @media (max-width: 639px) {

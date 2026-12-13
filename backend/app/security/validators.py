@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from urllib.parse import urlparse
 
 from flask import jsonify, request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -179,6 +180,15 @@ class PushKeys(StrictModel):
     auth: str = Field(min_length=8, max_length=80)
 
 
+# Layanan push resmi peramban: FCM (Chrome/Edge), Mozilla, WNS, Apple.
+PUSH_HOST_SUFFIXES = (
+    "push.apple.com",
+    "push.services.mozilla.com",
+    "fcm.googleapis.com",
+    "notify.windows.com",
+)
+
+
 class PushPoint(StrictModel):
     lat: float = Field(ge=LAT_RANGE[0], le=LAT_RANGE[1])
     lon: float = Field(ge=LNG_RANGE[0], le=LNG_RANGE[1])
@@ -197,6 +207,11 @@ class PushSubscribeInput(StrictModel):
         cleaned = value.strip()
         if not cleaned.startswith("https://"):
             raise ValueError("endpoint harus URL https")
+        host = urlparse(cleaned).hostname or ""
+        if not any(host == suffix or host.endswith(f".{suffix}") for suffix in PUSH_HOST_SUFFIXES):
+            # Hanya layanan push resmi yang boleh: mencegah server dipakai
+            # memanggil host sembarang (SSRF) lewat endpoint palsu.
+            raise ValueError("endpoint bukan layanan push yang dikenal")
         return cleaned
 
 
