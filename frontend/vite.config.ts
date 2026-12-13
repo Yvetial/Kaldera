@@ -99,6 +99,10 @@ export default defineConfig({
             urlPattern: ({ url }) =>
               url.pathname.startsWith("/api/") &&
               !url.pathname.startsWith("/api/terrain/") &&
+              // Koordinat pengguna dan status kesehatan tidak boleh tersimpan
+              // di cache perangkat.
+              !url.pathname.startsWith("/api/geo") &&
+              url.pathname !== "/api/health" &&
               !/^\/api\/(plans|manager|sos|auth|push|account)/.test(url.pathname),
             handler: "NetworkFirst",
             options: {
