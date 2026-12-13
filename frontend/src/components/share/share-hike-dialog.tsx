@@ -67,11 +67,11 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
         setStatus({ tone: "info", text: "Kartu dibagikan." })
       } else {
         download(blob, fileName(data, variant))
-        setStatus({ tone: "info", text: "Perangkat belum mendukung bagikan langsung, PNG diunduh." })
+        setStatus({ tone: "info", text: "Bagikan langsung tidak didukung, PNG diunduh." })
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return
-      setStatus({ tone: "error", text: "Gagal membagikan kartu. Coba unduh PNG." })
+      setStatus({ tone: "error", text: "Gagal membagikan. Coba unduh PNG." })
     } finally {
       setBusy(false)
     }
@@ -95,9 +95,9 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
   const copyCaption = async () => {
     try {
       await navigator.clipboard.writeText(caption)
-      setStatus({ tone: "info", text: "Caption disalin." })
+      setStatus({ tone: "info", text: "Teks disalin." })
     } catch {
-      setStatus({ tone: "error", text: "Clipboard tidak tersedia." })
+      setStatus({ tone: "error", text: "Papan klip tidak tersedia." })
     }
   }
 
@@ -112,8 +112,7 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
         <DialogHeader>
           <DialogTitle>Bagikan pendakian</DialogTitle>
           <DialogDescription>
-            Latar kartu adalah peta relief gunung yang didaki; garis oranye adalah jejak GPS perangkat.
-            Bila tile medan tidak dapat dimuat (luring), kartu memakai pola kontur.
+            Kartu memuat peta relief gunung dan garis jejak GPS. Bila peta gagal dimuat, kartu memakai pola kontur.
           </DialogDescription>
         </DialogHeader>
 
@@ -136,10 +135,6 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
           <ShareCardPreview data={data} variant={variant} canvasRef={canvasRef} />
         </div>
 
-        <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
-          Indikator risiko cuaca &amp; medan (analisis internal KALDERA). Bukan status resmi PVMBG.
-        </p>
-
         {status ? (
           <p
             role="status"
@@ -161,7 +156,7 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
         </div>
         <Button variant="ghost" size="sm" onClick={copyCaption} className="justify-start text-muted-foreground">
           <Link2 className="size-3.5" aria-hidden="true" />
-          Salin caption
+          Salin teks
         </Button>
       </DialogContent>
     </Dialog>

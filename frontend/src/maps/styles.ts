@@ -10,7 +10,7 @@ const TILES = "https://tiles.openfreemap.org/planet"
 const HILLSHADE_TILES = "https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"
 
 const attribution =
-  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Tiles OpenFreeMap'
+  '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · OpenFreeMap'
 
 function baseSources(): StyleSpecification["sources"] {
   return {

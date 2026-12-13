@@ -36,7 +36,7 @@ export function ManagerDashboardPage() {
         <div className={cn(CARD, "p-5")}>
           <Shield className="size-6 text-muted-foreground" aria-hidden="true" />
           <h1 className="mt-2 text-lg font-semibold">Sesi pengelola tidak aktif</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Masuk kembali untuk membuka dashboard. Backend tetap memvalidasi setiap permintaan.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Masuk kembali untuk membuka dashboard.</p>
           <Button className="mt-3" onClick={() => navigate("/pengelola/masuk", { replace: true })}>Masuk pengelola</Button>
         </div>
       </div>
@@ -81,9 +81,9 @@ export function ManagerDashboardPage() {
 
   const tiles: { label: string; value: number; icon: typeof Shield; tone?: "warning" | "danger" }[] = [
     { label: "Gunung", value: counts.volcanoes, icon: Shield },
-    { label: "Gunung stale", value: counts.volcanoes_stale, icon: TriangleAlert, tone: counts.volcanoes_stale ? "warning" : undefined },
+    { label: "Gunung data lama", value: counts.volcanoes_stale, icon: TriangleAlert, tone: counts.volcanoes_stale ? "warning" : undefined },
     { label: "Rencana aktif", value: counts.active_plans, icon: Users },
-    { label: "Overdue", value: counts.overdue_plans, icon: Clock3, tone: counts.overdue_plans ? "warning" : undefined },
+    { label: "Terlambat", value: counts.overdue_plans, icon: Clock3, tone: counts.overdue_plans ? "warning" : undefined },
     { label: "SOS terbuka", value: counts.sos_open, icon: Radio, tone: counts.sos_open ? "danger" : undefined },
     { label: "Peringatan", value: counts.alerts, icon: AlertTriangle },
   ]
@@ -96,13 +96,13 @@ export function ManagerDashboardPage() {
       <header className={cn(CARD, "p-4")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={EYEBROW}>DASHBOARD PENGELOLA</p>
-            <p className="mt-1 text-xl font-semibold leading-tight sm:text-2xl">Operasi jalur dan sesi aktif</p>
+            <p className={EYEBROW}>PENGELOLA</p>
+            <p className="mt-1 text-xl font-semibold leading-tight sm:text-2xl">Jalur dan sesi aktif</p>
             <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
               <span className="truncate">{overview.manager.email}</span>
               <span aria-hidden="true">·</span>
               <span className="min-w-0 break-words">
-                cakupan {overview.manager.volcano_codes.length ? overview.manager.volcano_codes.join(", ") : "semua gunung"}
+                wilayah {overview.manager.volcano_codes.length ? overview.manager.volcano_codes.join(", ") : "semua gunung"}
               </span>
             </p>
           </div>
@@ -153,11 +153,10 @@ export function ManagerDashboardPage() {
         <div className="mt-3 flex items-start gap-2 rounded-2xl border border-status-2/40 bg-status-2/10 p-3 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-status-2" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="font-medium">Data resmi belum segar untuk {counts.volcanoes_stale} gunung</p>
+            <p className="font-medium">Data resmi belum diperbarui untuk {counts.volcanoes_stale} gunung</p>
             <p className="mt-0.5 break-words text-xs text-muted-foreground">
               Kode: {overview.stale_volcano_codes.slice(0, 24).join(", ")}
-              {overview.stale_volcano_codes.length > 24 ? `, +${overview.stale_volcano_codes.length - 24}` : ""}.
-              Jangan menyebut data ini terkini ke pengguna.
+              {overview.stale_volcano_codes.length > 24 ? ` (+${overview.stale_volcano_codes.length - 24} lainnya)` : ""}
             </p>
           </div>
         </div>
@@ -174,7 +173,7 @@ export function ManagerDashboardPage() {
             <span className="shrink-0 font-mono text-[0.625rem] text-muted-foreground">{counts.sos_open}</span>
           </div>
           {counts.sos_open === 0 ? (
-            <p className="px-3.5 py-4 text-sm text-muted-foreground">Tidak ada SOS terbuka.</p>
+            <p className="px-3.5 py-4 text-sm text-muted-foreground">Belum ada laporan.</p>
           ) : (
             <SosList token={overview.manager.email} busy={busy} onClose={closeSos} />
           )}
@@ -199,12 +198,12 @@ export function ManagerDashboardPage() {
                         <p className="truncate text-[0.6875rem] text-muted-foreground">{plan.trail?.name ?? "Jalur tidak tersedia"}</p>
                       </div>
                       <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[0.5625rem]", plan.status === "overdue" ? "border-status-4/40 text-status-4" : "border-status-1/40 text-status-1")}>
-                        {plan.status}
+                        {plan.status === "overdue" ? "terlambat" : plan.status === "active" ? "aktif" : plan.status}
                       </span>
                     </div>
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.625rem] text-muted-foreground">
-                      <div className="min-w-0"><dt className="sr-only">Mulai</dt><dd className="truncate">Mulai {formatDateTime(plan.start_at)}</dd></div>
-                      <div className="min-w-0"><dt className="sr-only">Batas</dt><dd className="truncate">Batas {formatDateTime(plan.deadline)}</dd></div>
+                      <div className="min-w-0"><dt>Mulai</dt><dd className="truncate">{formatDateTime(plan.start_at)}</dd></div>
+                      <div className="min-w-0"><dt>Batas</dt><dd className="truncate">{formatDateTime(plan.deadline)}</dd></div>
                       <div className="col-span-2 flex min-w-0 items-start gap-1">
                         <MapPin className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 break-words">
@@ -217,7 +216,7 @@ export function ManagerDashboardPage() {
                 ))}
               </ul>
             ) : (
-              <div className="p-4"><EmptyState title="Tidak ada sesi aktif" description="Belum ada rencana aktif dalam cakupan pengelola." icon={<Users className="size-4" />} /></div>
+              <div className="p-4"><EmptyState title="Belum ada rencana aktif" description="Rencana dalam wilayah Anda akan tampil di sini." icon={<Users className="size-4" />} /></div>
             )}
           </section>
 
@@ -268,7 +267,7 @@ export function ManagerDashboardPage() {
           </section>
 
           <p className="px-1 text-[0.625rem] text-muted-foreground">
-            Waktu server {formatDateTime(overview.server_time)}. Posisi terakhir bukan pelacakan real-time; selalu cantumkan waktunya.
+            Waktu server {formatDateTime(overview.server_time)}. Posisi terakhir bukan posisi langsung; sebutkan waktunya.
           </p>
         </div>
       </div>
@@ -280,7 +279,7 @@ function SosList({ token, busy, onClose }: { token: string; busy: number | null;
   const state = useApi(`manager-sos:${token}`, (signal) => managerSos(signal))
   if (state.loading) return <div className="p-3"><LoadingBlock rows={2} label="Memuat SOS" /></div>
   if (state.error) return <div className="p-3"><ErrorState message={state.error.message} onRetry={state.reload} /></div>
-  if (!state.data?.length) return <p className="px-3.5 py-4 text-sm text-muted-foreground">Tidak ada SOS dalam daftar.</p>
+  if (!state.data?.length) return <p className="px-3.5 py-4 text-sm text-muted-foreground">Belum ada laporan.</p>
   return (
     <ul className="divide-y divide-border/60">
       {state.data.map((event) => (

@@ -9,7 +9,7 @@ export function NotFoundPage() {
       </span>
       <h1 className="mt-3 text-2xl font-semibold">Halaman tidak ditemukan</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Tautan mungkin salah atau halaman sudah dipindahkan. Kembali ke peta status gunung untuk memulai lagi.
+        Tautan salah atau halaman sudah dipindahkan.
       </p>
       <Link to="/" className="mt-4 inline-flex min-h-10 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">
         Kembali ke beranda

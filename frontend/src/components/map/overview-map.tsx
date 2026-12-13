@@ -324,7 +324,7 @@ export function OverviewMap({
         <div className="pointer-events-none absolute inset-0 map-grain">
           <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(to_right,var(--map-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--map-line)_1px,transparent_1px)] [background-size:12.5%_16.6%]" />
           <p className="absolute bottom-4 left-3 rounded bg-map-deep/85 px-2 py-1 text-[0.6875rem] text-white/65">
-            Peta tile tidak tersedia. Marker memakai proyeksi ringkas, bukan peta topografi.
+            Peta tidak dapat dimuat. Penanda memakai posisi perkiraan.
           </p>
         </div>
       ) : null}
@@ -431,7 +431,7 @@ export function OverviewMap({
           className="pointer-events-none absolute left-0 top-0 z-20 hidden rounded-md border border-white/15 bg-map-deep/90 px-2 py-1 text-[0.625rem] text-white/70 shadow-lg lg:block"
           style={{ transform: "translate3d(-9999px, -9999px, 0)" }}
         >
-          Hover gunung untuk ringkasan · Klik untuk detail
+          Klik gunung untuk detail
         </div>
       ) : null}
 

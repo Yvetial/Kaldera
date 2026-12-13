@@ -160,7 +160,7 @@ export function PlanPage() {
                 <p className="truncate text-[0.625rem] text-muted-foreground">
                   {latest
                     ? `${latest.mountain} · mulai ${formatDateTime(latest.start_at)}`
-                    : "Rencana yang Anda buat muncul di sini, hanya di perangkat ini."}
+                    : "Rencana yang Anda buat muncul di sini."}
                 </p>
               </div>
               {saved.length ? (
@@ -182,7 +182,7 @@ export function PlanPage() {
                   className="flex min-h-11 w-full items-center justify-between gap-2 border-t border-border/70 px-3.5 py-2 text-[0.6875rem] text-muted-foreground hover:bg-accent/40"
                 >
                   <span>
-                    {saved.length} rencana di perangkat · token adalah kunci akses, jangan dibagikan
+                    {saved.length} rencana tersimpan di perangkat ini
                   </span>
                   <ChevronDown
                     className={cn("size-3.5 shrink-0 transition-transform", savedOpen && "rotate-180")}
@@ -199,7 +199,7 @@ export function PlanPage() {
                           </span>
                           <span className="block truncate text-[0.625rem] text-muted-foreground">
                             {plan.mountain} · {formatDateTime(plan.start_at)}
-                            {plan.closed_at ? " · ditutup, riwayat bisa disimpan" : ""}
+                            {plan.closed_at ? " · ditutup · riwayat di akun" : ""}
                           </span>
                         </Link>
                         {plan.closed_at && !hikeSyncedAt(plan.token) && readCachedTrack<unknown>(plan.token).length >= 2 ? (
@@ -215,7 +215,7 @@ export function PlanPage() {
                                 navigate(0)
                               }
                             }}
-                            aria-label={`Sinkronkan riwayat ${plan.hiker_name} ke akun`}
+                            aria-label={`Kirim riwayat ${plan.hiker_name} ke akun`}
                             className="flex size-11 shrink-0 items-center justify-center rounded-lg text-primary-ink hover:bg-accent"
                           >
                             <CloudUpload className="size-3.5" aria-hidden="true" />
@@ -284,7 +284,7 @@ export function PlanPage() {
                         <option value="">Pilih gunung</option>
                         {(indexState.data?.volcanoes ?? []).map((item) => (
                           <option key={item.code} value={item.code}>
-                            {item.name} — {item.level_label}
+                            {item.name} · {item.level_label}
                           </option>
                         ))}
                       </select>
@@ -313,7 +313,7 @@ export function PlanPage() {
                         </p>
                       ) : null}
                       {!trailsState.loading && volcano && !trailsState.data?.length ? (
-                        <p className="text-xs text-muted-foreground">Gunung ini belum memiliki jalur terkurasi.</p>
+                        <p className="text-xs text-muted-foreground">Gunung ini belum memiliki data jalur.</p>
                       ) : null}
                     </div>
                   </div>
@@ -323,7 +323,7 @@ export function PlanPage() {
                     <LevelBadge level={volcano.level} label={volcano.level_label} size="sm" />
                     {trail?.data_source.toLowerCase().includes("contoh") ? (
                       <span className="rounded border border-status-3/40 bg-status-3/10 px-1.5 py-0.5 text-[0.625rem]">
-                        Jalur contoh — bukan jalur resmi
+                        Jalur contoh, bukan jalur resmi
                       </span>
                     ) : null}
                   </div>
@@ -484,8 +484,7 @@ export function PlanPage() {
               <GearChecklist className="rounded-2xl" />
 
               <p className="text-center text-[0.625rem] leading-relaxed text-muted-foreground lg:hidden">
-                Rencana bukan izin berangkat; status resmi MAGMA tetap acuan. Token rencana dibuat server dan hanya
-                disimpan di perangkat ini.
+                Rencana bukan izin berangkat; status resmi MAGMA tetap acuan.
               </p>
             </div>
 
@@ -499,8 +498,7 @@ export function PlanPage() {
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
               <p className="text-center text-[0.625rem] leading-relaxed text-muted-foreground">
-                Rencana bukan izin berangkat; status resmi MAGMA tetap acuan. Token rencana dibuat server dan hanya
-                disimpan di perangkat ini.
+                Rencana bukan izin berangkat; status resmi MAGMA tetap acuan.
               </p>
             </div>
           </form>

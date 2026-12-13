@@ -54,7 +54,7 @@ export function TrailPreview({ trail, mountain, className, fill = false }: Trail
         <div className="min-w-0">
           <h2 id="route-preview-title" className="text-sm font-semibold">Peta jalur</h2>
           <p className="truncate text-[0.6875rem] text-muted-foreground">
-            {trail ? `${trail.name} · geometri jalur` : "Pilih jalur untuk melihat peta, geometri, dan titik keputusan"}
+            {trail ? `${trail.name} · profil jalur` : "Pilih jalur untuk melihat peta dan profil jalur."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -71,11 +71,11 @@ export function TrailPreview({ trail, mountain, className, fill = false }: Trail
       >
         {!trail || !mountain ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            Pilih gunung dan jalur untuk menampilkan peta 2D/3D beserta geometri jalur.
+            Pilih gunung dan jalur untuk menampilkan peta.
           </div>
         ) : !hasGeometry ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            Jalur ini belum punya geometri terpetakan. Data jalur contoh tidak digambar di peta.
+            Jalur ini belum punya rute di peta.
           </div>
         ) : view === "2d" && detail ? (
           <TrailMap
@@ -114,8 +114,8 @@ export function TrailPreview({ trail, mountain, className, fill = false }: Trail
 
       {trail ? (
         <p className="shrink-0 border-t border-border/70 px-3.5 py-1.5 text-[0.625rem] leading-relaxed text-muted-foreground">
-          Jarak {trail.distance_km != null ? `${trail.distance_km} km` : "—"} · tanjakan{" "}
-          {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"} · sumber: {trail.data_source}
+          Jarak {trail.distance_km != null ? `${trail.distance_km} km` : "-"} · tanjakan{" "}
+          {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"} · sumber: {trail.data_source}
           {trail.verified_at ? ` · diverifikasi ${trail.verified_at}` : " · belum diverifikasi"}
         </p>
       ) : null}

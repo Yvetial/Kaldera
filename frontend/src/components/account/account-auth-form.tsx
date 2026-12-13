@@ -131,8 +131,7 @@ export function AccountAuthForm({
       </form>
 
       <p className="mt-4 text-[0.625rem] leading-relaxed text-muted-foreground">
-        Akun hanya menyimpan riwayat pendakian Anda. Data status gunung tetap berasal dari
-        MAGMA PVMBG dan tidak dipengaruhi akun ini.
+        Akun hanya menyimpan riwayat pendakian. Status gunung tetap dari MAGMA PVMBG.
       </p>
     </div>
   )

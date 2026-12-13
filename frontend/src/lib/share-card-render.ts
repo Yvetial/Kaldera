@@ -1,5 +1,5 @@
 import type { ShareCardData, ShareCardVariant } from "@/lib/share-card"
-import { HYPOTHERMIA_DISCLAIMER, formatCardDate, formatCardDuration, mountainLabel } from "@/lib/share-card"
+import { formatCardDate, formatCardDuration, mountainLabel } from "@/lib/share-card"
 import { renderMapSnapshot } from "@/lib/share-map"
 
 export const SHARE_CARD_SIZES: Record<ShareCardVariant, { width: number; height: number }> = {
@@ -364,22 +364,6 @@ function drawFooter(ctx: CanvasRenderingContext2D, width: number, height: number
   ctx.textBaseline = "alphabetic"
   setFont(ctx, 500, 19)
   ctx.fillStyle = "rgba(248,249,250,.46)"
-  const maxWidth = width - 112 - 150
-  const words = HYPOTHERMIA_DISCLAIMER.split(" ")
-  let line = ""
-  let y = baseline - 22
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word
-    if (ctx.measureText(next).width > maxWidth && line) {
-      ctx.fillText(line, 56, y)
-      line = word
-      y += 24
-    } else {
-      line = next
-    }
-  }
-  if (line) ctx.fillText(line, 56, y)
-
   setFont(ctx, 700, 19, 1.2)
   ctx.fillStyle = "rgba(248,249,250,.72)"
   ctx.textAlign = "right"
@@ -490,7 +474,7 @@ function distanceValue(km: number): string {
 }
 
 function climbValue(metres: number | null): string {
-  if (!metres || !Number.isFinite(metres)) return "—"
+  if (!metres || !Number.isFinite(metres)) return "-"
   return `+${new Intl.NumberFormat("id-ID").format(Math.round(metres))}`
 }
 

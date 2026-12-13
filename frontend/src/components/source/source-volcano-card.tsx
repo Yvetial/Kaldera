@@ -70,54 +70,54 @@ export function SourceVolcanoCard({
       <div className="space-y-3 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         <ul className="grid gap-x-7 gap-y-2.5 text-sm leading-relaxed text-muted-foreground sm:grid-cols-2">
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Status <strong className="font-semibold text-foreground">{statusText}</strong>, berlaku sejak {formatDate(volcano.level_since)}</span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Elevasi <strong className="font-semibold text-foreground">{elevation} mdpl</strong></span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Koordinat <strong className="font-semibold text-foreground">{lat}, {lon}</strong></span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Kabupaten/Kota: <strong className="font-semibold text-foreground">{raw.ga_kab_gapi ?? "tidak tercatat"}</strong></span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Sumber data: <strong className="font-semibold text-foreground">MAGMA (ESDM)</strong></span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
-            <span>Snapshot diambil {formatDate(volcano.fetched_at)}, pukul {formatTime(volcano.fetched_at)} WIB</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
+            <span>Data diambil {formatDate(volcano.fetched_at)}, pukul {formatTime(volcano.fetched_at)} WIB</span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
             <span>Peringatan VONA: <strong className="font-semibold text-foreground">{raw.has_vona ? "tersedia" : "tidak tercatat"}</strong></span>
           </li>
           <li className="flex gap-2.5">
-            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>—</span>
-            <span>Pemetaan level: <strong className="font-semibold text-foreground">tidak diubah</strong></span>
+            <span aria-hidden="true" className="font-bold" style={{ color: meta.color }}>•</span>
+            <span>Level mengikuti <strong className="font-semibold text-foreground">MAGMA</strong></span>
           </li>
         </ul>
 
         {varRows.length ? (
           <details className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
             <summary className="cursor-pointer text-xs text-muted-foreground">
-              Catatan VAR terakhir (nilai mentah, {varRows.length} laporan)
+              Catatan VAR terakhir ({varRows.length} laporan)
             </summary>
             <ul className="mt-2 space-y-1.5">
               {varRows.slice(0, 3).map((row, index) => (
                 <li key={row.noticenumber ?? index} className="rounded border border-border/60 bg-card/60 p-2 text-[0.6875rem]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono">{row.noticenumber ?? "—"}</span>
-                    <span className="text-muted-foreground">{row.tanggal ?? "—"}</span>
-                    <span className="ml-auto font-mono">level {row.level ?? "—"}</span>
+                    <span className="font-mono">{row.noticenumber ?? "-"}</span>
+                    <span className="text-muted-foreground">{row.tanggal ?? "-"}</span>
+                    <span className="ml-auto font-mono">level {row.level ?? "-"}</span>
                   </div>
                   <p className="mt-1 line-clamp-2 whitespace-pre-line text-muted-foreground">
-                    {row.recommendation_raw?.trim() || "Teks rekomendasi tidak tersedia."}
+                    {row.recommendation_raw?.trim() || "Rekomendasi belum tersedia."}
                   </p>
                 </li>
               ))}
@@ -128,7 +128,7 @@ export function SourceVolcanoCard({
         <div className="flex flex-wrap items-start justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground">
           <p className="flex items-start gap-1.5">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            <span>Label visual KALDERA — nilai sumber (MAGMA) tetap yang otoritatif</span>
+            <span>Label visual dari KALDERA; nilai resmi dari MAGMA.</span>
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <PhotoCredit code={volcano.code} className="text-[0.625rem] text-muted-foreground" />

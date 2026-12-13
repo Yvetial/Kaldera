@@ -308,7 +308,7 @@ def trail_conditions(trail_id: int):
         except WeatherError as exc:
             weather_error = str(exc)
     else:
-        weather_error = "Fitur cuaca dimatikan (WEATHER_ENABLED=false)."
+        weather_error = "Data cuaca belum tersedia."
 
     gate = evaluate(
         level=volcano.level if volcano else None,

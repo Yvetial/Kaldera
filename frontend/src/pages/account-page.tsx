@@ -51,7 +51,7 @@ type Tab = "ringkasan" | "summit" | "jalur" | "riwayat" | "lainnya"
 // atau favorit karena backend tidak menyimpannya.
 const DESKTOP_TABS: { id: Tab; label: string }[] = [
   { id: "ringkasan", label: "Ringkasan" },
-  { id: "summit", label: "Gunung disummit" },
+  { id: "summit", label: "Gunung didaki" },
   { id: "jalur", label: "Jalur didaki" },
   { id: "riwayat", label: "Riwayat" },
 ]
@@ -158,16 +158,16 @@ export function AccountPage() {
       : "12 minggu terakhir"
 
   // Elevasi baru muncul setelah katalog jalur termuat; selama itu jangan
-  // tampilkan "—" yang berarti "tidak ada data".
+  // tampilkan "-" yang berarti "tidak ada data".
   const elevationPending = trailsState.loading || (trailsState.data === null && trailIds !== "")
   const elevator = (totals: HikeTotals) =>
-    elevationPending ? "…" : totals.elevationHikes ? `${formatNumber(totals.elevationM, 0)} m` : "—"
+    elevationPending ? "…" : totals.elevationHikes ? `${formatNumber(totals.elevationM, 0)} m` : "-"
 
   const elevationNote =
     rangeTotals.hikes === 0
       ? null
       : rangeTotals.elevationHikes === 0
-        ? "Elevasi tidak tersedia: tidak ada jalur katalog yang cocok dengan riwayat ini."
+        ? "Tidak ada jalur katalog yang cocok dengan riwayat ini."
         : rangeTotals.elevationHikes < rangeTotals.hikes
           ? `${rangeTotals.elevationHikes} dari ${rangeTotals.hikes} pendakian punya data elevasi jalur.`
           : "Elevasi dari profil jalur katalog, bukan dari GPS perangkat."
@@ -258,8 +258,8 @@ export function AccountPage() {
           <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">AKUN PENDAKI</p>
           <h1 className="mt-1 text-2xl font-semibold">Akun pendaki</h1>
           <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
-            Riwayat pendakian dari mode offline, statistik ringkas, dan pengaturan notifikasi
-            perangkat. Statistik dihitung hanya dari riwayat yang benar-benar tersinkron.
+            Riwayat pendakian, statistik, dan pengaturan notifikasi perangkat. Angka dihitung dari
+            riwayat yang sudah terkirim.
           </p>
         </header>
       ) : (
@@ -326,14 +326,14 @@ export function AccountPage() {
                 <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
                   <Tile label="Jarak" value={`${formatNumber(weekTotals.distanceKm, 1)} km`} />
                   <Tile label="Waktu" value={compactDuration(weekTotals.durationMin)} />
-                  <Tile label="Elevasi gain" value={elevator(weekTotals)} />
+                  <Tile label="Elevasi" value={elevator(weekTotals)} />
                 </dl>
                 <WeekSparkline buckets={weekBuckets(hikes, ascents, 12, now)} className="mt-3" />
                 <details className="mt-2 text-[0.6875rem] text-muted-foreground">
                   <summary className="cursor-pointer">Catatan angka</summary>
                   <p className="mt-1 leading-relaxed">
-                    Elevasi berasal dari profil jalur katalog; pendakian tanpa jalur dikenal tidak
-                    dihitung. Jarak dan waktu diambil dari riwayat tersimpan.
+                    Elevasi dari profil jalur katalog; pendakian tanpa jalur dikenal tidak dihitung.
+                    Jarak dan waktu dari riwayat tersimpan.
                   </p>
                 </details>
               </section>
@@ -390,8 +390,8 @@ export function AccountPage() {
                 <TrainingDots hikes={hikes} now={now} className="mt-3" />
                 {hikes.length ? null : (
                   <p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-                    Belum ada riwayat tersinkron. Selesai mendaki di mode offline, lalu tekan “Simpan
-                    ke akun”. Riwayat akan dikirim otomatis saat jaringan tersedia.
+                    Belum ada riwayat. Setelah mendaki, tekan “Simpan ke akun”; riwayat terkirim
+                    otomatis saat jaringan tersedia.
                   </p>
                 )}
               </section>
@@ -405,9 +405,8 @@ export function AccountPage() {
           <div className="space-y-3.5">
             <SummitSummary hikes={hikes} volcanoes={volcanoes} />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Pencocokan memakai nama gunung pada riwayat terhadap katalog MAGMA; gunung yang tidak
-              dikenal tidak dihitung. KALDERA tidak menambahkan klaim puncak yang tidak ada di
-              riwayat.
+              Nama gunung pada riwayat dicocokkan dengan katalog MAGMA; gunung yang tidak dikenal
+              tidak dihitung.
             </p>
           </div>
         ) : null}
@@ -416,8 +415,8 @@ export function AccountPage() {
           <div className="space-y-3.5">
             <TrailVisits hikes={hikes} />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Daftar ini dihitung dari riwayat pendakian, bukan penanda favorit. Nama jalur berasal
-              dari rencana yang Anda pakai saat mendaki.
+              Dihitung dari riwayat pendakian, bukan penanda favorit. Nama jalur dari rencana yang
+              Anda pakai saat mendaki.
             </p>
           </div>
         ) : null}
@@ -441,8 +440,7 @@ export function AccountPage() {
             <SummitSummary hikes={hikes} volcanoes={volcanoes} variant="panel" />
             <TrailVisitsPanel hikes={hikes} />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              KALDERA belum menyimpan fitur sosial (mengikuti/pengikut), lencana, atau penanda jalur
-              favorit, jadi bagian itu tidak ditampilkan di sini.
+              KALDERA belum menyimpan fitur sosial, lencana, atau penanda jalur favorit.
             </p>
           </div>
         ) : null}
@@ -509,8 +507,8 @@ function PromoCard({ hikes, onOpenTrails }: { hikes: HikeRecord[]; onOpenTrails:
             Peta jejak pendakian
           </h2>
           <p className="mt-1 max-w-[52ch] text-xs leading-relaxed text-muted-foreground">
-            Visualisasi jalur dari seluruh riwayat mode offline Anda. Titik jejak diambil sampel dan
-            tetap di perangkat ini — tidak ada jejak yang dikirim keluar dari akun Anda.
+            Jalur dari seluruh riwayat mode pendakian Anda. Titik jejak tetap di perangkat ini,
+            tidak keluar dari akun.
           </p>
           <button
             type="button"
@@ -530,7 +528,7 @@ function PromoCard({ hikes, onOpenTrails }: { hikes: HikeRecord[]; onOpenTrails:
       </div>
       <TrackHeatmap hikes={hikes} className="mt-4" />
       <p className="mt-2 text-[0.6875rem] text-muted-foreground">
-        <span className="tabular">{count}</span> pendakian tersinkron menjadi sumber peta ini.
+        <span className="tabular">{count}</span> pendakian menjadi sumber peta ini.
       </p>
     </section>
   )
@@ -650,8 +648,8 @@ function StatsCard({
         className="mt-3 border-t border-border pt-3"
       />
       <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
-        Elevasi dijumlahkan dari profil jalur katalog untuk pendakian yang jalurnya dikenal
-        ({allTotals.elevationHikes} dari {allTotals.hikes}), bukan dari GPS perangkat.
+        Elevasi dari profil jalur katalog untuk pendakian yang jalurnya dikenal (
+        {allTotals.elevationHikes} dari {allTotals.hikes}), bukan dari GPS perangkat.
       </p>
     </section>
   )
@@ -690,7 +688,7 @@ function SummitTile({ summits, total }: { summits: number; total: number }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="summit-tile-title">
       <h2 id="summit-tile-title" className="text-[0.8125rem] font-semibold">
-        Gunung disummit
+        Gunung didaki
       </h2>
       <svg viewBox="0 0 48 48" className="mt-3 size-12" role="img" aria-label={`${summits} dari ${total} gunung`}>
         <circle cx="24" cy="24" r={radius} fill="none" stroke="var(--border)" strokeWidth="4" />
@@ -731,13 +729,13 @@ function ElevationTile({
         Total elevasi
       </h2>
       <p className="mt-3 font-mono text-xl font-semibold tabular text-primary-ink">
-        {pending ? "…" : known ? `${formatNumber(metres, 0)} m` : "—"}
+        {pending ? "…" : known ? `${formatNumber(metres, 0)} m` : "-"}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
         {pending
           ? "Memuat profil jalur…"
           : known
-            ? `Dari ${known} dari ${hikes} pendakian`
+            ? `${known} dari ${hikes} pendakian berdata elevasi`
             : "Belum ada jalur katalog yang cocok"}
       </p>
     </section>
@@ -759,14 +757,14 @@ function PendingCard({
     <section className="rounded-2xl border border-status-2/40 bg-status-2/[0.07] p-4" aria-labelledby="pending-title">
       <h2 id="pending-title" className="flex items-center gap-2 text-sm font-semibold">
         <CloudUpload className="size-4" aria-hidden="true" />
-        <span className="tabular">{pending.length}</span> riwayat menunggu sinkron
+        <span className="tabular">{pending.length}</span> riwayat menunggu dikirim
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {online ? "Jaringan tersedia — kirim sekarang." : "Akan dikirim otomatis saat jaringan kembali."}
+        {online ? "Jaringan tersedia, kirim sekarang." : "Akan dikirim otomatis saat jaringan kembali."}
       </p>
       <Button className="mt-3 min-h-11 rounded-xl px-3.5" variant="outline" onClick={onSync} disabled={syncing || !online}>
         <RefreshCw className={syncing ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden="true" />
-        Sinkronkan sekarang
+        Kirim sekarang
       </Button>
     </section>
   )

@@ -63,8 +63,7 @@ export function SourceCardStack({
   return (
     <div className={cn("flex flex-col", className)}>
       <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-        Geser kartu untuk melihat gunung lain. Satu tumpukan = satu gunung, kartu di belakang
-        mengintip sebagai petunjuk.
+        Kartu depan adalah gunung aktif; kartu di belakang jadi petunjuk.
       </p>
 
       <div
@@ -179,7 +178,7 @@ export function SourceCardStack({
             {index + 1} / {count}
           </p>
         ) : null}
-        <p className="text-[0.6875rem] text-muted-foreground">← Geser untuk gunung lain →</p>
+        <p className="text-[0.6875rem] text-muted-foreground">Geser untuk ganti gunung</p>
       </div>
     </div>
   )

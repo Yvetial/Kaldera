@@ -27,8 +27,7 @@ export function SignInPage() {
 
       <h1 className="text-xl font-semibold">Masuk atau daftar</h1>
       <p className="mt-1 max-w-[60ch] text-sm text-muted-foreground">
-        Akun menyimpan riwayat pendakian Anda dari mode offline, lalu bisa dibuka kembali
-        dari perangkat lain.
+        Riwayat dari mode pendakian tersimpan di akun, bisa dibuka dari perangkat lain.
       </p>
 
       <div className="mt-5">

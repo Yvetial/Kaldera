@@ -145,7 +145,7 @@ def _deliver_sos_sync(plan: HikePlan, event: SosEvent) -> bool:
         return False
     return send_email(
         plan.contact_email,
-        f"[KALDERA] SOS — {plan.hiker_name or 'pendaki'}",
+        f"[KALDERA] SOS: {plan.hiker_name or 'pendaki'}",
         _sos_body(plan, event),
     )
 

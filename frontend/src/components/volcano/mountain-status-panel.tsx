@@ -27,7 +27,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
           <div className="min-w-0 flex-1">
             <p className="text-2xl font-semibold leading-tight">{volcano.level_label}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Berlaku sejak {formatDate(volcano.level_since)} · diteruskan apa adanya dari sumber
+              Berlaku sejak {formatDate(volcano.level_since)}
             </p>
           </div>
         </div>
@@ -51,8 +51,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
         <div className="flex items-start gap-2.5 rounded-lg border border-status-4/45 bg-status-4/8 px-3.5 py-3 text-sm">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-status-4" aria-hidden="true" />
           <p>
-            Pada data terakhir, KALDERA tidak menampilkan jalur sebagai opsi. Ikuti rekomendasi resmi dan
-            arahan pengelola; jangan menafsirkan sendiri radius pada teks.
+            Pada data terakhir, KALDERA tidak menampilkan jalur. Ikuti rekomendasi resmi dan arahan pengelola.
           </p>
         </div>
       ) : null}
@@ -74,17 +73,17 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
               {varItem.recommendation ? (
                 <div className="mt-2 whitespace-pre-line text-sm leading-relaxed">{varItem.recommendation.trim()}</div>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">Teks rekomendasi tidak tersedia pada cache.</p>
+                <p className="mt-2 text-sm text-muted-foreground">Rekomendasi tidak tersedia.</p>
               )}
               {varItem.fetched_at ? (
                 <p className="mt-3 text-[0.625rem] text-muted-foreground">
                   Diambil {formatDateTime(varItem.fetched_at)}
-                  {varItem.stale ? " · data melewati ambang kesegaran" : ""}
+                  {varItem.stale ? " · data lama" : ""}
                 </p>
               ) : null}
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">Belum ada VAR di cache untuk gunung ini.</p>
+            <p className="text-sm text-muted-foreground">Belum ada data VAR.</p>
           )}
         </div>
       </section>
@@ -106,7 +105,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
               </p>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Tidak ada VEN di cache.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Belum ada data VEN.</p>
           )}
         </section>
         <section className="rounded-lg border border-border bg-card p-4" aria-labelledby="vona-title">
@@ -124,7 +123,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
               <p className="font-mono text-[0.625rem] text-muted-foreground">{vona.noticenumber}</p>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Tidak ada VONA di cache.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Belum ada data VONA.</p>
           )}
         </section>
       </div>
@@ -151,7 +150,7 @@ export function MountainStatusPanel({ volcano, className }: { volcano: VolcanoDe
         sourceTime={volcano.level_since}
         fetchedAt={volcano.fetch.fetched_at}
         stale={volcano.fetch.stale}
-        disclaimer="Status, rekomendasi, dan warna VONA ditampilkan tanpa perubahan. KALDERA bukan kanal peringatan resmi PVMBG."
+        disclaimer="Data dari MAGMA/PVMBG. KALDERA bukan kanal peringatan resmi."
       />
     </div>
   )

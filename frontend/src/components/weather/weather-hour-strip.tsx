@@ -31,7 +31,7 @@ function HourCell({ hour }: { hour: WeatherHour }) {
         borderColor: `color-mix(in srgb, ${meta.color} 45%, var(--border))`,
         backgroundColor: `color-mix(in srgb, ${meta.color} 9%, transparent)`,
       }}
-      title={`${formatTime(hour.time)} — ${meta.label}${reasons ? ` (${reasons})` : ""}`}
+      title={`${formatTime(hour.time)} · ${meta.label}${reasons ? ` (${reasons})` : ""}`}
     >
       <span className="font-mono text-[0.625rem] text-muted-foreground">{formatTime(hour.time)}</span>
       <span className="flex items-center gap-1 text-[0.625rem] font-medium" style={{ color: meta.color }}>
@@ -54,7 +54,7 @@ export function WeatherHourStrip({
   if (!weather || weather.points.length === 0) {
     return (
       <p className={cn("rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground", className)}>
-        Prakiraan cuaca tidak tersedia untuk jendela ini. Status resmi tetap ditampilkan di panel terpisah.
+        Prakiraan cuaca tidak tersedia untuk jendela ini.
       </p>
     )
   }
@@ -100,15 +100,14 @@ export function WeatherHourStrip({
                   .flatMap((hour) => hour.reasons ?? [])
                   .filter((reason, index, all) => all.indexOf(reason) === index)
                   .slice(0, 3)
-                  .join(" · ") || "Tidak ada faktor cuaca yang menonjol pada jendela ini."}
+                  .join(" · ") || "Tidak ada faktor cuaca menonjol."}
               </p>
             ) : null}
           </div>
         ))}
       </div>
       <p className="text-[0.625rem] leading-relaxed text-muted-foreground">
-        Klasifikasi mengikuti ambang tim KALDERA (config/weather_rules.yaml), bukan standar resmi.
-        Cuaca tidak mengubah level MAGMA.
+        Klasifikasi memakai ambang KALDERA, bukan standar resmi. Cuaca tidak mengubah level MAGMA.
       </p>
     </div>
   )

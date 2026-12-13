@@ -49,7 +49,7 @@ const FAQ: FaqItem[] = [
     id: "alur",
     question: "Bagaimana alur memakai KALDERA dari sebelum berangkat sampai turun?",
     answer:
-      "1) Beranda: pilih gunung di peta, cari lewat kolom cari, atau saring dengan chip pulau. 2) Buka halaman gunung dan baca panel status resmi (level MAGMA, tanggal berlaku, VONA, VAR/VEN, rekomendasi) sebelum melihat yang lain. 3) Periksa jalur: peta geometri, paparan KRB, dan cuaca titik puncak. 4) Unduh paket offline dari halaman gunung agar data tetap terbaca tanpa sinyal. 5) Susun rencana: gunung, jalur, waktu mulai dan target turun, toleransi check-in, kontak tepercaya, lalu checklist. 6) Saat mulai mendaki, buka Mode Pendakian dari halaman rencana dan kirim check-in; posisi dan progres hanya direkam selama layar itu terbuka. 7) Setelah turun, tutup rencana agar tidak dianggap telat. Alur ini tidak perlu dihafal: tiap halaman punya tombol untuk langkah berikutnya.",
+      "1) Di beranda, pilih gunung di peta atau cari namanya. 2) Baca status resmi di halaman gunung: level, masa berlaku, dan rekomendasi. 3) Periksa jalur, cuaca puncak, dan paparan KRB. 4) Unduh paket offline sebelum sinyal hilang. 5) Susun rencana: gunung, jalur, jadwal, toleransi check-in, kontak tepercaya, dan checklist. 6) Saat mulai mendaki, buka Mode Pendakian dari halaman rencana. 7) Setelah turun, tutup rencana.",
     tags: ["rencana", "offline"],
     cta: { label: "Mulai dari peta gunung", to: "/" },
   },
@@ -57,14 +57,14 @@ const FAQ: FaqItem[] = [
     id: "resmi",
     question: "Apakah KALDERA kanal peringatan resmi?",
     answer:
-      "Bukan. Status, rekomendasi, dan warna VONA berasal dari MAGMA Indonesia/PVMBG. KALDERA menampilkan data itu tanpa mengubah level. Untuk keputusan berangkat, ikuti arahan PVMBG, pengelola jalur, dan otoritas setempat — termasuk radius yang mereka tetapkan, yang tidak digambar atau dihitung KALDERA.",
+      "Bukan. Level, rekomendasi, dan kode VONA berasal dari MAGMA Indonesia (PVMBG) dan ditampilkan tanpa diubah. Untuk keputusan berangkat, ikuti arahan PVMBG, pengelola jalur, dan otoritas setempat.",
     tags: ["magma"],
   },
   {
     id: "pemisahan",
     question: "Di mana saya melihat status resmi dan di mana analisis KALDERA?",
     answer:
-      "Di halaman gunung ada panel “Status resmi MAGMA” (level, masa berlaku, rekomendasi) beserta bagian VAR, VEN, dan VONA terbaru — semuanya ditampilkan apa adanya. Analisis KALDERA ada di panel terpisah dengan label sumbernya sendiri: cuaca titik puncak, paparan KRB, profil jalur, dan indikator hipotermia. Keduanya tidak digabung menjadi satu skor.",
+      "Panel Status resmi MAGMA memuat level, masa berlaku, rekomendasi, dan laporan VAR, VEN, serta VONA. Analisis KALDERA ada di panel terpisah: cuaca puncak, paparan KRB, profil jalur, dan perkiraan risiko hipotermia. Keduanya tidak digabung menjadi satu skor.",
     tags: ["magma"],
     cta: { label: "Bandingkan di halaman sumber", to: "/sumber" },
   },
@@ -72,14 +72,14 @@ const FAQ: FaqItem[] = [
     id: "sumber",
     question: "Dari mana data KALDERA berasal?",
     answer:
-      "Status gunung dan kegempaan dari MAGMA Indonesia (PVMBG), prakiraan cuaca dari BMKG dan Open-Meteo (CC-BY 4.0), data peta dari OpenStreetMap, dan relief 3D dari DEMNAS. Setiap panel menyebut sumber dan waktu ambil datanya.",
+      "Status gunung dan kegempaan dari MAGMA Indonesia (PVMBG), prakiraan cuaca dari BMKG dan Open-Meteo (CC-BY 4.0), peta dari OpenStreetMap, dan relief 3D dari DEMNAS. Setiap panel menyebut sumber dan waktu datanya.",
     tags: ["magma", "offline"],
   },
   {
     id: "kedaluwarsa",
     question: "Kapan data dianggap kedaluwarsa?",
     answer:
-      "Setiap data menyimpan waktu ambil dan punya ambang kesegaran. Bila snapshot melewati ambang, KALDERA menampilkan spanduk “Data ini bukan data terkini” berisi waktu snapshot dan tombol Muat ulang. Untuk paket offline, tombol Cek kesiapan menandai snapshot status resmi yang sudah lebih dari 48 jam agar Anda mengunduh ulang sebelum berangkat.",
+      "Setiap data punya waktu ambil dan batas kesegaran. Bila data lewat batas, muncul spanduk “Data ini bukan data terkini” dengan tombol Muat ulang. Di paket offline, tombol Cek kesiapan menandai status resmi yang sudah lebih dari 48 jam agar bisa diunduh ulang sebelum berangkat.",
     tags: ["magma", "offline"],
     cta: { label: "Buka paket offline", to: "/paket-offline" },
   },
@@ -87,14 +87,14 @@ const FAQ: FaqItem[] = [
     id: "posisi",
     question: "Bagaimana peringatan posisi bekerja dan apa batasnya?",
     answer:
-      "Tekan ikon lonceng, izinkan lokasi, lalu KALDERA memeriksa tiap 5 menit: gempa M≥4,5 dalam 100 km pada 24 jam terakhir (sumber BMKG via MAGMA), status gunung yang berubah, gunung level III–IV dalam 10 km, dan gunung level II dalam 5 km. Pemberitahuan muncul sebagai toast dan tersimpan di lonceng (dibaca/belum dibaca). Bila pemantauan dinyalakan, perangkat mendaftar ke notifikasi latar belakang: posisi Anda (dibulatkan ±1 km) dikirim ke server agar peringatan tetap datang walau aplikasi ditutup. Peristiwa yang sama tidak diulang selama 12 jam. Ini ambang pemberitahuan KALDERA, bukan radius aman resmi; kanal resmi tetap PVMBG/BMKG.",
+      "Tekan ikon lonceng dan izinkan lokasi. KALDERA memeriksa tiap 5 menit: gempa magnitudo 4,5 atau lebih dalam 100 km pada 24 jam terakhir, perubahan status gunung, gunung level III–IV dalam 10 km, dan gunung level II dalam 5 km. Pemberitahuan tersimpan di ikon lonceng. Bila notifikasi latar belakang dinyalakan, titik lokasi Anda (dibulatkan ±1 km) dikirim ke server agar peringatan tetap datang saat aplikasi tertutup. Peristiwa yang sama tidak diulang dalam 12 jam. Ini ambang dari KALDERA, bukan radius aman resmi.",
     tags: ["magma", "rencana"],
   },
   {
     id: "offline",
     question: "Apa isi paket offline dan apa yang diperiksa tombol Cek kesiapan?",
     answer:
-      "Paket menyimpan status resmi terakhir, daftar jalur beserta geometrinya, snapshot cuaca ±24 jam, dan tile peta di koridor jalur untuk dibuka tanpa sinyal. Tombol Cek kesiapan memeriksa tujuh hal dan menampilkan yang gagal apa adanya: isi paket data, versi paket, umur snapshot status resmi (≤48 jam), tile peta koridor, izin penyimpanan persisten, izin lokasi, dan snapshot cuaca. Jika tile gagal, peta jalur memakai sketsa geometri — bukan pengganti peta topografi resmi.",
+      "Paket berisi status resmi terakhir, daftar jalur beserta garis jalurnya, data cuaca ±24 jam, dan peta area jalur agar bisa dibuka tanpa sinyal. Tombol Cek kesiapan memeriksa tujuh hal: isi paket, versi paket, usia data status resmi (maksimal 48 jam), peta area jalur, izin penyimpanan, izin lokasi, dan data cuaca. Bila peta tidak lengkap, jalur ditampilkan sebagai sketsa.",
     tags: ["offline"],
     cta: { label: "Buka paket offline", to: "/paket-offline" },
   },
@@ -102,7 +102,7 @@ const FAQ: FaqItem[] = [
     id: "checkin",
     question: "Bagaimana check-in bekerja dan apa yang terjadi bila saya terlambat?",
     answer:
-      "Check-in menyimpan waktu dan koordinat terakhir Anda pada rencana. Batas rencana adalah target turun ditambah toleransi check-in yang Anda pilih (30–180 menit). Bila batas itu lewat tanpa check-in, worker server menandai rencana sebagai terlambat dan mengirim email ke kontak tepercaya — hanya bila Anda mengisi email kontak dan server aplikasi ini dikonfigurasi untuk mengirim email. Tanpa email, tidak ada pemberitahuan otomatis; gunakan telepon ke nomor darurat.",
+      "Check-in menyimpan waktu dan titik lokasi terakhir Anda. Batas rencana adalah target turun ditambah toleransi yang Anda pilih (30–180 menit). Bila batas lewat tanpa check-in, server menandai rencana terlambat dan mengirim email ke kontak tepercaya, asalkan Anda mengisi email kontak. Tanpa email, tidak ada pemberitahuan otomatis, jadi gunakan telepon ke nomor darurat.",
     tags: ["rencana"],
     cta: { label: "Buka rencana saya", to: "/rencana" },
   },
@@ -110,29 +110,29 @@ const FAQ: FaqItem[] = [
     id: "sos",
     question: "Bagaimana tombol SOS bekerja?",
     answer:
-      "SOS mengirim koordinat dan waktu terakhir ke server, lalu server mencoba meneruskannya lewat email ke kontak tepercaya. Statusnya jujur: “Terkirim ke server” berarti baru tersimpan di server, “Diteruskan ke kontak” berarti email benar-benar terkirim. Nomor telepon kontak tidak dipakai untuk pengiriman otomatis. Untuk keadaan darurat, telepon 112 atau Basarnas 115 — panggilan suara tetap jalur utama.",
+      "SOS mengirim titik lokasi dan waktu terakhir Anda ke server, lalu server mencoba meneruskannya lewat email ke kontak tepercaya. “Terkirim” berarti data sudah masuk server. “Diteruskan” berarti email ke kontak sudah dikirim. Nomor telepon kontak tidak dipakai untuk pengiriman otomatis. Untuk keadaan darurat, telepon 112 atau Basarnas 115.",
     tags: ["rencana"],
     cta: { label: "Buka rencana saya", to: "/rencana" },
   },
   {
     id: "pelacakan",
-    question: "Apakah posisi saya dilacak real-time?",
+    question: "Apakah posisi saya dilacak terus-menerus?",
     answer:
-      "Tidak ada pelacakan berkelanjutan. Jejak hanya direkam selama layar Mode Pendakian terbuka, dan celah GPS tidak disambung lurus. Di luar itu KALDERA menyimpan posisi yang Anda kirim lewat check-in atau SOS, plus satu titik kasar (dibulatkan ±1 km) bila Anda menyalakan peringatan posisi — titik itu dipakai server untuk menilai jangkauan pemberitahuan dan bisa dihapus dengan mematikan peringatan posisi.",
+      "Tidak. Jejak direkam hanya selama layar Mode Pendakian terbuka, dan celah GPS tidak disambung lurus. Di luar itu KALDERA menyimpan posisi dari check-in atau SOS, plus satu titik kasar (dibulatkan ±1 km) bila peringatan posisi dinyalakan. Titik itu dihapus saat peringatan posisi dimatikan.",
     tags: ["rencana"],
   },
   {
     id: "hipotermia",
     question: "Apa tanda hipotermia dan apa yang harus segera saya lakukan?",
     answer:
-      "Tanda awal: menggigil keras, tangan kaku, bicara pelo, dan gerakan melambat. Bila korban berhenti menggigil, sulit dibangunkan, atau bingung, itu keadaan darurat. Pindahkan ke tempat terlindung angin, ganti pakaian basah, tambah lapisan kering (termasuk penutup kepala), beri minuman hangat manis hanya bila sadar penuh dan bisa menelan, lalu turun ke pos terdekat sambil menghubungi bantuan. Indikator hipotermia di KALDERA dihitung dari model cuaca per titik elevasi, bukan diagnosis medis dan bukan pengganti penilaian lapangan.",
+      "Tanda awal: menggigil keras, tangan kaku, bicara pelo, dan gerakan melambat. Bila korban berhenti menggigil, sulit dibangunkan, atau bingung, itu keadaan darurat. Pindahkan ke tempat terlindung angin, ganti pakaian basah, tambah lapisan kering termasuk penutup kepala, beri minuman hangat manis hanya bila sadar penuh dan bisa menelan, lalu turun ke pos terdekat sambil menghubungi bantuan. Perkiraan risiko hipotermia di KALDERA dihitung dari model cuaca, bukan diagnosis medis.",
     tags: ["hipotermia"],
   },
   {
     id: "berangkat",
     question: "Apakah checklist dan estimasi waktu berarti saya siap berangkat?",
     answer:
-      "Tidak. Checklist, estimasi Naismith, sisa jarak, dan perbandingan jalur adalah alat bantu; tidak ada label “aman”, “siap berangkat”, atau jaminan kondisi. Cuaca dapat berubah lebih cepat daripada pembaruan cache, dan estimasi memakai geometri tersimpan, bukan penilaian medan resmi.",
+      "Tidak. Checklist dan estimasi waktu hanya alat bantu, tanpa jaminan kondisi. Cuaca bisa berubah lebih cepat daripada pembaruan data, dan estimasi memakai jalur tersimpan.",
     tags: ["rencana", "offline"],
     cta: { label: "Buat rencana", to: "/rencana" },
   },
@@ -146,19 +146,14 @@ const SOURCES = [
 ] as const
 
 const TERMS = [
-  { term: "Level resmi", body: "Level I–IV dari MAGMA/PVMBG, ditampilkan apa adanya." },
+  { term: "Level resmi", body: "Level I–IV dari MAGMA/PVMBG, tanpa diubah." },
   {
     term: "Analisis KALDERA",
-    body: "Klasifikasi cuaca, paparan KRB, profil jalur, dan indikator hipotermia. Bukan penilaian resmi.",
+    body: "Perkiraan cuaca, paparan KRB, profil jalur, dan risiko hipotermia. Bukan penilaian resmi.",
   },
-  { term: "Snapshot", body: "Salinan data pada waktu tertentu; umurnya selalu ditampilkan." },
   {
     term: "Posisi terakhir diketahui",
-    body: "Koordinat dari peristiwa terakhir yang diterima server, bukan posisi langsung.",
-  },
-  {
-    term: "Token rencana",
-    body: "Kunci akses rencana dari server. Hanya disimpan di perangkat Anda — jangan dibagikan.",
+    body: "Titik lokasi dari peristiwa terakhir yang diterima server, bukan posisi langsung.",
   },
 ] as const
 
@@ -180,7 +175,6 @@ export function HelpPage() {
   const items = useMemo(() => FAQ.filter((item) => matches(item, query, tag)), [query, tag])
   const savedPlan = useMemo(() => listSavedPlans()[0] ?? null, [])
   const paramMountain = searchParams.get("gunung")
-  const build = typeof __KALDERA_BUILD__ === "string" ? __KALDERA_BUILD__ : "dev"
 
   const focusFaq = (id: string) => {
     setTag("hipotermia")
@@ -193,17 +187,16 @@ export function HelpPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[0.625rem] font-bold uppercase tracking-[0.16em] text-primary-ink">
-            Pusat bantuan · Panduan keselamatan
+            Panduan keselamatan
           </p>
           <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">Bantuan &amp; keselamatan</h1>
           <p className="mt-2 max-w-[70ch] text-sm leading-relaxed text-muted-foreground">
-            Panduan singkat hipotermia, mode offline, dan cara membaca status resmi MAGMA — tanpa jargon. KALDERA
-            menampilkan data apa adanya dan tidak menggantikan pengumuman resmi.
+            Cara membaca status resmi, menyiapkan mode offline, dan mengenali hipotermia.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button asChild variant="outline" className="min-h-11 rounded-xl px-3.5">
-            <a href="#faq">Panduan lengkap</a>
+            <a href="#faq">Daftar panduan</a>
           </Button>
           <Button asChild className="min-h-11 rounded-xl px-3.5 font-bold">
             <a href={`tel:${PRIMARY_EMERGENCY_NUMBER}`}>
@@ -256,13 +249,13 @@ export function HelpPage() {
                 <HeartPulse className="size-4.5" />
               </span>
               <h2 className="mt-2.5 text-sm font-semibold">Kenali hipotermia</h2>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Tanda awal dan langkah hangatkan korban.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Tanda awal dan langkah menghangatkan korban.</p>
               <button
                 type="button"
                 onClick={() => focusFaq("hipotermia")}
                 className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-primary-ink hover:underline"
               >
-                Baca panduan →
+                Baca langkahnya →
               </button>
             </article>
             <article className="flex flex-col rounded-2xl border border-border bg-card p-4">
@@ -275,7 +268,7 @@ export function HelpPage() {
                 to="/paket-offline"
                 className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-primary-ink hover:underline"
               >
-                Baca panduan →
+                Buka paket offline →
               </Link>
             </article>
             <article className="flex flex-col rounded-2xl border border-border bg-card p-4">
@@ -283,9 +276,9 @@ export function HelpPage() {
                 <ShieldCheck className="size-4.5" />
               </span>
               <h2 className="mt-2.5 text-sm font-semibold">Baca status resmi</h2>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Bandingkan nilai mentah MAGMA dengan KALDERA.</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Bandingkan data MAGMA dengan analisis KALDERA.</p>
               <Link to="/sumber" className="mt-3 inline-flex min-h-9 items-center text-xs font-medium text-primary-ink hover:underline">
-                Baca panduan →
+                Lihat data sumber →
               </Link>
             </article>
           </div>
@@ -353,7 +346,7 @@ export function HelpPage() {
                                   >
                                     {source.label}
                                   </a>{" "}
-                                  — {source.hint}.
+                                  {" "}· {source.hint}.
                                 </li>
                               ))}
                             </ul>
@@ -375,7 +368,7 @@ export function HelpPage() {
             )}
 
             <p className="border-t border-border px-4 py-3 text-[0.625rem] leading-relaxed text-muted-foreground">
-              Jawaban lengkap tersedia di panduan keselamatan. Untuk kondisi darurat, hubungi nomor resmi di samping.
+              Untuk keadaan darurat, hubungi nomor resmi di samping.
             </p>
           </section>
         </div>
@@ -411,7 +404,7 @@ export function HelpPage() {
                 <span className="block text-[0.625rem] leading-relaxed text-muted-foreground">
                   {savedPlan ? (
                     <>
-                      {savedPlan.mountain} — hubungi pengelola jalur di{" "}
+                      {savedPlan.mountain}: hubungi pengelola jalur lewat{" "}
                       <Link to="/rencana" className="underline decoration-dotted underline-offset-2">
                         rencana Anda
                       </Link>
@@ -419,16 +412,16 @@ export function HelpPage() {
                     </>
                   ) : paramMountain ? (
                     <>
-                      Gunung {paramMountain} — hubungi pengelola jalur setempat.
+                      Gunung {paramMountain}: hubungi pengelola jalur setempat.
                     </>
                   ) : (
-                    <>Pilih gunung di beranda; nomor pos tidak disimpan KALDERA.</>
+                    <>Pilih gunung di beranda untuk melihat pengelola jalurnya.</>
                   )}
                 </span>
               </li>
             </ul>
             <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
-              Nomor publik pemerintah. Panggilan suara tetap jalur utama saat sinyal data buruk.
+              Nomor publik pemerintah. Saat sinyal data buruk, telepon tetap jalur utama.
             </p>
           </section>
 
@@ -474,14 +467,10 @@ export function HelpPage() {
               Tentang data ini
             </h2>
             <p className="mt-1.5 text-[0.625rem] leading-relaxed text-muted-foreground">
-              Analisis risiko (cuaca, KRB, hipotermia) adalah perhitungan internal KALDERA, bukan status resmi PVMBG.
-              Aplikasi ini tidak memuat logo PVMBG, Badan Geologi, atau ESDM dan tidak menyiratkan afiliasi resmi.
-            </p>
-            <p className="mt-2 font-mono text-[0.5625rem] text-muted-foreground">
-              versi {__KALDERA_VERSION__ === "0.0.0" ? "pengembangan" : __KALDERA_VERSION__} · build {build.slice(0, 16).replace("T", " ")}
+              Analisis cuaca, KRB, dan risiko hipotermia dihitung sendiri oleh KALDERA, bukan status resmi PVMBG.
             </p>
             <p className="mt-1 text-[0.625rem] text-muted-foreground">
-              Basarnas {BASARNAS_NUMBER} · darurat nasional {PRIMARY_EMERGENCY_NUMBER}
+              Basarnas {BASARNAS_NUMBER} · darurat {PRIMARY_EMERGENCY_NUMBER}
             </p>
           </section>
         </aside>

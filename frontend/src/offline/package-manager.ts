@@ -84,7 +84,7 @@ async function prefetchTiles(
         /* satu tile gagal bukan alasan membatalkan paket */
       }
       onProgress(
-        `Mengunduh tile peta ${stored.length}/${unique.length}`,
+        `Mengunduh peta ${stored.length}/${unique.length}`,
         0.45 + (stored.length / Math.max(1, unique.length)) * 0.42,
       )
     }
@@ -104,7 +104,7 @@ export async function downloadOfflinePackage(
     `/api/v1/mountains/${encodeURIComponent(volcano.code)}/offline-bundle?hours=24`,
     { signal, timeoutMs: 60000 },
   )
-  onProgress("Mengambil geometri jalur", 0.2)
+  onProgress("Mengambil jalur", 0.2)
   const trailsPayload = await apiFetch<{ data: { id: number; name: string }[] }>(
     `/api/trails?mountain=${encodeURIComponent(volcano.name)}`,
     { signal },
@@ -129,7 +129,7 @@ export async function downloadOfflinePackage(
 
   const tileUrls = await prefetchTiles(volcano, onProgress, signal)
 
-  onProgress("Menulis penyimpanan perangkat", 0.94)
+  onProgress("Menyimpan ke perangkat", 0.94)
   const stored: StoredPackage = {
     key,
     mountain: volcano.name,
@@ -169,10 +169,10 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
     label: "Paket data gunung",
     ok: trailCount > 0 || hasSummit,
     detail: trailCount
-      ? `${trailCount} jalur tersimpan; ${trailCount} geometri lengkap`
+      ? `${trailCount} jalur tersimpan lengkap`
       : hasSummit
-        ? "Belum ada jalur terkurasi; paket memuat status resmi + cuaca puncak."
-        : "Paket data tidak memuat jalur maupun analisis puncak.",
+        ? "Belum ada jalur; paket memuat status resmi dan cuaca puncak."
+        : "Paket tidak memuat jalur maupun analisis puncak.",
   })
   items.push({
     id: "version",
@@ -182,35 +182,35 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
   })
   items.push({
     id: "snapshot-age",
-    label: "Umur snapshot status resmi",
+    label: "Usia data status resmi",
     ok: Number.isFinite(snapshotAgeHours) ? snapshotAgeHours <= 48 : false,
     detail: Number.isFinite(snapshotAgeHours)
       ? `${Math.round(snapshotAgeHours)} jam sejak data resmi diambil`
-      : "Waktu snapshot resmi tidak tersedia.",
+      : "Waktu data resmi tidak tersedia.",
   })
   items.push({
     id: "tiles",
-    label: "Tile peta koridor",
+    label: "Peta area jalur",
     ok: stored.tile_urls.length > 0,
     detail:
       stored.tile_urls.length > 0
-        ? `${stored.tile_urls.length} tile topografi & peta tersimpan di cache browser.`
-        : "Tile peta belum tersimpan; peta jalur memakai sketsa geometri.",
+        ? `${stored.tile_urls.length} bagian peta tersimpan di perangkat.`
+        : "Peta belum tersimpan; jalur memakai sketsa.",
   })
 
   let storageOk = false
-  let storageDetail = "API penyimpanan persisten tidak tersedia di browser ini."
+  let storageDetail = "Penyimpanan permanen tidak tersedia di browser ini."
   if (navigator.storage?.persist) {
     try {
       storageOk = await navigator.storage.persist()
       storageDetail = storageOk
-        ? "Browser menyetujui penyimpanan persisten."
-        : "Browser belum memberi penyimpanan persisten; paket bisa dihapus saat ruang menipis."
+        ? "Penyimpanan permanen diizinkan."
+        : "Penyimpanan permanen belum diizinkan; paket bisa terhapus saat ruang menipis."
     } catch {
-      storageDetail = "Izin penyimpanan persisten ditolak."
+      storageDetail = "Izin penyimpanan permanen ditolak."
     }
   }
-  items.push({ id: "storage", label: "Penyimpanan persisten", ok: storageOk, detail: storageDetail })
+  items.push({ id: "storage", label: "Penyimpanan permanen", ok: storageOk, detail: storageDetail })
 
   let locationOk = false
   let locationDetail = "Izin lokasi belum diberikan atau tidak didukung."
@@ -232,14 +232,14 @@ export async function checkOfflineReadiness(stored: StoredPackage): Promise<Read
 
   items.push({
     id: "weather",
-    label: "Snapshot cuaca",
+    label: "Data cuaca",
     ok: stored.trail_conditions.length > 0 || Boolean(stored.bundle.summit_analysis?.hourly?.length),
     detail:
       stored.trail_conditions.length > 0
-        ? `${stored.trail_conditions.length} snapshot kondisi tersimpan; bukan prakiraan langsung.`
+        ? `${stored.trail_conditions.length} data kondisi tersimpan, bukan prakiraan langsung.`
         : stored.bundle.summit_analysis?.hourly?.length
-          ? "Snapshot cuaca puncak tersimpan; bukan prakiraan langsung."
-          : "Snapshot cuaca tidak tersedia; tampilkan sebagai tidak diketahui saat offline.",
+          ? "Data cuaca puncak tersimpan, bukan prakiraan langsung."
+          : "Data cuaca tidak tersedia; ditampilkan sebagai tidak diketahui saat offline.",
   })
 
   return items

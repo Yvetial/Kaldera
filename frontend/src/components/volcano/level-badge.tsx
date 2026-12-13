@@ -43,7 +43,7 @@ export function LevelLegend({ className }: { className?: string }) {
         return (
           <li key={level} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: meta.color }} />
-            Level {meta.short} — {meta.description}
+            Level {meta.short} · {meta.description}
           </li>
         )
       })}
@@ -57,8 +57,7 @@ export function LevelNotice({ level, label }: { level: number; label: string }) 
     <div className="flex items-start gap-2.5 rounded-lg border border-status-4/45 bg-status-4/8 px-3 py-2.5 text-sm">
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-status-4" aria-hidden="true" />
       <p>
-        Status resmi saat ini <strong>{label}</strong>. KALDERA tidak menampilkan jalur sebagai opsi
-        perjalanan pada level ini; baca rekomendasi resmi di panel status.
+        Status resmi saat ini <strong>{label}</strong>. KALDERA tidak menampilkan jalur pada level ini; baca rekomendasi resmi.
       </p>
     </div>
   )
@@ -69,7 +68,7 @@ export function StaleDot({ stale }: { stale: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 text-[0.6875rem] text-stale">
       <AlertTriangle className="size-3" aria-hidden="true" />
-      snapshot lama
+      data lama
     </span>
   )
 }

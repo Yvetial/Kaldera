@@ -32,9 +32,9 @@ export function SourcePage() {
     <div className="mx-auto w-full max-w-6xl px-3 pb-8 pt-4 sm:px-4">
       <header className="border-b border-border pb-3">
         <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">PENCOCOKAN SUMBER</p>
-        <h1 className="mt-1 text-2xl font-semibold">Nilai mentah MAGMA dan representasi KALDERA</h1>
+        <h1 className="mt-1 text-2xl font-semibold">Data MAGMA dan label KALDERA</h1>
         <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
-          Halaman ini menampilkan nilai sumber berdampingan dengan label yang dipakai KALDERA. Tidak ada perubahan level, tanggal, atau rekomendasi.
+          Nilai resmi dan label KALDERA ditampilkan berdampingan.
         </p>
         <form onSubmit={submit} className="mt-3 flex flex-wrap items-center gap-2">
           <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-input bg-background px-2.5 sm:max-w-xs">
@@ -64,13 +64,13 @@ export function SourcePage() {
         <div className="mt-4"><ErrorState message={state.error.message} onRetry={state.reload} /></div>
       ) : !payload ? (
         <div className="mt-4">
-          <EmptyState title="Belum ada data sumber" description="Cache MAGMA belum memuat gunung. Jalankan sinkronisasi lebih dulu." icon={<Database className="size-4" />} />
+          <EmptyState title="Belum ada data sumber" description="Data MAGMA belum tersedia. Coba lagi nanti." icon={<Database className="size-4" />} />
         </div>
       ) : !volcanoes.length ? (
         <div className="mt-4">
           <EmptyState
             title="Kode gunung tidak ditemukan"
-            description="Tidak ada gunung dengan kode itu di cache MAGMA. Periksa kembali kode tiga hurufnya, mis. KRA, MER, atau AGU."
+            description="Kode gunung tidak ditemukan. Contoh: KRA, MER, atau AGU."
             icon={<Database className="size-4" />}
           />
         </div>

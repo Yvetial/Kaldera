@@ -26,7 +26,7 @@ describe("format", () => {
   })
 
   it("memakai tanda pisah untuk angka yang hilang", () => {
-    expect(formatNumber(null)).toBe("—")
+    expect(formatNumber(null)).toBe("-")
     expect(formatNumber(3145.4)).toBe("3.145")
     expect(formatNumber(4.25, 1)).toBe("4,3")
   })

@@ -29,7 +29,7 @@ export function ManagerLoginPage() {
       // sebelumnya, bukan ke formulir login.
       navigate("/pengelola", { replace: true })
     } catch (failure) {
-      setError(failure instanceof ApiError ? failure.message : "Login gagal.")
+      setError(failure instanceof ApiError ? failure.message : "Gagal masuk.")
     } finally {
       setSubmitting(false)
     }
@@ -47,7 +47,7 @@ export function ManagerLoginPage() {
         </span>
         <h1 className="mt-3 text-xl font-semibold">Masuk pengelola</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Area pengelola hanya untuk pengelola jalur yang berwenang. Sesi berlaku 12 jam dan disimpan di tab ini.
+          Khusus pengelola jalur berwenang. Sesi berlaku 12 jam di tab ini.
         </p>
         <form onSubmit={submit} className="mt-4 space-y-3">
           {error ? (
@@ -68,10 +68,13 @@ export function ManagerLoginPage() {
             {submitting ? "Memeriksa…" : "Masuk"}
           </Button>
         </form>
-        <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
-          Akun demo pengembangan: <span className="font-mono">manager@example.com</span> /{" "}
-          <span className="font-mono">rahasia12345</span>. Ganti sebelum produksi.
-        </p>
+        {/* Kredensial demo hanya muncul saat pengembangan, bukan di build produksi. */}
+        {import.meta.env.DEV ? (
+          <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
+            Akun demo: <span className="font-mono">manager@example.com</span> /{" "}
+            <span className="font-mono">rahasia12345</span>
+          </p>
+        ) : null}
       </div>
     </div>
   )

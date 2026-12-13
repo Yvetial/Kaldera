@@ -247,7 +247,7 @@ def _analysis(code: str):
     # dengan data MAGMA lengkap dan cuaca ditandai tidak tersedia (bukan 503).
     got_slot = False
     if not weather_enabled:
-        weather_error = "Fitur cuaca dimatikan (WEATHER_ENABLED=false)."
+        weather_error = "Data cuaca belum tersedia."
     elif not _weather_available():
         weather_error = "Sumber cuaca sedang dibatasi; coba lagi beberapa menit."
     else:

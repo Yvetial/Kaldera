@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom"
+import { formatDate, formatDateTime } from "@/lib/format"
 import { Database, Info } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -38,17 +39,17 @@ export function SourceFooter({
           Sumber: <span className="text-foreground">{source}</span>
         </span>
         {sourceTime ? <span aria-hidden="true">·</span> : null}
-        {sourceTime ? <span>waktu data {sourceTime}</span> : null}
+        {sourceTime ? <span>waktu data {formatDate(sourceTime)}</span> : null}
         {fetchedAt ? (
           <>
             <span aria-hidden="true">·</span>
-            <span>diambil {fetchedAt}</span>
+            <span>diambil {formatDateTime(fetchedAt)}</span>
           </>
         ) : null}
         {stale ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-status-2/50 bg-status-2/10 px-2 py-0.5 text-[0.6875rem] text-foreground">
             <Info aria-hidden="true" className="size-3" />
-            data melewati ambang kesegaran
+            data sudah lama
           </span>
         ) : null}
       </div>
@@ -56,7 +57,7 @@ export function SourceFooter({
       {disclaimer ? <p className="max-w-[70ch]">{disclaimer}</p> : null}
       <p>
         <Link to="/bantuan" className="underline decoration-dotted underline-offset-2 hover:text-foreground">
-          Baca batasan data dan peran KALDERA
+          Batasan data
         </Link>
       </p>
     </footer>

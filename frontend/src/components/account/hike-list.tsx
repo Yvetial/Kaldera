@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/shared/feedback"
 import type { HikeRecord } from "@/types/api"
 
-/** Daftar riwayat pendakian tersinkron milik akun. */
+/** Daftar riwayat pendakian milik akun. */
 export function HikeList({
   hikes,
   onDelete,
@@ -19,8 +19,8 @@ export function HikeList({
   if (!hikes.length) {
     return (
       <EmptyState
-        title="Belum ada riwayat tersinkron"
-        description="Riwayat dari layar pendakian dikirim otomatis begitu ada internet dan Anda sudah masuk; tombol “Simpan ke akun” tetap tersedia untuk mengirim lebih awal."
+        title="Belum ada riwayat"
+        description="Riwayat dari mode pendakian terkirim otomatis saat ada internet; “Simpan ke akun” mengirim lebih awal."
         icon={<Footprints className="size-4.5" />}
       />
     )
@@ -63,7 +63,7 @@ export function HikeList({
           </div>
 
           <p className="mt-2 text-xs text-muted-foreground">
-            {formatDateTime(hike.started_at)} — {formatDateTime(hike.ended_at)}
+            {formatDateTime(hike.started_at)} – {formatDateTime(hike.ended_at)}
           </p>
 
           <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">

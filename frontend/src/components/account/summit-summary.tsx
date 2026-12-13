@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/badge"
 import type { HikeRecord, VolcanoSummary } from "@/types/api"
 
 export const SUMMIT_EMPTY_TEXT =
-  "Belum ada gunung yang di-summit. Simpan riwayat pendakian dari mode offline agar daftar gunung Anda muncul di sini."
+  "Belum ada puncak tercatat. Simpan riwayat dari mode pendakian agar daftar ini terisi."
 
 /**
- * Gunung yang pernah didaki menurut riwayat tersinkron.
+ * Puncak yang pernah dicapai menurut riwayat tersimpan.
  *
  * `variant="panel"` = kartu ringkas untuk kolom samping; `variant="full"` =
  * daftar lengkap untuk tab.
@@ -44,7 +44,7 @@ export function SummitSummary({
             <Mountain className="size-4.5" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold">Gunung yang sudah di-summit</h2>
+            <h2 className="text-sm font-semibold">Puncak yang sudah dicapai</h2>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{SUMMIT_EMPTY_TEXT}</p>
           </div>
         </div>
@@ -85,14 +85,14 @@ export function SummitSummary({
       <section className={`rounded-2xl border border-border bg-card p-4 ${className ?? ""}`} aria-labelledby="summit-panel-heading">
         <div className="flex items-center justify-between gap-3">
           <h2 id="summit-panel-heading" className="text-sm font-semibold">
-            Gunung yang sudah di-summit
+            Puncak yang sudah dicapai
           </h2>
           <Badge variant="outline" className="shrink-0">
             {summits.length}/{volcanoes.length}
           </Badge>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Dari {volcanoes.length} gunung di katalog KALDERA.
+          Katalog KALDERA: {volcanoes.length} gunung.
         </p>
         {list}
       </section>
@@ -104,10 +104,10 @@ export function SummitSummary({
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <h2 id="summit-heading" className="text-sm font-semibold">
-            Gunung yang sudah di-summit
+            Puncak yang sudah dicapai
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {summits.length} dari {volcanoes.length} gunung di katalog KALDERA
+            {summits.length} dari {volcanoes.length} gunung di katalog
           </p>
         </div>
         <Badge variant="outline" className="shrink-0">

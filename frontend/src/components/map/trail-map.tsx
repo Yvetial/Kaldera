@@ -341,7 +341,7 @@ function TrailSketch({
   if (points.length < 2) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-muted p-4 text-center text-xs text-muted-foreground">
-        Peta tidak dapat dimuat dan geometri jalur tidak tersedia.
+        Peta tidak dapat dimuat dan bentuk jalur tidak tersedia.
       </div>
     )
   }
@@ -420,7 +420,7 @@ function TrailSketch({
         />
       ) : null}
       <p className="absolute bottom-1.5 left-2 right-2 rounded bg-card/95 px-2 py-1 text-[0.5625rem] leading-snug text-muted-foreground">
-        Peta topografi tidak dapat dimuat. Sketsa ini hanya bentuk geometri jalur, bukan peta medan.
+        Peta tidak dapat dimuat. Sketsa jalur, bukan peta medan.
       </p>
     </div>
   )

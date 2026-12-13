@@ -56,7 +56,7 @@ export function MagmaObservation({ code, className }: { code: string; className?
           Observasi MAGMA
         </h2>
         <p className="mt-2 text-xs text-muted-foreground">
-          Belum ada frame kamera atau helicorder terbaru untuk gunung ini di cache MAGMA.
+          Belum ada gambar kamera atau helicorder terbaru.
         </p>
       </section>
     )
@@ -81,13 +81,13 @@ export function MagmaObservation({ code, className }: { code: string; className?
                 {url ? (
                   <img
                     src={url}
-                    alt={`Frame ${frame.data?.station ?? ""} ${frame.data?.sensor ?? "kamera"} ${formatDateTime(frame.captured_at)}`}
+                    alt={`Kamera ${frame.data?.station ?? ""} ${frame.data?.sensor ?? "kamera"} ${formatDateTime(frame.captured_at)}`}
                     loading="lazy"
                     className="aspect-video w-full bg-muted object-cover"
                   />
                 ) : (
                   <div className="flex aspect-video items-center justify-center bg-muted text-[0.625rem] text-muted-foreground">
-                    URL tidak tersedia
+                    Gambar tidak tersedia
                   </div>
                 )}
                 <p className="px-1.5 py-1 text-[0.5625rem] text-muted-foreground">
@@ -121,8 +121,7 @@ export function MagmaObservation({ code, className }: { code: string; className?
       ) : null}
 
       <p className="mt-2 text-[0.5625rem] leading-relaxed text-muted-foreground">
-        Gambar diteruskan apa adanya dari MAGMA/PVMBG. Tidak ada kesimpulan status dari gambar; status resmi ada di panel
-        terpisah.
+        Gambar dari MAGMA/PVMBG, tanpa kesimpulan status. Status resmi ada di panel terpisah.
       </p>
     </section>
   )

@@ -49,22 +49,22 @@ export function MagmaActivityPanel({ digest, loading, onRefresh }: Props) {
               ).map(([label, value, hint]) => (
                 <div key={label} className="rounded-md border border-border/70 px-2 py-1.5">
                   <dt className="font-mono text-[0.5625rem] tracking-[0.12em] text-muted-foreground">{label}</dt>
-                  <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value ?? "—"}</dd>
+                  <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value ?? "-"}</dd>
                   <dd className="text-[0.5625rem] leading-tight text-muted-foreground">{hint}</dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">Statistik aktivitas belum tersedia di cache.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Belum ada data aktivitas.</p>
           )}
           {digest?.statistics ? (
             <p className="mt-2 text-[0.625rem] text-muted-foreground">
-              Snapshot {formatDateTime(digest.statistics.fetched_at)} · {formatRelative(digest.statistics.fetched_at)}
+              Data terakhir {formatDateTime(digest.statistics.fetched_at)} · {formatRelative(digest.statistics.fetched_at)}
             </p>
           ) : null}
         </div>
         <div>
-          <p className="text-[0.625rem] tracking-[0.1em] text-muted-foreground">REKOMENDASI TEKNIS TERBARU</p>
+          <p className="text-[0.625rem] tracking-[0.1em] text-muted-foreground">Rekomendasi terbaru</p>
           {loading && !items.length ? (
             <LoadingBlock rows={2} label="Memuat rekomendasi" />
           ) : items.length ? (
@@ -87,7 +87,7 @@ export function MagmaActivityPanel({ digest, loading, onRefresh }: Props) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">Belum ada rekomendasi teknis di cache.</p>
+            <p className="mt-2 text-xs text-muted-foreground">Belum ada rekomendasi.</p>
           )}
         </div>
       </div>

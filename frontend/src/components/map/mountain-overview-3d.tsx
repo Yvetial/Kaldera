@@ -245,7 +245,7 @@ export default function MountainOverview3D({
             const sourceHeader = response.headers.get("X-Terrain-Source")
             if (sourceHeader) setSource(sourceHeader)
           })
-          .catch(() => setSource("sumber terrain tidak diketahui"))
+          .catch(() => setSource("sumber peta tidak diketahui"))
       })
       .catch(() => {
         setStatus("failed")
@@ -291,13 +291,13 @@ export default function MountainOverview3D({
       ) : null}
       {status === "loading" ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-map/70 text-xs text-white/70">
-          Memuat terrain DEMNAS…
+          Memuat peta 3D…
         </div>
       ) : null}
       {status === "failed" ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-map px-4 text-center text-xs text-white/70">
-          <p>Terrain 3D tidak dapat dimuat di perangkat atau jaringan ini.</p>
-          <p className="text-white/45">Gunakan peta 2D; data status dan jalur tetap lengkap.</p>
+          <p>Peta 3D tidak bisa dimuat.</p>
+          <p className="text-white/45">Gunakan peta 2D; status dan jalur tetap lengkap.</p>
         </div>
       ) : null}
     </div>

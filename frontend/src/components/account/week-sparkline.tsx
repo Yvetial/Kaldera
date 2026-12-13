@@ -56,7 +56,7 @@ export function WeekSparkline({
     <div className={cn("flex flex-col", className)}>
       <div className="mb-1 flex items-center justify-between text-[0.625rem] text-muted-foreground">
         <span>12 minggu terakhir</span>
-        <span className="font-mono tabular">{LABEL[metric](peak)} puncak</span>
+        <span className="font-mono tabular">tertinggi {LABEL[metric](peak)}</span>
       </div>
       <svg viewBox="0 0 320 84" className="h-[84px] w-full" role="img" aria-label={`Grafik 12 minggu, total ${LABEL[metric](total)}`}>
         {[14, 45, 78].map((y) => (

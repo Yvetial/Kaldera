@@ -20,7 +20,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
   if (loading && !analysis) {
     return (
       <section className={cn("rounded-lg border border-border bg-card p-3.5", className)} aria-busy="true">
-        <h2 className="text-sm font-semibold">Analisis realtime</h2>
+        <h2 className="text-sm font-semibold">Analisis KALDERA</h2>
         <p className="mt-2 text-xs text-muted-foreground">Menghitung cuaca puncak dan risiko hipotermia…</p>
       </section>
     )
@@ -28,7 +28,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
   if (error) {
     return (
       <section className={cn("rounded-lg border border-border bg-card p-3.5", className)}>
-        <h2 className="text-sm font-semibold">Analisis realtime</h2>
+        <h2 className="text-sm font-semibold">Analisis KALDERA</h2>
         <p className="mt-2 text-xs text-status-4">{error}</p>
       </section>
     )
@@ -36,9 +36,9 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
   if (!analysis) {
     return (
       <section className={cn("rounded-lg border border-border bg-card p-3.5", className)}>
-        <h2 className="text-sm font-semibold">Analisis realtime</h2>
+        <h2 className="text-sm font-semibold">Analisis KALDERA</h2>
         <p className="mt-2 text-xs text-muted-foreground">
-          Analisis belum tersedia. Status resmi MAGMA tetap menjadi acuan.
+          Analisis belum tersedia. Status resmi MAGMA tetap acuan.
         </p>
       </section>
     )
@@ -58,10 +58,10 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
     >
       <div className="flex items-start justify-between gap-2">
         <h2 id={`analysis-${analysis.code}`} className="text-sm font-semibold">
-          Analisis realtime KALDERA
+          Analisis KALDERA
         </h2>
         <span className="rounded border border-border px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-[0.08em] text-muted-foreground">
-          {kaldera.model_available ? "model aktif" : "model tidak siap"}
+          {kaldera.model_available ? "model aktif" : "model belum siap"}
         </span>
       </div>
 
@@ -82,7 +82,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <Thermometer className="size-3" aria-hidden="true" />
-            Wind chill {kaldera.wind_chill_c != null ? `${kaldera.wind_chill_c.toFixed(1).replace(".", ",")}°C` : "—"}
+            Wind chill {kaldera.wind_chill_c != null ? `${kaldera.wind_chill_c.toFixed(1).replace(".", ",")}°C` : "-"}
           </span>
           {kaldera.confidence != null ? <span>Keyakinan {(kaldera.confidence * 100).toFixed(0)}%</span> : null}
         </p>
@@ -102,7 +102,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
             Cuaca puncak
           </p>
           <p className="mt-0.5 font-medium">
-            {now?.temperature_c != null ? `${now.temperature_c.toFixed(1).replace(".", ",")}°C` : "—"}
+            {now?.temperature_c != null ? `${now.temperature_c.toFixed(1).replace(".", ",")}°C` : "-"}
             {weatherClass ? ` · ${weatherClass.label.toLowerCase()}` : ""}
           </p>
         </div>
@@ -112,9 +112,9 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
             Angin · hujan
           </p>
           <p className="mt-0.5 font-medium">
-            {now?.wind_speed_kmh != null ? `${Math.round(now.wind_speed_kmh)} km/j` : "—"}
+            {now?.wind_speed_kmh != null ? `${Math.round(now.wind_speed_kmh)} km/j` : "-"}
             {" · "}
-            {now?.rain_mm != null ? `${now.rain_mm.toFixed(1).replace(".", ",")} mm` : "—"}
+            {now?.rain_mm != null ? `${now.rain_mm.toFixed(1).replace(".", ",")} mm` : "-"}
           </p>
         </div>
         <div className="rounded-md border border-border px-2 py-1.5">
@@ -134,8 +134,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
 
       {weatherDown ? (
         <p className="mt-2 rounded-md border border-border bg-muted/50 px-2 py-1.5 text-[0.6875rem] text-muted-foreground">
-          {weather.error ?? "Cuaca sumber sedang dibatasi."} Data MAGMA dan status resmi tetap ditampilkan;
-          analisis dimuat ulang saat sumber pulih.
+          Data cuaca belum tersedia.
         </p>
       ) : null}
 
@@ -153,14 +152,14 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
           <dt>VAR terakhir</dt>
           <dd className="font-mono tabular">
             {magma.latest_var?.tanggal ?? "tidak tersedia"}
-            {magma.latest_var?.stale ? " (basi)" : ""}
+            {magma.latest_var?.stale ? " (data lama)" : ""}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <dt>VONA terakhir</dt>
           <dd className="font-mono tabular">
             {magma.latest_vona?.color_code
-              ? `${magma.latest_vona.color_code.toUpperCase()} · ${magma.latest_vona.issued_utc?.slice(0, 10) ?? "—"}`
+              ? `${magma.latest_vona.color_code.toUpperCase()} · ${magma.latest_vona.issued_utc?.slice(0, 10) ?? "-"}`
               : "tidak ada"}
           </dd>
         </div>
@@ -171,8 +170,7 @@ export function VolcanoAnalysisCard({ analysis, loading = false, error = null, c
       </dl>
 
       <p className="mt-2 text-[0.5625rem] leading-relaxed text-muted-foreground">
-        Analisis internal KALDERA dari {analysis.analysis_source?.attribution ?? "Weather data by Open-Meteo.com"}. Bukan status resmi PVMBG dan bukan
-        penilaian keselamatan medan.
+        Perhitungan KALDERA dari {analysis.analysis_source?.attribution ?? "Open-Meteo"}. Bukan status resmi PVMBG.
       </p>
     </section>
   )

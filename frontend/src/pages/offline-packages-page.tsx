@@ -125,7 +125,7 @@ export function OfflinePackagesPage() {
         <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">PAKET OFFLINE</p>
         <h1 className="mt-1 text-2xl font-semibold">Siapkan data sebelum kehilangan sinyal</h1>
         <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-          Paket memuat status resmi terakhir, geometri jalur, dan snapshot cuaca. Periksa kesiapan sebelum berangkat; item yang gagal tetap ditampilkan.
+          Paket memuat status resmi terakhir, jalur, dan data cuaca. Periksa kesiapan sebelum berangkat; item yang gagal tetap ditampilkan.
         </p>
       </header>
 
@@ -157,7 +157,7 @@ export function OfflinePackagesPage() {
       </div>
       {bulk ? (
         <p className="mt-1.5 text-[0.6875rem] text-muted-foreground" role="status" aria-live="polite">
-          Sedang mengunduh {bulk.current} · {bulk.done}/{bulk.total} selesai. Biarkan tab ini terbuka.
+          Mengunduh {bulk.current} · {bulk.done}/{bulk.total} selesai.
         </p>
       ) : null}
 
@@ -269,9 +269,9 @@ export function OfflinePackagesPage() {
                       <div className="rounded-md border border-border/70 bg-muted/30 px-2.5 py-2">
                         <p>Versi {record.version} · diunduh {packageAge(record.downloaded_at)}</p>
                         <p className="mt-0.5 text-muted-foreground">
-                          {record.trails.length} jalur · {record.trail_conditions.length} snapshot cuaca · {formatBytes(record.size_bytes)} (perkiraan JSON)
+                          {record.trails.length} jalur · {record.trail_conditions.length} data cuaca · {formatBytes(record.size_bytes)} (perkiraan ukuran)
                         </p>
-                        <p className="mt-0.5 text-muted-foreground">Snapshot {formatDateTime(record.downloaded_at)}</p>
+                        <p className="mt-0.5 text-muted-foreground">Data per {formatDateTime(record.downloaded_at)}</p>
                       </div>
                     ) : null}
 
@@ -314,7 +314,7 @@ export function OfflinePackagesPage() {
                         to={`/rencana?gunung=${volcano.code}`}
                         className="inline-block text-[0.625rem] text-primary-ink underline decoration-dotted underline-offset-2"
                       >
-                        Buat rencana dan mulai mode pendakian
+                        Buat rencana pendakian
                       </Link>
                     ) : null}
                   </div>
@@ -326,8 +326,8 @@ export function OfflinePackagesPage() {
       )}
 
       <p className="mt-4 text-[0.625rem] leading-relaxed text-muted-foreground">
-        Paket disimpan di IndexedDB perangkat ini. Menghapus data situs akan menghapus paket. Tile topografi belum dibundel
-        server; peta mode pendakian memakai sketsa geometri jalur yang tersimpan.
+        Paket hanya tersimpan di perangkat ini; menghapus data situs ikut menghapusnya. Peta mode pendakian memakai sketsa
+        jalur tersimpan.
       </p>
     </div>
   )

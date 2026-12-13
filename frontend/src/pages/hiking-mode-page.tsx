@@ -153,7 +153,7 @@ export function HikingModePage() {
         wakeLock.current = lock
       })
       .catch(() => {
-        setMessage("Layar tidak dapat dijaga tetap menyala; hemat daya secara manual.")
+        setMessage("Layar tidak dapat dijaga menyala; hemat baterai.")
       })
     return () => {
       wakeLock.current?.release().catch(() => undefined)
@@ -187,7 +187,7 @@ export function HikingModePage() {
   useEffect(() => {
     if (!online) return
     syncPendingEvents(token).then((result) => {
-      if (result.sent > 0) setMessage(`${result.sent} event tertunda terkirim.`)
+      if (result.sent > 0) setMessage(`${result.sent} catatan tertunda terkirim.`)
       pendingEventCount(token).then(setQueued)
     })
   }, [online, token])
@@ -210,11 +210,11 @@ export function HikingModePage() {
         ...coords,
         kind: "hiking-mode",
       })
-      setMessage("Check-in terkirim ke server.")
+      setMessage("Check-in terkirim.")
     } catch {
       await enqueueCheckin(token, { ...coords, checked_at: new Date().toISOString() })
       setQueued(await pendingEventCount(token))
-      setMessage("Check-in gagal terkirim; masuk antrean lokal.")
+      setMessage("Check-in gagal terkirim; menunggu di perangkat.")
     } finally {
       setBusy(false)
     }
@@ -241,7 +241,7 @@ export function HikingModePage() {
     } catch {
       await enqueueSos(token, { ...coords, client_time: new Date().toISOString() })
       setQueued(await pendingEventCount(token))
-      setMessage("SOS gagal terkirim; tersimpan lokal.")
+      setMessage("SOS gagal terkirim; menunggu di perangkat.")
     } finally {
       setBusy(false)
     }
@@ -259,7 +259,7 @@ export function HikingModePage() {
     return (
       <main aria-label="Mode pendakian" className="min-h-dvh bg-background p-5 text-foreground">
         <h1 className="text-sm font-semibold">Rencana tidak dapat dibuka</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Periksa token atau koneksi.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Periksa tautan atau koneksi.</p>
         <Link to="/rencana" className="mt-3 inline-block text-xs text-muted-foreground underline">
           Kembali ke rencana
         </Link>
@@ -405,7 +405,7 @@ export function HikingModePage() {
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center text-sm text-muted-foreground">
             <MapPin className="size-5" aria-hidden="true" />
-            <p>Geometri jalur tidak tersedia di perangkat ini.</p>
+            <p>Jalur belum tersimpan di perangkat ini.</p>
             <p className="text-[0.6875rem] text-muted-foreground">Unduh paket offline dari halaman gunung sebelum berangkat.</p>
           </div>
         )}
@@ -414,7 +414,7 @@ export function HikingModePage() {
 
           {!geo.supported ? (
             <div className="pointer-events-auto rounded-md border border-border bg-card/95 px-2.5 py-2 text-[0.6875rem] text-foreground/80 shadow-sm">
-              Perangkat ini tidak menyediakan GPS. Mode pendakian tetap menampilkan peta dan tombol darurat.
+              Tanpa GPS di perangkat ini, peta dan tombol darurat tetap tersedia.
             </div>
           ) : !geo.position ? (
             <button
@@ -447,7 +447,7 @@ export function HikingModePage() {
               />
               {magmaOn ? (
                 <p className="rounded-md border border-border bg-card/95 px-2 py-1 text-[0.5625rem] text-muted-foreground">
-                  Gempa &lt;30 km merah · 30–70 km jingga · &gt;70 km kuning · gerakan tanah hijau. Bukan peringatan resmi.
+                  Gempa &lt;30 km merah · 30-70 km jingga · &gt;70 km kuning · gerakan tanah hijau. Bukan peringatan resmi.
                 </p>
               ) : null}
             </div>
@@ -467,8 +467,8 @@ export function HikingModePage() {
           ) : null}
           {!online ? (
             <div className="pointer-events-auto rounded-md border border-status-2/45 bg-card/95 px-2.5 py-1.5 text-[0.6875rem] text-foreground shadow-sm">
-              Offline. Snapshot {stored ? formatDateTime(stored.downloaded_at) : "tidak tersedia"}; kondisi dapat berubah.
-              {queued > 0 ? ` ${queued} event menunggu sinkronisasi.` : ""}
+              Offline. Data {stored ? formatDateTime(stored.downloaded_at) : "tidak tersedia"}; kondisi dapat berubah.
+              {queued > 0 ? ` ${queued} catatan menunggu terkirim.` : ""}
             </div>
           ) : null}
         </div>
@@ -482,7 +482,7 @@ export function HikingModePage() {
                     <Footprints className="size-3" aria-hidden="true" />
                     Progres jalur
                   </p>
-                  <p className="font-mono tabular text-foreground">{progressPct != null ? `${Math.round(progressPct)}%` : "—"}</p>
+                  <p className="font-mono tabular text-foreground">{progressPct != null ? `${Math.round(progressPct)}%` : "-"}</p>
                 </div>
                 <div
                   className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
@@ -502,13 +502,13 @@ export function HikingModePage() {
                   <div>
                     <p className="text-muted-foreground">Sisa tanjakan</p>
                     <p className="mt-0.5 font-mono tabular text-foreground">
-                      {remainingAscent != null ? `${Math.round(remainingAscent)} m` : "—"}
+                      {remainingAscent != null ? `${Math.round(remainingAscent)} m` : "-"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Estimasi Naismith</p>
+                    <p className="text-muted-foreground">Estimasi waktu berjalan</p>
                     <p className="mt-0.5 font-mono tabular text-foreground">
-                      {etaMinutes != null ? `${Math.floor(etaMinutes / 60)}j ${etaMinutes % 60}m` : "—"}
+                      {etaMinutes != null ? `${Math.floor(etaMinutes / 60)}j ${etaMinutes % 60}m` : "-"}
                     </p>
                   </div>
                 </div>
@@ -546,7 +546,7 @@ export function HikingModePage() {
             </div>
             <p className="mt-1.5 flex items-center gap-1 text-[0.625rem] leading-snug text-muted-foreground">
               <Timer className="size-3" aria-hidden="true" />
-              Perkiraan dari geometri tersimpan, bukan penilaian medan resmi.
+              Perkiraan dari jalur tersimpan, bukan penilaian medan resmi.
             </p>
           </div>
 
@@ -596,7 +596,7 @@ export function HikingModePage() {
           </div>
           <p className="pointer-events-auto flex items-center gap-1 text-[0.625rem] text-muted-foreground">
             <Crosshair className="size-3" aria-hidden="true" />
-            Jejak hanya direkam saat layar ini terbuka; celah GPS tidak disambung.
+            Jejak direkam selama layar ini terbuka; celah GPS tidak disambung.
           </p>
         </div>
       </div>
@@ -606,8 +606,8 @@ export function HikingModePage() {
           <DialogHeader>
             <DialogTitle>Kirim SOS darurat?</DialogTitle>
             <DialogDescription>
-              Koordinat terakhir dan waktu akan dikirim ke server serta kontak tepercaya. Status hanya diklaim setelah server
-              mengonfirmasi. Untuk keadaan darurat, hubungi {PRIMARY_EMERGENCY_NUMBER} atau Basarnas.
+              Koordinat terakhir dan waktu dikirim ke kontak tepercaya. Status muncul setelah konfirmasi. Untuk keadaan
+              darurat, hubungi {PRIMARY_EMERGENCY_NUMBER} atau Basarnas.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-border bg-muted/50 p-2.5 text-[0.6875rem] leading-relaxed">

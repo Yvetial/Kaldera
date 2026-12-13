@@ -1,8 +1,5 @@
 import type { HikeRecord, HypothermiaRisk, Plan, TrailDetail, TrailSummary, VolcanoSummary } from "@/types/api"
 
-export const HYPOTHERMIA_DISCLAIMER =
-  "Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG."
-
 export type ShareCardVariant = "story" | "feed"
 
 export type ElevationSample = {
@@ -56,7 +53,7 @@ export function formatCardDistance(km: number): string {
 }
 
 export function formatCardAscent(metres: number | null): string {
-  if (metres === null || !Number.isFinite(metres) || metres <= 0) return "—"
+  if (metres === null || !Number.isFinite(metres) || metres <= 0) return "-"
   return `+${ascentFormatter.format(metres)} m`
 }
 
@@ -70,7 +67,7 @@ export function formatCardDuration(minutes: number): string {
 
 export function formatCardDate(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date)
+  return Number.isNaN(date.getTime()) ? "-" : dateFormatter.format(date)
 }
 
 function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
@@ -195,5 +192,5 @@ export function buildShareCaption(data: ShareCardData): string {
   const parts = [formatCardDistance(data.distanceKm), formatCardDuration(data.durationMin)]
   if (data.ascentM) parts.push(formatCardAscent(data.ascentM))
   const via = data.trailName ? ` via ${data.trailName}` : ""
-  return `Selesai mendaki ${mountainLabel(data.mountain)}${via} — ${parts.join(" · ")}. Jejak dari KALDERA · kaldera.id`
+  return `Selesai mendaki ${mountainLabel(data.mountain)}${via} · ${parts.join(" · ")}. Jejak dari KALDERA.`
 }

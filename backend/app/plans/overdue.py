@@ -84,7 +84,7 @@ def check_overdue(now: datetime | None = None) -> dict:
         if _attempts.get(plan.id, 0) >= MAX_NOTIFY_ATTEMPTS:
             continue
         subject = (
-            f"[KALDERA] Rencana pendakian belum ditutup — "
+            f"[KALDERA] Rencana pendakian belum ditutup: "
             f"{plan.hiker_name or 'pendaki'}"
         )
         if send_email(plan.contact_email, subject, overdue_message(plan)):

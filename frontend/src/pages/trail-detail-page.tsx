@@ -79,11 +79,11 @@ export function TrailDetailPage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">
-            JALUR {trail.magma_code} · {trail.data_source.toLowerCase().includes("contoh") ? "DATA CONTOH" : "TERKURASI"}
+            JALUR {trail.magma_code} · {trail.data_source.toLowerCase().includes("contoh") ? "DATA CONTOH" : "DATA PETA"}
           </p>
           <h1 className="mt-1 text-[1.6rem] font-semibold leading-tight sm:text-[1.9rem]">{trail.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {trail.distance_km ?? "—"} km · tanjakan {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"} · estimasi {formatDuration(estimatedHours)}
+            {trail.distance_km ?? "-"} km · tanjakan {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"} · estimasi {formatDuration(estimatedHours)}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -166,8 +166,7 @@ export function TrailDetailPage() {
               />
             )}
             <p className="border-t border-border/70 px-3 py-2 text-[0.625rem] text-muted-foreground">
-              Garis jalur dan titik KRB berasal dari data terkurasi; 3D memakai DEMNAS BIG, eksagerasi vertikal 1,35.
-              Peta bukan pengganti peta topografi resmi.
+              Garis jalur dan titik KRB dari data tersimpan; relief 3D dari DEMNAS BIG.
             </p>
             {magmaOn ? <MagmaLayerLegend className="mx-3 mb-3" /> : null}
           </section>
@@ -200,7 +199,7 @@ export function TrailDetailPage() {
               <p className="mt-2 flex items-center gap-1.5 text-xs">
                 <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: weatherInfo.color }} />
                 Ringkasan cuaca: <strong>{weatherInfo.label}</strong>
-                <span className="text-muted-foreground">— analisis KALDERA, terpisah dari status resmi</span>
+                <span className="text-muted-foreground">· analisis KALDERA, bukan status resmi</span>
               </p>
             ) : null}
           </section>
@@ -227,8 +226,8 @@ export function TrailDetailPage() {
                   </p>
                 </div>
                 <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
-                  Persentase dihitung dari panjang segmen antar titik; batas KRB pada titik adalah level tertinggi dari kedua ujung segmen.
-                  Informasi ini bukan skor keselamatan.
+                  Persentase dari panjang segmen antar titik; batas KRB di tiap titik memakai level tertinggi kedua ujung segmen.
+                  Bukan skor keselamatan.
                 </p>
               </>
             ) : (
@@ -249,7 +248,7 @@ export function TrailDetailPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Belum ada titik/POI terdaftar.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Belum ada titik terdaftar.</p>
             )}
           </section>
         </div>
@@ -292,7 +291,7 @@ export function TrailDetailPage() {
                 <p className="mt-2 text-[0.625rem] text-muted-foreground">{gate.disclaimer}</p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Gerbang tidak dapat dievaluasi tanpa data kondisi.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Gerbang belum bisa dinilai tanpa data kondisi.</p>
             )}
           </section>
 
@@ -302,12 +301,12 @@ export function TrailDetailPage() {
               <div className="flex items-center gap-2">
                 <Route className="size-4 text-muted-foreground" aria-hidden="true" />
                 <dt className="text-muted-foreground">Jarak</dt>
-                <dd className="ml-auto font-mono tabular">{trail.distance_km != null ? `${trail.distance_km} km` : "—"}</dd>
+                <dd className="ml-auto font-mono tabular">{trail.distance_km != null ? `${trail.distance_km} km` : "-"}</dd>
               </div>
               <div className="flex items-center gap-2">
                 <TrendingUp className="size-4 text-muted-foreground" aria-hidden="true" />
                 <dt className="text-muted-foreground">Tanjakan</dt>
-                <dd className="ml-auto font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"}</dd>
+                <dd className="ml-auto font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"}</dd>
               </div>
               <div className="flex items-center gap-2">
                 <Clock3 className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -316,7 +315,7 @@ export function TrailDetailPage() {
               </div>
             </dl>
             <p className="mt-2 text-[0.625rem] text-muted-foreground">
-              Estimasi memakai aturan Naismith (4 km/jam + 600 m tanjakan/jam); bukan jadwal resmi.
+              Estimasi memakai 4 km/jam + 600 m tanjakan/jam, bukan jadwal resmi.
               Status validasi: {trail.verified_at ? `terverifikasi ${formatDateTime(trail.verified_at)}` : "belum diverifikasi"}.
             </p>
           </section>

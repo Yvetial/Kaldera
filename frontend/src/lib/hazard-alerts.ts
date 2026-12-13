@@ -69,7 +69,7 @@ function quakeAlerts(position: GeoPosition, features: HazardFeature[], now: numb
       title: `Gempa M${km(magnitude)} · ${km(distance)} km dari posisi Anda`,
       description: [
         place ? `Pusat gempa ${place}.` : null,
-        tsunami ? "Berpotensi tsunami — ikuti arahan resmi BMKG." : null,
+        tsunami ? "Berpotensi tsunami. Ikuti arahan resmi BMKG." : null,
         `Kedalaman ${km(feature.properties.depth_km ?? 0)} km.`,
       ]
         .filter(Boolean)

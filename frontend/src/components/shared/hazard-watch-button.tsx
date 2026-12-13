@@ -35,7 +35,7 @@ export function HazardWatchButton({ variant = "icon" }: { variant?: "icon" | "ro
         <span className="min-w-0 flex-1">
           <span className="block">Peringatan posisi</span>
           <span className="block text-[0.625rem] text-sidebar-foreground/55">
-            {supported ? (enabled ? "Aktif · gempa & status gunung di sekitar Anda" : "Nonaktif") : "Lokasi tidak tersedia"}
+            {supported ? (enabled ? "Aktif · gempa dan status gunung di sekitar Anda" : "Nonaktif") : "Lokasi tidak tersedia"}
           </span>
         </span>
         <span

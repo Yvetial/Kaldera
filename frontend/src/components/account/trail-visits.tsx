@@ -5,7 +5,7 @@ import { trailVisits } from "@/lib/hike-stats"
 import type { HikeRecord } from "@/types/api"
 
 /**
- * Jalur yang pernah didaki, dihitung dari riwayat tersinkron. Ini bukan daftar
+ * Jalur yang pernah didaki, dihitung dari riwayat tersimpan. Ini bukan daftar
  * favorit: KALDERA tidak menyimpan penanda favorit.
  */
 export function TrailVisits({ hikes, className }: { hikes: HikeRecord[]; className?: string }) {
@@ -14,8 +14,7 @@ export function TrailVisits({ hikes, className }: { hikes: HikeRecord[]; classNa
   if (!visits.length) {
     return (
       <p className={cn("rounded-2xl border border-dashed border-border bg-card/50 p-4 text-xs leading-relaxed text-muted-foreground", className)}>
-        Belum ada jalur tercatat. Riwayat yang disimpan dari mode offline akan mengisi daftar ini
-        (nama jalur berasal dari rencana yang Anda pakai).
+        Belum ada jalur tercatat. Riwayat yang disimpan dari mode pendakian akan mengisi daftar ini.
       </p>
     )
   }
@@ -62,7 +61,7 @@ export function TrailVisitsPanel({ hikes, className }: { hikes: HikeRecord[]; cl
         ))}
       </ul>
       <p className="mt-3 text-[0.6875rem] text-muted-foreground">
-        <span className="tabular">{visits.length}</span> jalur tercatat dari riwayat.
+        <span className="tabular">{visits.length}</span> jalur tercatat.
       </p>
     </section>
   )

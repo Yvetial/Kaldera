@@ -113,7 +113,7 @@ def seed_demo(email: str, password: str | None):
                 ],
                 distance_km=distance,
                 ascent_m=ascent,
-                data_source="Data contoh KALDERA — bukan jalur resmi, belum diverifikasi",
+                data_source="Data contoh KALDERA, bukan jalur resmi, belum diverifikasi",
                 verified_at=None,
             )
             db.session.add(trail)
@@ -151,7 +151,7 @@ def seed_demo(email: str, password: str | None):
                     latitude=SAMPLE_POINTS[0][0] + offsets,
                     longitude=SAMPLE_POINTS[0][1],
                     validation_status="sample",
-                    source="Data contoh KALDERA — perlu validasi pengelola",
+                    source="Data contoh KALDERA, perlu validasi pengelola",
                 )
             )
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-SOURCE_FOOTER = "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi PVMBG."
+SOURCE_FOOTER = "Sumber: MAGMA Indonesia, PVMBG. Bukan kanal peringatan resmi."
 
 CLOSED_LEVEL = (
     "Status resmi saat ini {level}. KALDERA tidak menampilkan jalur ini sebagai "
@@ -19,10 +19,7 @@ OPEN = (
     "Pada data MAGMA terakhir ({source_time}), {level}. Kondisi cuaca untuk "
     "jendela waktu ini: {weather}. Ini bukan jaminan keselamatan."
 )
-UNKNOWN = (
-    "Data resmi tidak terkini. Periksa MAGMA atau tanyakan pengelola sebelum "
-    "merencanakan."
-)
+UNKNOWN = "Data resmi tidak terkini. Periksa MAGMA atau pengelola sebelum berangkat."
 CLOSED_BY_MANAGER = "Jalur ditutup oleh pengelola. Sumber dan waktu: {detail}."
 WEATHER_NOT_EVALUATED = "belum dinilai"
 REQUIRES_ACK = "Baca dan centang rekomendasi resmi sebelum melanjutkan."

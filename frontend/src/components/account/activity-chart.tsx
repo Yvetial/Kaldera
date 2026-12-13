@@ -72,7 +72,7 @@ export function ActivityChart({
         <span className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-border/60" />
         {hasData ? (
           <span className="pointer-events-none absolute -top-4 right-0 font-mono text-[0.5625rem] text-muted-foreground">
-            puncak {formatMetric(peak, metric)}
+            tertinggi {formatMetric(peak, metric)}
           </span>
         ) : null}
         {buckets.map((bucket, index) => {

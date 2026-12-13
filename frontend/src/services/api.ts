@@ -102,9 +102,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   } catch (error) {
     clearTimeout(timer)
     if ((error as Error).name === "AbortError") {
-      throw new ApiError("Permintaan melewati batas waktu.", 0)
+      throw new ApiError("Koneksi terlalu lama. Coba lagi.", 0)
     }
-    throw new ApiError("Tidak dapat menghubungi server KALDERA.", 0)
+    throw new ApiError("Tidak dapat terhubung. Periksa koneksi lalu coba lagi.", 0)
   }
   clearTimeout(timer)
 
@@ -123,7 +123,7 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     const message =
       typeof record.error === "string"
         ? record.error
-        : `Permintaan gagal (${response.status}).`
+        : `Gagal memuat data (${response.status}).`
     throw new ApiError(
       message,
       response.status,

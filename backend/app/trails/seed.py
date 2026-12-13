@@ -32,11 +32,11 @@ DEFAULT_CATALOG = (
 )
 
 SOURCE_BY_KIND = {
-    "osm": "OpenStreetMap (ODbL 1.0) — jalur hiking, belum diverifikasi KALDERA",
-    "osm_unnamed": "OpenStreetMap (ODbL 1.0) — rute tanpa nama, belum diverifikasi KALDERA",
-    "derived": "Estimasi garis lurus dari akses OSM ke puncak — bukan jalur pendakian resmi",
+    "osm": "OpenStreetMap (ODbL 1.0) · jalur hiking, belum diverifikasi KALDERA",
+    "osm_unnamed": "OpenStreetMap (ODbL 1.0) · rute tanpa nama, belum diverifikasi KALDERA",
+    "derived": "Estimasi garis lurus dari akses OSM ke puncak, bukan jalur resmi",
 }
-DEFAULT_SOURCE = "Estimasi KALDERA — belum diverifikasi, bukan jalur resmi"
+DEFAULT_SOURCE = "Estimasi KALDERA, belum diverifikasi, bukan jalur resmi"
 
 
 def load_catalog(path: str | Path | None = None) -> dict[str, Any]:

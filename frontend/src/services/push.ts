@@ -65,9 +65,9 @@ export async function subscribePush(
   config: PushConfig,
   position: { lat: number; lon: number } | null,
 ): Promise<ZoneStatus | null> {
-  if (!config.enabled || !config.public_key) throw new Error("Notifikasi belum aktif di server.")
+  if (!config.enabled || !config.public_key) throw new Error("Notifikasi belum tersedia.")
   const reg = await registration()
-  if (!reg) throw new Error("Service worker belum siap.")
+  if (!reg) throw new Error("Notifikasi belum siap. Coba lagi.")
 
   const existing = await reg.pushManager.getSubscription()
   const sub =
@@ -79,7 +79,7 @@ export async function subscribePush(
 
   const payload = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
   if (!payload.endpoint || !payload.keys?.p256dh || !payload.keys.auth) {
-    throw new Error("Langganan push tidak lengkap.")
+    throw new Error("Pendaftaran notifikasi tidak lengkap.")
   }
 
   const result = await apiFetch<{ data: { zone: ZoneStatus | null } }>("/api/push/subscribe", {

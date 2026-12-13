@@ -122,7 +122,7 @@ export function VolcanoHoverCard({
         <p className="text-[0.75rem] text-muted-foreground">
           {volcano.elevation_m ? `${formatNumber(volcano.elevation_m)} mdpl` : "Elevasi tidak tersedia"}
           {" · "}
-          {trailCount > 0 ? `${trailCount} jalur resmi` : "belum ada data jalur"}
+          {trailCount > 0 ? `${trailCount} jalur` : "belum ada data jalur"}
         </p>
 
         <div className="my-3 h-px bg-border" />
@@ -181,17 +181,17 @@ export function VolcanoHoverCard({
                   : weather
                     ? `Cuaca puncak: ${weather.label.toLowerCase()}`
                     : analysis?.weather?.error
-                      ? "Cuaca sumber dibatasi · data MAGMA tetap"
-                      : "Analisis realtime belum tersedia untuk gunung ini"}
+                      ? "Cuaca dibatasi, data MAGMA tetap"
+                      : "Analisis belum tersedia untuk gunung ini"}
             </p>
           </div>
         </div>
 
         <div className="mt-3 grid grid-cols-3">
-          <Metric value={trailCount > 0 ? `${trailCount} jalur` : "—"} label="Jalur terkurasi" />
-          <Metric value={volcano.elevation_m ? `${formatNumber(volcano.elevation_m)} m` : "—"} label="Elevasi puncak" />
+          <Metric value={trailCount > 0 ? `${trailCount} jalur` : "-"} label="Jalur" />
+          <Metric value={volcano.elevation_m ? `${formatNumber(volcano.elevation_m)} m` : "-"} label="Elevasi puncak" />
           <Metric
-            value={now?.temperature_c != null ? `${now.temperature_c.toFixed(1).replace(".", ",")}°C` : "—"}
+            value={now?.temperature_c != null ? `${now.temperature_c.toFixed(1).replace(".", ",")}°C` : "-"}
             label="Suhu puncak"
             last
           />
@@ -199,7 +199,7 @@ export function VolcanoHoverCard({
 
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.5625rem]">
           <span className="rounded border border-border bg-muted/60 px-1.5 py-0.5 text-muted-foreground">
-            {now?.wind_speed_kmh != null ? `Angin ${Math.round(now.wind_speed_kmh)} km/j` : "Angin —"}
+            {now?.wind_speed_kmh != null ? `Angin ${Math.round(now.wind_speed_kmh)} km/j` : "Angin -"}
           </span>
           <span className="rounded border border-border bg-muted/60 px-1.5 py-0.5 text-muted-foreground">
             {weather ? `Cuaca: ${weather.label.toLowerCase()}` : "Cuaca belum dinilai"}
@@ -216,10 +216,6 @@ export function VolcanoHoverCard({
             </span>
           ) : null}
         </div>
-
-        <p className="mt-2 text-[0.5625rem] leading-relaxed text-muted-foreground">
-          Indikator risiko cuaca &amp; medan (analisis internal KALDERA). Bukan status resmi PVMBG.
-        </p>
 
         <div className="mt-3 grid grid-cols-[1.15fr_0.85fr] gap-2.5">
           <Link

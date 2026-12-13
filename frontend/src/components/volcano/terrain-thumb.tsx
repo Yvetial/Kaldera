@@ -64,7 +64,7 @@ async function toBitmap(blob: Blob): Promise<CanvasImageSource> {
 async function buildPreview(latitude: number, longitude: number): Promise<TerrainPreview> {
   const { x, y, py } = tileOf(latitude, longitude)
   const response = await fetch(`/api/terrain/demnas/${ZOOM}/${x}/${y}.png`)
-  if (!response.ok) throw new Error("Tile terrain tidak tersedia")
+  if (!response.ok) throw new Error("Relief medan tidak tersedia")
   const source = response.headers.get("X-Terrain-Source") ?? "DEMNAS, BIG"
   const bitmap = await toBitmap(await response.blob())
 
@@ -72,7 +72,7 @@ async function buildPreview(latitude: number, longitude: number): Promise<Terrai
   tile.width = SIZE
   tile.height = SIZE
   const context = tile.getContext("2d", { willReadFrequently: true })
-  if (!context) throw new Error("Canvas tidak tersedia")
+  if (!context) throw new Error("Pratinjau tidak tersedia")
   context.drawImage(bitmap, 0, 0, SIZE, SIZE)
   const image = context.getImageData(0, 0, SIZE, SIZE)
   const pixels = image.data
@@ -152,7 +152,7 @@ async function buildPreview(latitude: number, longitude: number): Promise<Terrai
   crop.width = SIZE
   crop.height = 144
   const cropContext = crop.getContext("2d")
-  if (!cropContext) throw new Error("Canvas tidak tersedia")
+  if (!cropContext) throw new Error("Pratinjau tidak tersedia")
   cropContext.imageSmoothingQuality = "high"
   const start = Math.max(0, Math.min(SIZE - 144, py - 72))
   cropContext.drawImage(tile, 0, start, SIZE, 144, 0, 0, SIZE, 144)

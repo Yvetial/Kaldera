@@ -179,8 +179,8 @@ export function NotificationBell({
                   {watch.error
                     ? watch.error
                     : watch.supported
-                      ? "Gempa & status gunung di sekitar Anda, juga saat app tertutup."
-                      : "Lokasi tidak tersedia di perangkat ini."}
+                      ? "Gempa dan status gunung di sekitar Anda, juga saat aplikasi tertutup."
+                      : "Lokasi tidak tersedia."}
                 </span>
               </span>
               <span
@@ -253,8 +253,7 @@ export function NotificationBell({
                 <Bell className="mx-auto size-5 text-muted-foreground" aria-hidden="true" />
                 <p className="mt-2 text-xs font-medium">Belum ada notifikasi</p>
                 <p className="mt-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
-                  Nyalakan peringatan posisi agar KALDERA memberi tahu gempa dan perubahan status
-                  gunung di sekitar Anda.
+                  Nyalakan peringatan posisi untuk kabar gempa dan status gunung di sekitar Anda.
                 </p>
               </div>
             )}

@@ -15,7 +15,7 @@ export const EMERGENCY_CONTACTS: readonly EmergencyContact[] = [
   { id: "basarnas", label: "Basarnas", number: "115", hint: "Pencarian dan pertolongan" },
   { id: "bnpb", label: "BNPB", number: "117", hint: "Laporan bencana" },
   { id: "kesehatan", label: "Layanan kesehatan", number: "119", hint: "Rujukan medis" },
-  { id: "nasional", label: "Darurat nasional", number: "112", hint: "Satu nomor untuk semua darurat" },
+  { id: "nasional", label: "Darurat nasional", number: "112", hint: "Semua darurat" },
 ] as const
 
 export const PRIMARY_EMERGENCY_NUMBER = "112"

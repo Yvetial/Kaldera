@@ -73,7 +73,7 @@ export function TrackHeatmap({ hikes, className }: { hikes: HikeRecord[]; classN
           <path d="M0 100 L60 60 L110 82 L170 34 L230 74 L320 44" fill="none" stroke="var(--border)" strokeWidth="2" strokeDasharray="4 4" />
         </svg>
         <p className="mt-2 text-[0.6875rem] leading-relaxed text-muted-foreground">
-          Belum ada jejak tersimpan. Simpan pendakian dari mode offline agar peta ini terisi.
+          Belum ada jejak. Simpan riwayat dari mode pendakian agar peta ini terisi.
         </p>
       </div>
     )

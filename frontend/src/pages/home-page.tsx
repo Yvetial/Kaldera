@@ -236,17 +236,17 @@ export function HomePage() {
                   type="button"
                   onClick={state.reload}
                   className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-status-2/45 bg-map-deep/85 px-2.5 py-1 text-[0.6875rem] text-status-2 backdrop-blur hover:bg-map-deep"
-                  title="Data resmi belum diperbarui; klik untuk memuat ulang"
+                  title="Klik untuk memuat ulang"
                 >
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-status-2" />
-                  Data resmi belum terkini
+                  Data belum terkini
                 </button>
               ) : null}
             </div>
 
             {/* Panel legenda kiri bawah */}
             <div className="pointer-events-none absolute bottom-10 left-3 z-20 hidden max-w-[260px] rounded-xl border border-white/10 bg-sidebar/94 p-3 text-white/80 shadow-xl backdrop-blur sm:block">
-              <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-white/60">PETA CUACA &amp; MEDAN</p>
+              <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-white/60">PETA &amp; CUACA</p>
               <ul className="mt-2 space-y-1.5 text-[0.6875rem]">
                 <li className="flex items-center gap-2">
                   <svg aria-hidden="true" viewBox="0 0 18 16" className="size-2.5 overflow-visible">
@@ -282,17 +282,13 @@ export function HomePage() {
                   <span aria-hidden="true" className={online ? "size-1.5 rounded-full bg-pine" : "size-1.5 rounded-full bg-status-2"} />
                   {online ? "Terhubung" : "Offline"}
                 </span>
-                <span>{state.data?.meta.fetched_at ? `data ${formatRelative(state.data.meta.fetched_at)}` : "waktu data —"}</span>
-              </p>
-              <p className="mt-1.5 text-[0.5625rem] leading-relaxed text-white/60">
-                Hover gunung untuk ringkasan · Klik untuk detail. Status resmi MAGMA/PVMBG, bukan kanal
-                peringatan.
+                <span>{state.data?.meta.fetched_at ? `data ${formatRelative(state.data.meta.fetched_at)}` : "waktu data"}</span>
               </p>
             </div>
 
             {/* Atribusi kanan bawah */}
             <div className="pointer-events-none absolute bottom-0 right-2 z-20 max-w-[calc(100%-1rem)] text-right text-[0.5rem] leading-relaxed text-white/40 sm:text-[0.5625rem]">
-              Peta: OpenFreeMap · © OpenStreetMap contributors · Cuaca: Open-Meteo CC-BY 4.0
+              © OpenStreetMap contributors · OpenFreeMap · Cuaca: Open-Meteo (CC-BY 4.0)
               {state.data?.demo ? " · Data contoh" : ""}
             </div>
 

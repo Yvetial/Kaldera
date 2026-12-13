@@ -71,7 +71,7 @@ export function MagmaLayerLegend({
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#2D6A4F]" />
         Gerakan tanah
       </p>
-      <p>Ukuran lingkaran mengikuti magnitudo. Data MAGMA/PVMBG, bukan peringatan resmi.</p>
+      <p>Ukuran lingkaran = magnitudo. Data MAGMA/PVMBG, bukan peringatan resmi.</p>
     </div>
   )
 }

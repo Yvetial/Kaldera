@@ -18,10 +18,10 @@ function initials(value: string | null | undefined): string {
 /** Bagikan ringkasan akun sebagai teks (tanpa gambar, tanpa data posisi). */
 async function shareSummary(account: HikerAccount | null, hikes: HikeRecord[], summits: number) {
   const name = account?.display_name ?? "Pendaki KALDERA"
-  const text = `${name} di KALDERA — ${hikes.length} pendakian tersinkron, ${summits} gunung di-summit.`
+  const text = `${name} di KALDERA: ${hikes.length} pendakian, ${summits} puncak.`
   try {
     if (typeof navigator !== "undefined" && navigator.share) {
-      await navigator.share({ title: "KALDERA — Volcanobo Field Desk", text, url: window.location.origin })
+      await navigator.share({ title: "KALDERA", text, url: window.location.origin })
       return
     }
     await navigator.clipboard.writeText(`${text} ${window.location.origin}`)
@@ -72,8 +72,8 @@ export function AccountHeader({
             <h2 className="truncate text-xl font-bold">{name}</h2>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{account?.email}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              <span className="tabular">{hikes.length}</span> pendakian tersinkron ·{" "}
-              <span className="tabular">{summits}</span> gunung di-summit
+              <span className="tabular">{hikes.length}</span> pendakian ·{" "}
+              <span className="tabular">{summits}</span> puncak
             </p>
           </div>
         </div>
@@ -118,7 +118,7 @@ export function AccountHeader({
           <p className="mt-0.5 truncate text-xs text-muted-foreground">{account?.email}</p>
           <p className="mt-1 text-xs text-muted-foreground">
             Anggota sejak {formatDate(account?.created_at)} ·{" "}
-            <span className="tabular">{hikes.length}</span> pendakian tersinkron
+            <span className="tabular">{hikes.length}</span> pendakian
           </p>
         </div>
       </div>

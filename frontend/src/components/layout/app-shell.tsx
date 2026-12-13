@@ -87,7 +87,7 @@ function MobileMenu() {
             <span className="brand-wordmark">KALDERA</span>
           </SheetTitle>
           <SheetDescription className="text-sidebar-foreground/50">
-            PWA status gunung dan rencana pendakian.
+            Status gunung dan rencana pendakian.
           </SheetDescription>
         </SheetHeader>
         <nav aria-label="Navigasi seluler" className="space-y-0.5 p-3">
@@ -162,9 +162,6 @@ function MobileTopBar() {
           <BrandSlot id="topbar" size={BRAND_SLOT_SIZE} />
           <span className="leading-none">
             <span className="brand-wordmark block text-[1.05rem] tracking-[-0.02em]">KALDERA</span>
-            <span className="mt-1 hidden font-mono text-[0.5rem] tracking-[0.22em] text-sidebar-foreground/60 sm:block">
-              VOLCANO FIELD DESK
-            </span>
           </span>
         </Link>
 

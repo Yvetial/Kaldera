@@ -66,7 +66,7 @@ export function TrailProfileChart({
   if (profile.length < 2) {
     return (
       <p className={cn("rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground", className)}>
-        Profil jalur belum tersedia: geometri jalur terlalu pendek atau belum dipetakan.
+        Profil jalur belum tersedia: rute terlalu pendek atau belum dipetakan.
       </p>
     )
   }
@@ -161,7 +161,7 @@ export function TrailProfileChart({
         </text>
       </svg>
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625rem] text-muted-foreground">
-        <span>Elevasi per pos. Warna titik = tingkat KRB, terpisah dari cuaca.</span>
+        <span>Warna titik menunjukkan tingkat KRB.</span>
         <span className="inline-flex items-center gap-1">
           <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: krbColor(3) }} />
           KRB III

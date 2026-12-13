@@ -86,7 +86,7 @@ export function GearChecklist({ className }: { className?: string }) {
         })}
       </ul>
       <p className="mt-2 text-[0.625rem] text-muted-foreground">
-        Checklist ini bukan penilaian kesiapan pendaki dan bukan izin berangkat.
+        Checklist ini bukan penilaian kesiapan atau izin berangkat.
       </p>
     </section>
   )

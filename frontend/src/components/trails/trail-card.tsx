@@ -49,19 +49,19 @@ export function TrailCard({
           <dt className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
             <Route className="size-3" aria-hidden="true" /> Jarak
           </dt>
-          <dd className="mt-0.5 font-mono tabular">{trail.distance_km != null ? `${trail.distance_km} km` : "—"}</dd>
+          <dd className="mt-0.5 font-mono tabular">{trail.distance_km != null ? `${trail.distance_km} km` : "-"}</dd>
         </div>
         <div>
           <dt className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
             <TrendingUp className="size-3" aria-hidden="true" /> Tanjakan
           </dt>
-          <dd className="mt-0.5 font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"}</dd>
+          <dd className="mt-0.5 font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"}</dd>
         </div>
         <div>
           <dt className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
             <Clock3 className="size-3" aria-hidden="true" /> Estimasi
           </dt>
-          <dd className="mt-0.5 font-mono tabular">{hours != null ? formatDuration(Math.round(hours * 60)) : "—"}</dd>
+          <dd className="mt-0.5 font-mono tabular">{hours != null ? formatDuration(Math.round(hours * 60)) : "-"}</dd>
         </div>
       </dl>
 

@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils"
 import { useApi } from "@/hooks/use-api"
 import { loadVolcano, loadVolcanoTrails } from "@/services/volcanoes"
 import { loadVolcanoAnalysis } from "@/services/analysis"
-import { formatDate } from "@/lib/format"
 import { MountainStatusPanel } from "@/components/volcano/mountain-status-panel"
 import { TrailCard } from "@/components/trails/trail-card"
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/shared/feedback"
@@ -134,7 +133,7 @@ export function VolcanoDetailPage() {
               {view === "3d" ? (
                 <Suspense
                   fallback={
-                    <div className="flex h-full items-center justify-center bg-map text-xs text-white/70">Memuat modul terrain…</div>
+                    <div className="flex h-full items-center justify-center bg-map text-xs text-white/70">Memuat relief 3D…</div>
                   }
                 >
                   <MountainOverview3D
@@ -163,14 +162,13 @@ export function VolcanoDetailPage() {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center bg-muted p-4 text-center text-xs text-muted-foreground">
-                  Belum ada geometri jalur untuk digambar. Peta ringkasan gunung belum tersedia.
+                  Belum ada jalur untuk digambar di peta.
                 </div>
               )}
             </div>
             {magmaOn ? <MagmaLayerLegend className="mx-3 mt-2" /> : null}
             <p className="border-t border-border/70 px-3 py-2 text-[0.625rem] text-muted-foreground">
-              Visualisasi medan, bukan penilaian medan. Relief warna dan bayangan, eksagerasi vertikal 1,35;
-              data terrain DEMNAS BIG dengan cadangan SRTM bila wilayah tidak tercakup.
+              Relief 3D dari DEMNAS BIG, tinggi dilebihkan 1,35 kali. Bukan peta topografi resmi.
             </p>
           </section>
 
@@ -196,7 +194,7 @@ export function VolcanoDetailPage() {
               <div className="mt-3">
                 <EmptyState
                   title="Belum ada data jalur"
-                  description="Gunung ini belum memiliki jalur terkurasi di KALDERA. Status resmi tetap dapat dibaca di panel sebelah."
+                  description="Belum ada jalur terdaftar untuk gunung ini."
                   icon={<Route className="size-4" />}
                 />
               </div>
@@ -213,7 +211,7 @@ export function VolcanoDetailPage() {
             )}
             {trails.length ? (
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.625rem] text-muted-foreground">
-                <span>Pilih jalur untuk melihat geometri di peta:</span>
+                <span>Pilih jalur untuk melihat di peta:</span>
                 <div className="flex flex-wrap gap-1">
                   {trails.map((trail) => (
                     <button
@@ -241,7 +239,7 @@ export function VolcanoDetailPage() {
               Rencana pendakian
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Rencana memakai jalur terkurasi. Status resmi dan cuaca tetap tampil terpisah; tidak ada skor gabungan.
+              Pilih jalur, lalu atur jadwal dan kontak darurat.
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <Button asChild size="sm">
@@ -253,9 +251,6 @@ export function VolcanoDetailPage() {
                 <Link to={`/paket-offline?gunung=${volcano.code}`}>Unduh paket offline</Link>
               </Button>
             </div>
-            <p className="mt-2 text-[0.625rem] text-muted-foreground">
-              Level berlaku sejak {formatDate(volcano.level_since)}. KALDERA tidak menerbitkan izin berangkat.
-            </p>
           </section>
         </div>
 

@@ -89,7 +89,7 @@ def _quake_alerts(
         try:
             depth = _km(float(payload.get("kedalaman") or 0))
         except (TypeError, ValueError):
-            depth = "—"
+            depth = "-"
         alerts.append(
             {
                 "key": f"quake:{row.ref}",
@@ -99,7 +99,7 @@ def _quake_alerts(
                     part
                     for part in (
                         f"Pusat gempa {place}." if place else "",
-                        "Berpotensi tsunami — ikuti arahan resmi BMKG."
+                        "Berpotensi tsunami. Ikuti arahan resmi BMKG."
                         if tsunami
                         else "",
                         f"Kedalaman {depth} km.",

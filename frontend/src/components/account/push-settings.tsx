@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 
 /**
  * Pengaturan notifikasi perangkat: peringatan posisi (Web Push) dan status
- * jangkauan pemberitahuan KALDERA. Tidak ada klaim "aman" di sini — hanya
+ * jangkauan pemberitahuan KALDERA. Tidak ada klaim "aman" di sini, hanya
  * status apakah posisi berada di dalam jangkauan radius pemberitahuan.
  */
 export function PushSettings({ className }: { className?: string }) {
@@ -61,8 +61,7 @@ export function PushSettings({ className }: { className?: string }) {
               Notifikasi HP
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              Peringatan gempa &amp; status gunung dikirim ke perangkat, termasuk saat aplikasi
-              tertutup. Kanal ini bukan pengganti informasi resmi PVMBG/BMKG.
+              Peringatan gempa dan perubahan status gunung tetap masuk saat aplikasi tertutup.
             </p>
           </div>
         </div>
@@ -88,13 +87,13 @@ export function PushSettings({ className }: { className?: string }) {
           </dd>
         </div>
         <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 sm:col-span-2">
-          <dt className="text-muted-foreground">Notifikasi latar belakang (server)</dt>
+          <dt className="text-muted-foreground">Notifikasi saat aplikasi tertutup</dt>
           <dd className="mt-0.5 font-medium">
             {config === null
               ? "Memeriksa…"
               : config.enabled
                 ? "Tersedia"
-                : "Belum tersedia di server ini"}
+                : "Belum tersedia"}
           </dd>
         </div>
       </dl>
@@ -156,17 +155,15 @@ export function PushSettings({ className }: { className?: string }) {
               {zone.disclaimer}
             </p>
             <p className="mt-1 text-[0.6875rem] text-muted-foreground">
-              Sumber: {zone.source}
-              {zone.source_time ? ` · waktu sumber ${formatRelative(zone.source_time)}` : ""} ·
-              dinilai {formatRelative(new Date(zone.evaluated_at).toISOString())}
+              {zone.source}
+              {zone.source_time ? ` · ${formatRelative(zone.source_time)}` : ""}
               {zone.stale ? " · data belum terkini" : ""}
             </p>
           </div>
         </div>
       ) : (
         <p className="mt-3 text-[0.6875rem] leading-relaxed text-muted-foreground">
-          Status jangkauan akan muncul setelah posisi diperbarui. KALDERA tidak menetapkan status
-          aman; radius pemberitahuan hanya ambang pemberitahuan kami.
+          Status jangkauan muncul setelah posisi diperbarui. Ini ambang pemberitahuan, bukan batas aman.
         </p>
       )}
     </section>

@@ -74,7 +74,7 @@ export function PlanDetailPage() {
         <h1 className="sr-only">Rencana pendakian</h1>
         <ErrorState
           title="Rencana tidak dapat dibuka"
-          message={state.error?.message ?? "Token rencana tidak valid atau sudah ditutup."}
+          message={state.error?.message ?? "Tautan rencana tidak valid atau sudah ditutup."}
           onRetry={state.reload}
         />
         <Button asChild variant="outline" className="mt-3"><Link to="/rencana">Buat rencana baru</Link></Button>
@@ -98,7 +98,7 @@ export function PlanDetailPage() {
     const eventId = crypto.randomUUID().replace(/-/g, "").slice(0, 32)
     if (!online) {
       await enqueueCheckin(token, { ...coords, checked_at: new Date().toISOString() })
-      setMessage("Check-in tersimpan di perangkat; status: belum terkirim.")
+      setMessage("Check-in tersimpan di perangkat; belum terkirim.")
       setBusy(null)
       return
     }
@@ -109,11 +109,11 @@ export function PlanDetailPage() {
         ...coords,
         kind: "manual",
       })
-      setMessage("Check-in terkirim ke server KALDERA.")
+      setMessage("Check-in terkirim.")
       state.reload()
     } catch {
       await enqueueCheckin(token, { ...coords, checked_at: new Date().toISOString() })
-      setMessage("Koneksi gagal; check-in masuk antrean lokal dan belum terkirim.")
+      setMessage("Check-in gagal terkirim; menunggu di perangkat.")
     } finally {
       setBusy(null)
     }
@@ -130,7 +130,7 @@ export function PlanDetailPage() {
     const coords = position ? { latitude: position.coords.latitude, longitude: position.coords.longitude } : { latitude: null, longitude: null }
     if (!online) {
       await enqueueSos(token, { ...coords, client_time: new Date().toISOString() })
-      setMessage("SOS tersimpan di perangkat; status: belum terkirim. Cari sinyal atau hubungi nomor darurat.")
+      setMessage("SOS tersimpan di perangkat; belum terkirim. Cari sinyal atau hubungi nomor darurat.")
       setBusy(null)
       return
     }
@@ -144,7 +144,7 @@ export function PlanDetailPage() {
       state.reload()
     } catch {
       await enqueueSos(token, { ...coords, client_time: new Date().toISOString() })
-      setMessage("SOS gagal dikirim; tersimpan di perangkat dengan status belum terkirim.")
+      setMessage("SOS gagal terkirim; menunggu di perangkat.")
     } finally {
       setBusy(null)
     }
@@ -164,7 +164,7 @@ export function PlanDetailPage() {
         archived === "synced"
           ? "Rencana ditutup; riwayat pendakian sudah tersimpan ke akun."
           : archived === "queued"
-            ? "Rencana ditutup; riwayat tersimpan di perangkat dan dikirim otomatis saat online."
+            ? "Rencana ditutup; riwayat menunggu di perangkat."
             : "Rencana ditutup. Belum ada jejak GPS yang bisa disimpan ke akun.",
       )
       setSyncedAt(archived === "synced" ? new Date().toISOString() : null)
@@ -187,7 +187,7 @@ export function PlanDetailPage() {
         setSyncedAt(now)
         setMessage("Riwayat pendakian tersimpan ke akun.")
       } else if (result === "queued") {
-        setMessage("Belum terhubung atau belum masuk; riwayat menunggu di perangkat dan dikirim otomatis.")
+        setMessage("Riwayat menunggu di perangkat.")
       } else {
         setMessage("Tidak ada jejak GPS tersimpan untuk rencana ini.")
       }
@@ -286,7 +286,7 @@ export function PlanDetailPage() {
             </div>
           </dl>
           <p className="mt-2 text-[0.625rem] text-muted-foreground">
-            Posisi terakhir diketahui {plan.last_known.at ? formatRelative(plan.last_known.at) : "belum ada"} — bukan pelacakan real-time.
+            Posisi terakhir diketahui {plan.last_known.at ? formatRelative(plan.last_known.at) : "belum ada"}, bukan pelacakan langsung.
           </p>
         </div>
       </div>
@@ -323,7 +323,7 @@ export function PlanDetailPage() {
             <ul className="mt-2 divide-y divide-border/60">
               {plan.sos.map((event) => (
                 <li key={event.id} className="py-2 text-sm">
-                  <p className="font-medium">{event.status === "forwarded" ? "Diteruskan ke kontak" : event.status === "received" ? "Terkirim ke server" : event.status}</p>
+                  <p className="font-medium">{event.status === "forwarded" ? "Diteruskan ke kontak" : event.status === "received" ? "Diterima KALDERA" : event.status}</p>
                   <p className="text-[0.625rem] text-muted-foreground">{formatDateTime(event.received_at)} · {event.lat != null ? `${event.lat.toFixed(4)}, ${event.lon?.toFixed(4)}` : "tanpa koordinat"}</p>
                 </li>
               ))}
@@ -362,13 +362,13 @@ export function PlanDetailPage() {
               disabled={busy !== null || cachedTrack.length < 2}
             >
               <CloudUpload className="size-3.5" aria-hidden="true" />
-              {busy === "sync" ? "Menyinkronkan…" : syncedAt ? "Sinkronkan ulang" : "Sinkronkan ke akun"}
+              {busy === "sync" ? "Mengirim…" : syncedAt ? "Kirim ulang" : "Kirim ke akun"}
             </Button>
           </div>
           <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
             {online
-              ? "Riwayat dikirim otomatis saat rencana ditutup; tombol ini untuk mengirim ulang bila sebelumnya luring."
-              : "Sedang luring. Riwayat akan dikirim otomatis begitu internet tersedia dan Anda sudah masuk."}
+              ? "Kirim ulang bila riwayat belum masuk akun."
+              : "Tanpa internet, riwayat menunggu di perangkat."}
           </p>
         </section>
       ) : null}
@@ -392,7 +392,7 @@ export function PlanDetailPage() {
           <DialogHeader>
             <DialogTitle>Kirim SOS?</DialogTitle>
             <DialogDescription>
-              Pesan berisi nama, jalur, waktu, dan koordinat terakhir akan dikirim ke server dan kontak tepercaya bila email tersedia. Ini bukan panggilan darurat resmi.
+              Pesan berisi nama, jalur, waktu, dan koordinat terakhir dikirim ke KALDERA dan kontak tepercaya bila email tersedia. Ini bukan panggilan darurat resmi.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -417,7 +417,7 @@ export function PlanDetailPage() {
 
       <footer className="mt-5 flex flex-wrap items-center gap-2 text-[0.625rem] text-muted-foreground">
         <MapPin className="size-3" aria-hidden="true" />
-        Token rencana bersifat rahasia. Jangan tempel di chat publik atau analytics.
+        Tautan rencana bersifat rahasia. Jangan tempel di chat publik.
         <Link to="/bantuan" className="underline decoration-dotted underline-offset-2">Batasan data</Link>
       </footer>
     </div>

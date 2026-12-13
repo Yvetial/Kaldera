@@ -40,9 +40,9 @@ export function CompareTrailsPage() {
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div>
           <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">PERBANDINGAN JALUR</p>
-          <h1 className="mt-1 text-2xl font-semibold">Bandingkan tanpa skor tunggal</h1>
+          <h1 className="mt-1 text-2xl font-semibold">Bandingkan jalur</h1>
           <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-            Metrik ditampilkan berdampingan. Tidak ada peringkat keselamatan atau label “jalur terbaik”.
+            Metrik tampil berdampingan, tanpa peringkat keselamatan.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => setPickerOpen((open) => !open)} aria-expanded={pickerOpen}>
@@ -88,7 +88,7 @@ export function CompareTrailsPage() {
         <div className="mt-4">
           <EmptyState
             title="Pilih minimal dua jalur"
-            description="Tambahkan jalur dari daftar. Maksimal tiga jalur agar tabel tetap terbaca di ponsel."
+            description="Tambahkan jalur dari daftar, maksimal tiga."
             icon={<GitCompareArrows className="size-4" />}
             action={
               <Button size="sm" onClick={() => setPickerOpen(true)}>
@@ -126,8 +126,8 @@ export function CompareTrailsPage() {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {[
-                  { label: "Jarak", render: (t: (typeof comparison.trails)[number]) => (t.distance_km != null ? `${t.distance_km} km` : "—") },
-                  { label: "Tanjakan", render: (t: (typeof comparison.trails)[number]) => (t.ascent_m != null ? `${Math.round(t.ascent_m)} m` : "—") },
+                  { label: "Jarak", render: (t: (typeof comparison.trails)[number]) => (t.distance_km != null ? `${t.distance_km} km` : "-") },
+                  { label: "Tanjakan", render: (t: (typeof comparison.trails)[number]) => (t.ascent_m != null ? `${Math.round(t.ascent_m)} m` : "-") },
                   { label: "Estimasi waktu", render: (t: (typeof comparison.trails)[number]) => formatDuration(Math.round(t.estimated_hours * 60)) },
                   { label: "Titik/fasilitas", render: (t: (typeof comparison.trails)[number]) => String(t.facilities) },
                   { label: "Validasi", render: (t: (typeof comparison.trails)[number]) => (t.verified_at ? "terverifikasi" : "belum diverifikasi") },
@@ -166,8 +166,8 @@ export function CompareTrailsPage() {
                   </button>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <div><dt className="text-muted-foreground">Jarak</dt><dd className="font-mono tabular">{trail.distance_km ?? "—"} km</dd></div>
-                  <div><dt className="text-muted-foreground">Tanjakan</dt><dd className="font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "—"}</dd></div>
+                  <div><dt className="text-muted-foreground">Jarak</dt><dd className="font-mono tabular">{trail.distance_km ?? "-"} km</dd></div>
+                  <div><dt className="text-muted-foreground">Tanjakan</dt><dd className="font-mono tabular">{trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"}</dd></div>
                   <div><dt className="text-muted-foreground">Estimasi</dt><dd className="font-mono tabular">{formatDuration(Math.round(trail.estimated_hours * 60))}</dd></div>
                   <div><dt className="text-muted-foreground">Validasi</dt><dd>{trail.verified_at ? "terverifikasi" : "belum"}</dd></div>
                 </dl>
@@ -188,7 +188,7 @@ export function CompareTrailsPage() {
           </div>
 
           <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
-            {comparison.note ?? "Tidak ada skor gabungan. Cuaca dan paparan KRB ditampilkan di halaman masing-masing jalur."}
+            {comparison.note ?? "Cuaca dan paparan KRB ada di halaman tiap jalur."}
           </p>
         </>
       ) : null}

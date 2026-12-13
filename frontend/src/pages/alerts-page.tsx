@@ -43,10 +43,10 @@ export function AlertsPage() {
     <div className="mx-auto w-full max-w-6xl px-3 pb-8 pt-4 sm:px-4">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
         <div>
-          <p className="font-mono text-[0.625rem] tracking-[0.16em] text-muted-foreground">PERINGATAN CAP</p>
+          <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-muted-foreground">PERINGATAN RESMI</p>
           <h1 className="mt-1 text-2xl font-semibold">Peringatan letusan dan abu vulkanik</h1>
           <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-            Daftar VEN dan VONA dari MAGMA. Peringatan bukan status keseluruhan gunung; baca status resmi di halaman gunung.
+            Daftar peringatan resmi MAGMA (VEN dan VONA).
           </p>
         </div>
         <div className="flex items-center gap-1 rounded-md border border-border p-0.5" role="group" aria-label="Filter jenis peringatan">
@@ -90,7 +90,7 @@ export function AlertsPage() {
           ) : alerts.length === 0 ? (
             <EmptyState
               title="Belum ada peringatan"
-              description="Cache CAP tidak memuat peringatan untuk filter ini. Periksa kembali setelah worker memperbarui data."
+              description="Belum ada peringatan untuk filter ini."
               icon={<AlertTriangle className="size-4" />}
             />
           ) : (
@@ -122,9 +122,8 @@ export function AlertsPage() {
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[0.5625rem] tracking-[0.12em] text-muted-foreground">{alert.kind.toUpperCase()}</span>
                           {alert.expired ? <span className="rounded border border-border px-1 text-[0.5625rem] text-muted-foreground">kedaluwarsa</span> : null}
-                          {alert.stale ? <span className="text-[0.5625rem] text-stale">snapshot lama</span> : null}
                         </span>
-                        <span className="mt-0.5 block text-sm font-medium leading-snug">{alert.title}</span>
+                        <span className="mt-0.5 block text-sm font-medium leading-snug">{alert.title.replace(/\s+—\s+/g, " · ")}</span>
                         <span className="mt-0.5 block line-clamp-2 text-xs text-muted-foreground">{alert.summary}</span>
                         <span className="mt-1 flex items-center gap-1 text-[0.625rem] text-muted-foreground">
                           <Clock3 className="size-3" aria-hidden="true" />
@@ -155,16 +154,16 @@ export function AlertsPage() {
         <aside className="hidden lg:sticky lg:top-4 lg:block lg:self-start">
           {!selected ? (
             <div className="rounded-lg border border-dashed border-border bg-card/50 p-5 text-sm text-muted-foreground">
-              Pilih satu peringatan untuk membaca isi CAP dan detail waktunya.
+              Pilih satu peringatan untuk membaca isinya.
             </div>
           ) : detailState.loading && !detailState.data ? (
-            <LoadingBlock rows={3} label="Memuat detail CAP" />
+            <LoadingBlock rows={3} label="Memuat detail" />
           ) : detailState.error ? (
             <ErrorState message={detailState.error.message} onRetry={detailState.reload} />
           ) : active && detailState.data ? (
             <AlertDetail active={active} detail={detailState.data} onClose={closeDetail} />
           ) : (
-            <EmptyState title="Detail tidak tersedia" description="Peringatan tidak ditemukan di cache." icon={<ArrowUpRight className="size-4" />} />
+            <EmptyState title="Detail tidak tersedia" description="Peringatan tidak ditemukan." icon={<ArrowUpRight className="size-4" />} />
           )}
         </aside>
       </div>
@@ -176,15 +175,15 @@ export function AlertsPage() {
         }}
       >
         <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-          <DialogDescription className="sr-only">Isi peringatan CAP dari MAGMA.</DialogDescription>
+          <DialogDescription className="sr-only">Isi peringatan dari MAGMA.</DialogDescription>
           {detailState.loading && !detailState.data ? (
-            <LoadingBlock rows={3} label="Memuat detail CAP" />
+            <LoadingBlock rows={3} label="Memuat detail" />
           ) : detailState.error ? (
             <ErrorState message={detailState.error.message} onRetry={detailState.reload} />
           ) : active && detailState.data ? (
             <AlertDetail active={active} detail={detailState.data} onClose={closeDetail} dialog />
           ) : (
-            <EmptyState title="Detail tidak tersedia" description="Peringatan tidak ditemukan di cache." icon={<ArrowUpRight className="size-4" />} />
+            <EmptyState title="Detail tidak tersedia" description="Peringatan tidak ditemukan." icon={<ArrowUpRight className="size-4" />} />
           )}
         </DialogContent>
       </Dialog>
@@ -213,11 +212,11 @@ function AlertDetail({
     >
       <div className="flex items-start justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div>
-          <p className="font-mono text-[0.5625rem] tracking-[0.14em] text-muted-foreground">{active.kind.toUpperCase()} · CAP</p>
+          <p className="font-mono text-[0.5625rem] tracking-[0.14em] text-muted-foreground">{active.kind.toUpperCase()}</p>
           {dialog ? (
-            <DialogTitle className="mt-0.5 text-sm font-semibold leading-snug">{active.title}</DialogTitle>
+            <DialogTitle className="mt-0.5 text-sm font-semibold leading-snug">{active.title.replace(/\s+—\s+/g, " · ")}</DialogTitle>
           ) : (
-            <h2 id="alert-detail-title" className="mt-0.5 text-sm font-semibold leading-snug">{active.title}</h2>
+            <h2 id="alert-detail-title" className="mt-0.5 text-sm font-semibold leading-snug">{active.title.replace(/\s+—\s+/g, " · ")}</h2>
           )}
         </div>
         <button
@@ -239,7 +238,7 @@ function AlertDetail({
         <p className="whitespace-pre-line leading-relaxed">{active.summary}</p>
         {detail.cap?.description && detail.cap.description !== active.summary ? (
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Deskripsi CAP</p>
+            <p className="text-xs font-medium text-muted-foreground">Deskripsi</p>
             <p className="mt-1 whitespace-pre-line text-[0.8125rem] leading-relaxed">{detail.cap.description}</p>
           </div>
         ) : null}
@@ -251,7 +250,7 @@ function AlertDetail({
         ) : null}
         {active.link ? (
           <a href={active.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary-ink underline decoration-dotted underline-offset-2">
-            Buka notis di sumber MAGMA
+            Buka di MAGMA
             <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         ) : null}
@@ -259,7 +258,7 @@ function AlertDetail({
           source="MAGMA Indonesia, PVMBG"
           fetchedAt={active.fetched_at}
           stale={active.stale}
-          disclaimer="Isi CAP ditampilkan apa adanya. Peringatan ini tidak menggantikan status resmi gunung."
+          disclaimer="Teks asli dari MAGMA. Ikuti arahan PVMBG."
           compact
         />
       </div>

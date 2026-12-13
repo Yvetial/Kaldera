@@ -39,9 +39,9 @@ export function formatDate(value: string | null | undefined): string {
 }
 
 export function formatTime(value: string | null | undefined): string {
-  if (!value) return "—"
+  if (!value) return "-"
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return "—"
+  if (Number.isNaN(date.getTime())) return "-"
   return timeFormatter.format(date)
 }
 
@@ -57,7 +57,7 @@ export function formatRelative(value: string | null | undefined, now = Date.now(
 }
 
 export function formatNumber(value: number | null | undefined, digits = 0): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return "—"
+  if (value === null || value === undefined || Number.isNaN(value)) return "-"
   return new Intl.NumberFormat("id-ID", {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
@@ -79,7 +79,7 @@ export function formatBytes(bytes: number | null | undefined): string {
 }
 
 export function formatDuration(minutes: number | null | undefined): string {
-  if (minutes === null || minutes === undefined) return "—"
+  if (minutes === null || minutes === undefined) return "-"
   const hours = Math.floor(minutes / 60)
   const rest = Math.round(minutes % 60)
   if (hours === 0) return `${rest} menit`

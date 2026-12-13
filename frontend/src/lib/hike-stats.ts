@@ -349,7 +349,7 @@ export function lastHikeAt(hikes: HikeRecord[]): string | null {
   return latest
 }
 
-/** "2j 15m" / "45m" — ringkas untuk tile statistik. */
+/** "2j 15m" / "45m": ringkas untuk tile statistik. */
 export function compactDuration(minutes: number): string {
   const total = Math.max(0, Math.round(minutes))
   const hours = Math.floor(total / 60)

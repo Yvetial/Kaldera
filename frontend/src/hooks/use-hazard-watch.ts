@@ -123,7 +123,7 @@ export async function syncPushSubscription(
   try {
     const config = await loadPushConfig()
     if (!config.enabled) {
-      watchPushError("Notifikasi latar belakang belum aktif di server ini.")
+      watchPushError("Notifikasi belum tersedia.")
       return false
     }
     const point = position ?? (await currentPosition().catch(() => null))
@@ -155,8 +155,8 @@ export function enableHazardWatch(): void {
     key: "hazard-watch-enabled",
     title: "Peringatan posisi aktif",
     description:
-      "Anda akan diberi tahu (termasuk saat aplikasi tertutup) bila ada gempa M≥4,5 dalam 100 km/24 jam, status gunung naik, atau posisi Anda masuk jangkauan pemberitahuan KALDERA. Ini bukan kanal resmi; status PVMBG tetap acuan.",
-    meta: "Sumber gempa: BMKG via MAGMA · status gunung: MAGMA/PVMBG",
+      "Anda akan diberi tahu, termasuk saat aplikasi tertutup, bila ada gempa magnitudo 4,5 atau lebih dalam 100 km/24 jam, status gunung naik, atau lokasi Anda masuk jangkauan pemberitahuan.",
+    meta: "Gempa: BMKG via MAGMA · status: MAGMA/PVMBG",
   })
 }
 
@@ -192,19 +192,19 @@ function reportLocationError(message: string) {
   lastLocationError = { message, at: now }
   toast.warning({
     key: `hazard-watch-location:${message}`,
-    title: "Peringatan posisi belum bisa membaca lokasi",
+    title: "Lokasi belum terbaca",
     description: message,
-    meta: "Izin lokasi diperlukan agar peringatan radius bisa dihitung.",
+    meta: "Aktifkan izin lokasi untuk peringatan radius.",
     timeoutMs: 12000,
   })
 }
 
 function locationMessage(failure: GeolocationPositionError): string {
   if (failure.code === failure.PERMISSION_DENIED) {
-    return "Izin lokasi ditolak. Aktifkan izin lokasi di pengaturan peramban untuk memakai peringatan radius."
+    return "Izin lokasi ditolak. Aktifkan lewat pengaturan peramban."
   }
   if (failure.code === failure.POSITION_UNAVAILABLE) {
-    return "Lokasi tidak tersedia. Coba di area terbuka atau periksa pengaturan lokasi perangkat."
+    return "Lokasi tidak tersedia. Coba di area terbuka."
   }
   return "Lokasi belum terbaca. Peringatan akan dicoba lagi otomatis."
 }

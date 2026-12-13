@@ -65,7 +65,7 @@ export function matchRoute(points: RoutePoint[], lat: number, lon: number): Rout
   for (let index = 1; index < points.length; index += 1) {
     const a = points[index - 1]
     const b = points[index]
-    // Proyeksi datar lokal (meter) — cukup akurat untuk segmen pendek.
+    // Proyeksi datar lokal (meter): cukup akurat untuk segmen pendek.
     const latScale = 111_320
     const lonScale = 111_320 * Math.cos((a.lat * Math.PI) / 180)
     const bx = (b.lon - a.lon) * lonScale

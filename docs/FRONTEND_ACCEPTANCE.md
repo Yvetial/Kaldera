@@ -221,9 +221,21 @@ PYTHONPATH=. ../.venv/bin/python -m flask seed-trails   # katalog OSM + elevasi 
 # audit aksesibilitas: axe-core lewat Chrome headless pada rute utama, terang + gelap, desktop + 390 px.
 ```
 
+## Audit teks antarmuka
+
+| Kriteria | Status | Bukti |
+|---|---|---|
+| Tanpa jargon internal di teks tampil | ✅ | Istilah token, snapshot, cache, payload, endpoint, schema, JSON, API, backend, worker, WebGL, tile, geometri, Naismith, CAP, service worker, dan "real-time" dihapus dari seluruh teks yang tampil (halaman, komponen, toast, email, dan label kesiapan paket). Padanan: "data terakhir", "data tersimpan", "garis jalur", "peta area jalur", "estimasi waktu berjalan". Istilah resmi MAGMA/PVMBG, VONA, VEN, KRB, DEMNAS, BMKG, dan OSM dipertahankan. |
+| Em dash dihapus dari teks tampil | ✅ | Tidak ada `—` pada teks yang dirender; prosa memakai titik, koma, titik dua, atau `·`. Nilai kosong memakai `-` (format angka, tanggal, kartu bagikan). Em dash pada judul CAP resmi dinormalkan menjadi `·` saat ditampilkan. |
+| Teks yang mengulang dihapus | ✅ | Catatan seperti "token adalah kunci akses, jangan dibagikan", "Statusnya jujur", "ditampilkan apa adanya", "Alur ini tidak perlu dihafal", "Biarkan tab ini terbuka", dan pengulangan disklaimer di tiap panel dihapus. Disklaimer resmi tersisa satu per halaman/panel. |
+| Teks kartu bagikan | ✅ | Kalimat "Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG." dihapus dari dialog bagikan, kartu hover beranda, dan footer PNG. Keterangan kartu kini hanya menjelaskan peta relief dan garis jejak. |
+| Label dan status konsisten | ✅ | Status rencana memakai kata Indonesia ("aktif", "terlambat"), tombol riwayat memakai "Kirim ke akun"/"Kirim ulang", status paket memakai "Data per …", dan tanggal footer sumber diformat (bukan ISO mentah). |
+| Kredensial demo tidak tampil di produksi | ✅ | Catatan akun demo di halaman masuk pengelola hanya dirender saat `import.meta.env.DEV`. |
+| Verifikasi | ✅ | 11 rute diperiksa di 1440 px dan 390 px (`/`, `/gunung/AGU`, `/jalur/116`, `/bantuan`, `/sumber`, `/paket-offline`, `/peringatan`, `/rencana`, `/bandingkan`, `/masuk`, `/pengelola/masuk`): 0 kata terlarang, 0 em dash, `scrollWidth - innerWidth = 0`. tsc bersih, vitest 77/77, oxlint 0 error, build sukses, pytest 94/94. |
+
 ## Catatan deviasi sadar
 
-1. **Marker netral, bukan warna level** — mengikuti aturan palet terbaru: warna status PVMBG hanya untuk badge status resmi, bukan elemen dekoratif.
+1. **Penanda peta memakai warna level** — penanda beranda berupa segitiga dengan warna `--status-1..4` sesuai level MAGMA terbaru, sama seperti badge status resmi. Sebelumnya penanda netral.
 2. **Rute estimasi untuk gunung tanpa jalur OSM** — 25 rute memakai garis lurus dari akses jalan/puncak terdekat. Namanya menyebut "estimasi" dan `data_source` menyatakan "bukan jalur pendakian resmi"; tidak ada klaim jalur resmi.
 3. **Elevasi per titik hanya bila tile DEMNAS tersedia** — 92 dari 121 jalur punya profil DEM; sisanya memakai interpolasi dan chart menyebut estimasi.
 4. **Analisis hipotermia memakai model HGB internal** — hasil "risiko ekstrem" pada wind chill 7,6 °C adalah keluaran model yang ada, ditampilkan bersama disclaimer "indikator internal, bukan status resmi".

@@ -66,8 +66,8 @@ export function StaleBanner({
   const stamp = sourceTime
     ? `waktu data resmi ${formatDateTime(sourceTime)}`
     : fetchedAt
-      ? `snapshot diambil ${formatDateTime(fetchedAt)}`
-      : "waktu snapshot tidak diketahui"
+      ? `data diambil ${formatDateTime(fetchedAt)}`
+      : "waktu data tidak diketahui"
   return (
     <InlineBanner
       tone="warning"
@@ -88,7 +88,7 @@ export function StaleBanner({
       }
       className={className}
     >
-      Snapshot ini {stamp}. Kondisi di lapangan dapat berubah; periksa MAGMA atau pengelola jalur.
+      {stamp}. Kondisi di lapangan bisa berubah, jadi periksa MAGMA atau pengelola jalur sebelum berangkat.
     </InlineBanner>
   )
 }
@@ -104,7 +104,7 @@ export function DemoModeBanner({ visible, className }: { visible: boolean; class
       )}
     >
       <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
-      Mode demo — sebagian data adalah contoh, bukan data terkini.
+      Mode demo: sebagian data hanya contoh, bukan data terkini.
     </div>
   )
 }
