@@ -22,6 +22,9 @@ konfigurasi yang salah membuat proses menolak start, bukan jalan diam-diam.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | kunci + `mailto:` nyata | Tanpa kunci, Web Push mati (endpoint melaporkan `enabled: false`). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | SMTP nyata | TLS diverifikasi (`ssl.create_default_context`). Kontak yang hanya punya telepon tidak menerima email. |
 | `DATABASE_URL` | `sqlite:///kaldera.db` | Relatif → `backend/instance/kaldera.db` (lokasi kanonik). |
+| `DATA_DIR` | `data` | Cache terrain DEMNAS + paket offline (relatif = akar repo). |
+| `MAGMA_FIXTURE_DIR` | `backend/tests/fixtures/magma` | Hanya untuk `MAGMA_MODE=mock`. |
+| `HYPOTHERMIA_MODEL_PATH` | (kosong) | Bila diisi WAJIB absolut — nilainya dipakai apa adanya, bukan relatif akar repo. |
 | `VITE_SITE_ORIGIN` (build frontend) | `https://kaldera.id` | URL absolut untuk `og:image`/`og:url`/`canonical`. |
 
 ## 2. Urutan rilis

@@ -5,7 +5,6 @@ APIdocs.md
 .venv/
 backend/.cache/
 .cache/
-backend/snapshots/
 
 # Python
 __pycache__/

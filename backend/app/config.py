@@ -173,7 +173,6 @@ class Config:
 
     # --- Path data ---
     DATA_DIR = env_path("DATA_DIR", PROJECT_ROOT / "data")
-    SNAPSHOT_DIR = env_path("SNAPSHOT_DIR", BACKEND_DIR / "snapshots")
     # Di produksi skema dibuat lewat `flask init-db`, bukan saat start.
     AUTO_CREATE_DB = env_bool("AUTO_CREATE_DB", APP_ENV != "production")
     # Hanya untuk demo publik yang memang memakai fixture MAGMA.
