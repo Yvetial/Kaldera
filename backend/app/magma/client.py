@@ -80,6 +80,16 @@ class MagmaUnavailable(MagmaError):
     """5xx atau timeout setelah semua percobaan habis."""
 
 
+def _looks_like_waf_block(text: str) -> bool:
+    """WAF MAGMA membalas HTML "Request Rejected", bukan JSON API.
+
+    Terjadi saat secret_key kedaluwarsa/dicabut, atau IP penanda dicurigai.
+    Tanpa deteksi ini, operator mengira koneksi/jaringan yang bermasalah.
+    """
+    head = (text or "")[:400].lower()
+    return "request rejected" in head or ("<html" in head and "mencurigakan" in head)
+
+
 def _rate_limit_headers(headers) -> dict:
     keys = (
         "x-ratelimit-limit",
@@ -207,10 +217,25 @@ class MagmaClient:
             self.stats["errors"] += 1
             self.stats["last_error"] = "login_rate_limited"
             raise MagmaRateLimited("Batas login MAGMA tercapai.", retry_after)
-        if response.status_code in (401, 403):
+        if response.status_code == 401:
             self.stats["errors"] += 1
             self.stats["last_error"] = "unauthorized"
             raise MagmaUnauthorized("Kredensial MAGMA ditolak atau dinonaktifkan.")
+        if response.status_code == 403:
+            self.stats["errors"] += 1
+            # 403 dari MAGMA bukan penolakan kredensial biasa: WAF membalas
+            # HTML "Request Rejected" untuk secret_key yang kedaluwarsa/dicabut.
+            # Bedakan supaya operator tidak mencari masalah jaringan.
+            if _looks_like_waf_block(response.text):
+                self.stats["last_error"] = "waf_rejected"
+                raise MagmaUnauthorized(
+                    "Login MAGMA diblokir WAF (bukan masalah jaringan). Secret key "
+                    "kemungkinan kedaluwarsa atau dicabut — minta kredensial baru."
+                )
+            self.stats["last_error"] = "forbidden"
+            raise MagmaUnauthorized(
+                "MAGMA menolak login (HTTP 403). Periksa status app_id di portal MAGMA."
+            )
         if response.status_code >= 500:
             self.stats["errors"] += 1
             raise MagmaUnavailable(f"MAGMA membalas {response.status_code} saat login.")
@@ -348,6 +373,12 @@ class MagmaClient:
 
                 if response.status_code == 403:
                     self.stats["errors"] += 1
+                    if _looks_like_waf_block(response.text):
+                        self.stats["last_error"] = "waf_rejected"
+                        raise MagmaUnauthorized(
+                            "Permintaan MAGMA diblokir WAF (bukan masalah jaringan). "
+                            "Secret key kemungkinan kedaluwarsa atau dicabut."
+                        )
                     self.stats["last_error"] = "unauthorized"
                     # app_id dinonaktifkan: login ulang tidak akan menolong.
                     raise MagmaUnauthorized("Kredensial MAGMA dinonaktifkan.")

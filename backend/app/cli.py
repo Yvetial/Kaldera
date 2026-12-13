@@ -26,6 +26,7 @@ def register_cli(app) -> None:
     app.cli.add_command(init_db)
     app.cli.add_command(create_manager)
     app.cli.add_command(seed_demo)
+    app.cli.add_command(magma_check)
     app.cli.add_command(seed_mountains)
     app.cli.add_command(seed_trails)
     app.cli.add_command(enrich_trails)
@@ -227,6 +228,45 @@ def poll_magma(full: bool):
     result = run_cycle(codes)
     for key, value in result.items():
         click.echo(f"{key}: {value}")
+
+
+@click.command("magma-check")
+@with_appcontext
+def magma_check():
+    """Diagnosa kredensial MAGMA tanpa menarik data (aman dijalankan kapan saja)."""
+    from .magma.client import MagmaError, MagmaRateLimited, MagmaUnauthorized
+    from .utils import get_magma_client
+
+    config = current_app.config
+    client = get_magma_client()
+    mode = config["MAGMA_MODE"]
+    click.echo(f"mode         : {mode}")
+    click.echo(f"base_url     : {config['MAGMA_BASE_URL']}")
+    click.echo(f"app_id       : {'terisi' if config.get('MAGMA_APP_ID') else 'KOSONG'}")
+    click.echo(
+        f"secret_key   : {'terisi' if config.get('MAGMA_SECRET_KEY') else 'KOSONG'}"
+    )
+
+    if mode == "mock":
+        click.echo("hasil        : mock — tidak memanggil jaringan MAGMA.")
+        return
+
+    try:
+        client.login()
+    except MagmaRateLimited as exc:
+        click.echo(f"hasil        : DIBATASI (coba lagi {exc.retry_after} detik)")
+        raise SystemExit(3) from None
+    except MagmaUnauthorized as exc:
+        click.echo(f"hasil        : GAGAL — {exc}")
+        click.echo("tips         : kredensial MAGMA biasanya berlaku ~3 hari; minta yang baru.")
+        raise SystemExit(1) from None
+    except MagmaError as exc:
+        click.echo(f"hasil        : GAGAL — {exc}")
+        raise SystemExit(1) from None
+
+    status = client.token_status()
+    click.echo("hasil        : login OK")
+    click.echo(f"token_expires: {status.get('expires_at')}")
 
 
 @click.command("seed-mountains")

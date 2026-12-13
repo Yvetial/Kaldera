@@ -50,6 +50,18 @@ dilatih, dan uji prediksi dingin vs hangat.
 - `MAGMA_MODE=mock` (default): respons contoh dari `backend/tests/fixtures/magma`.
 - `MAGMA_MODE=live`: butuh `MAGMA_APP_ID` + `MAGMA_SECRET_KEY`.
 
+Diagnosa kredensial tanpa menarik data:
+
+```bash
+PYTHONPATH=. RUN_SCHEDULER=false ../.venv/bin/python -m flask --app run.py magma-check
+```
+
+Kredensial MAGMA adalah JWT berumur pendek (sekitar 3 hari, `exp` di dalam
+token). Bila sudah kedaluwarsa, WAF di depan MAGMA membalas **HTTP 403 berisi
+HTML "Request Rejected"** — bukan 401 JSON, dan bukan gangguan jaringan.
+`magma-check` dan `poll-magma` membedakan keduanya; minta secret baru di portal
+MAGMA lalu perbarui `MAGMA_SECRET_KEY`.
+
 ### Aturan token
 
 1. **Coba token dulu.** Setiap request memakai token tersimpan (memori/berkas
