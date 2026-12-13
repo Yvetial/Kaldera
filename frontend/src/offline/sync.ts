@@ -12,7 +12,7 @@ import {
   removeHikeUpload,
   type QueuedEvent,
 } from "./db"
-import { hikeRecordId, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
+import { hikeRecordId, markHikeSynced, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
 import type { HikeRecordInput, Plan } from "@/types/api"
 
 export type SyncResult = { sent: number; failed: number; pending: number }
@@ -174,7 +174,9 @@ export async function archiveCachedHike(
 ): Promise<"synced" | "queued" | "empty"> {
   const payload = buildHikePayload(token, plan ?? readCachedPlan<Plan>(token), readCachedTrack<TrackPoint>(token))
   if (!payload) return "empty"
-  return saveHikeToAccount(payload)
+  const result = await saveHikeToAccount(payload)
+  markHikeSynced(token, result === "synced" ? new Date().toISOString() : null)
+  return result
 }
 
 /** Kirim antrean unggahan riwayat; item gagal tetap menunggu percobaan berikutnya. */
@@ -188,6 +190,7 @@ export async function syncPendingHikes(): Promise<{ sent: number; pending: numbe
     try {
       await uploadHike(item.payload)
       await removeHikeUpload(item.id)
+      if (item.payload.plan_token) markHikeSynced(item.payload.plan_token, new Date().toISOString())
       sent += 1
     } catch (error) {
       await failHikeUpload(item.id, error instanceof Error ? error.message : "Gagal mengunggah")

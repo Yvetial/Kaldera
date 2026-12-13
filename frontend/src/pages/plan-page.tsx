@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { motion, useReducedMotion } from "framer-motion"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { AlertCircle, CalendarClock, ChevronDown, ChevronRight, Trash2 } from "lucide-react"
+import { AlertCircle, CalendarClock, ChevronDown, ChevronRight, CloudUpload, Trash2 } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { loadVolcanoIndex } from "@/services/volcanoes"
 import { listTrails, loadConditions } from "@/services/trails"
 import { createPlan } from "@/services/plans"
 import { ApiError } from "@/services/api"
 import { jakartaInputValue, toIsoFromJakartaInput, formatDateTime } from "@/lib/format"
-import { listSavedPlans, savePlan, removeSavedPlan } from "@/lib/plan-store"
+import { hikeSyncedAt, listSavedPlans, readCachedTrack, removeSavedPlan, savePlan } from "@/lib/plan-store"
+import { archiveCachedHike } from "@/offline/sync"
 import { LevelBadge } from "@/components/volcano/level-badge"
 import { WeatherHourStrip } from "@/components/weather/weather-hour-strip"
 import { GearChecklist } from "@/components/trails/gear-checklist"
@@ -46,6 +47,7 @@ export function PlanPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [savedOpen, setSavedOpen] = useState(false)
+  const [syncingToken, setSyncingToken] = useState<string | null>(null)
   const reduced = useReducedMotion()
   const errorRef = useRef<HTMLDivElement>(null)
 
@@ -200,6 +202,25 @@ export function PlanPage() {
                             {plan.closed_at ? " · ditutup, riwayat bisa disimpan" : ""}
                           </span>
                         </Link>
+                        {plan.closed_at && !hikeSyncedAt(plan.token) && readCachedTrack<unknown>(plan.token).length >= 2 ? (
+                          <button
+                            type="button"
+                            disabled={syncingToken === plan.token}
+                            onClick={async () => {
+                              setSyncingToken(plan.token)
+                              try {
+                                await archiveCachedHike(plan.token)
+                              } finally {
+                                setSyncingToken(null)
+                                navigate(0)
+                              }
+                            }}
+                            aria-label={`Sinkronkan riwayat ${plan.hiker_name} ke akun`}
+                            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-primary-ink hover:bg-accent"
+                          >
+                            <CloudUpload className="size-3.5" aria-hidden="true" />
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => {

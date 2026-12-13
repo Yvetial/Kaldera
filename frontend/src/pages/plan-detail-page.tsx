@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { AlertOctagon, ArrowLeft, CheckCircle2, Clock3, Footprints, MapPin, PhoneCall, Radio, ShieldAlert } from "lucide-react"
+import { AlertOctagon, ArrowLeft, CheckCircle2, Clock3, CloudUpload, Footprints, MapPin, PhoneCall, Radio, ShieldAlert } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { checkIn, closePlan, loadPlan, sendSos } from "@/services/plans"
 import { loadTrail } from "@/services/trails"
@@ -8,7 +8,7 @@ import { loadVolcano } from "@/services/volcanoes"
 import { archiveCachedHike, enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { formatDateTime, formatRelative } from "@/lib/format"
-import { markSavedPlanClosed } from "@/lib/plan-store"
+import { hikeSyncedAt, markSavedPlanClosed, readCachedTrack } from "@/lib/plan-store"
 import { PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -29,10 +29,16 @@ export function PlanDetailPage() {
   const { online } = useOnlineStatus()
   const state = useApi(`plan:${token}`, (signal) => loadPlan(token, signal))
   const plan = state.data
-  const [busy, setBusy] = useState<"checkin" | "sos" | "close" | null>(null)
+  const [busy, setBusy] = useState<"checkin" | "sos" | "close" | "sync" | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [sosOpen, setSosOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
+  const [syncedAt, setSyncedAt] = useState<string | null>(() => hikeSyncedAt(token))
+  // Jejak yang masih tersimpan di perangkat; dasar tombol sinkron manual.
+  const cachedTrack = useMemo(
+    () => readCachedTrack<{ lat: number; lon: number; at: number }>(token),
+    [token],
+  )
 
   useEffect(() => {
     if (online) syncPendingEvents(token).then((result) => {
@@ -161,9 +167,30 @@ export function PlanDetailPage() {
             ? "Rencana ditutup; riwayat tersimpan di perangkat dan dikirim otomatis saat online."
             : "Rencana ditutup. Belum ada jejak GPS yang bisa disimpan ke akun.",
       )
+      setSyncedAt(archived === "synced" ? new Date().toISOString() : null)
       state.reload()
     } catch {
       setMessage("Rencana tidak dapat ditutup. Coba lagi saat terhubung.")
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const syncHike = async () => {
+    setBusy("sync")
+    try {
+      // Idempoten: kunci catatan tetap sama, jadi menekan dua kali hanya
+      // memperbarui catatan yang sama di akun.
+      const result = await archiveCachedHike(token, plan)
+      if (result === "synced") {
+        const now = new Date().toISOString()
+        setSyncedAt(now)
+        setMessage("Riwayat pendakian tersimpan ke akun.")
+      } else if (result === "queued") {
+        setMessage("Belum terhubung atau belum masuk; riwayat menunggu di perangkat dan dikirim otomatis.")
+      } else {
+        setMessage("Tidak ada jejak GPS tersimpan untuk rencana ini.")
+      }
     } finally {
       setBusy(null)
     }
@@ -310,6 +337,41 @@ export function PlanDetailPage() {
           </div>
         </section>
       </div>
+
+      {!active ? (
+        <section className="mt-4 rounded-2xl border border-border bg-card p-4" aria-labelledby="riwayat-akun-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="riwayat-akun-title" className="flex items-center gap-2 text-sm font-semibold">
+                <CloudUpload className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Riwayat di akun
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {syncedAt
+                  ? `Tersimpan ke akun pada ${formatDateTime(syncedAt)}.`
+                  : cachedTrack.length >= 2
+                    ? `Jejak ${cachedTrack.length} titik masih tersimpan di perangkat dan belum masuk akun.`
+                    : "Tidak ada jejak GPS tersimpan untuk rencana ini."}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              className="min-h-11 rounded-xl px-3"
+              variant={syncedAt ? "outline" : "default"}
+              onClick={syncHike}
+              disabled={busy !== null || cachedTrack.length < 2}
+            >
+              <CloudUpload className="size-3.5" aria-hidden="true" />
+              {busy === "sync" ? "Menyinkronkan…" : syncedAt ? "Sinkronkan ulang" : "Sinkronkan ke akun"}
+            </Button>
+          </div>
+          <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
+            {online
+              ? "Riwayat dikirim otomatis saat rencana ditutup; tombol ini untuk mengirim ulang bila sebelumnya luring."
+              : "Sedang luring. Riwayat akan dikirim otomatis begitu internet tersedia dan Anda sudah masuk."}
+          </p>
+        </section>
+      ) : null}
 
       {active ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">

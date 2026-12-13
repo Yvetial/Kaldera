@@ -124,6 +124,26 @@ export function clearCachedPlan(token: string): void {
   }
 }
 
+const SYNCED_KEY = "kaldera.hike-synced.v1"
+
+/** Waktu unggah terakhir riwayat rencana ini (penanda lokal, bukan data server). */
+export function hikeSyncedAt(token: string): string | null {
+  try {
+    return localStorage.getItem(`${SYNCED_KEY}.${token}`)
+  } catch {
+    return null
+  }
+}
+
+export function markHikeSynced(token: string, syncedAt: string | null): void {
+  try {
+    if (syncedAt) localStorage.setItem(`${SYNCED_KEY}.${token}`, syncedAt)
+    else localStorage.removeItem(`${SYNCED_KEY}.${token}`)
+  } catch {
+    /* penanda hanya untuk tampilan; unggahan tetap idempoten */
+  }
+}
+
 const RECORD_ID_KEY = "kaldera.hike-record.v1"
 
 /**
