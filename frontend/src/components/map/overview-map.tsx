@@ -4,6 +4,7 @@ import { Activity, Layers, LocateFixed, Minus, Plus, RotateCcw } from "lucide-re
 import { cn } from "@/lib/utils"
 import type { HazardFeature, VolcanoSummary } from "@/types/api"
 import { overviewStyle } from "@/maps/styles"
+import { levelColor } from "@/lib/status"
 import { exposeDevMap } from "@/lib/dev-hooks"
 import { installMagmaLayers, syncMagmaLayers } from "@/maps/magma-layers"
 import { MagmaLayerLegend } from "@/components/map/magma-layer-control"
@@ -374,7 +375,7 @@ export function OverviewMap({
             ) : null}
             <span
               aria-hidden="true"
-              className={cn("flex size-7 items-center justify-center rounded-full sm:size-9", failed && "pointer-events-auto")}
+              className={cn("relative flex size-7 items-center justify-center sm:size-9", failed && "pointer-events-auto")}
               onMouseEnter={() => {
                 if (!failed) return
                 setHovered(volcano.code)
@@ -386,19 +387,27 @@ export function OverviewMap({
                 onHover(null)
               }}
             >
-              <span
+              {/* Penanda gunung: segitiga berwarna level MAGMA terbaru. */}
+              <svg
                 aria-hidden="true"
+                viewBox="0 0 18 16"
                 className={cn(
-                  "relative flex size-4 items-center justify-center rounded-full border-2 transition-colors",
-                  isHot
-                    ? "border-primary bg-primary shadow-[0_0_0_3px_rgba(6,15,22,0.75)]"
-                    : "border-white/60 bg-map-deep/80 shadow-[0_0_0_3px_rgba(6,15,22,0.55)]",
+                  "relative size-[18px] overflow-visible transition-transform sm:size-[22px]",
+                  isHot && "scale-110",
                 )}
               >
-                {hasPlan ? (
-                  <span className="absolute -right-1.5 -top-1.5 size-2 rounded-full border border-map bg-pine" />
-                ) : null}
-              </span>
+                <path
+                  d="M9 1.6 16.7 14.4H1.3Z"
+                  fill={levelColor(volcano.level)}
+                  stroke={isHot ? "var(--primary)" : "rgba(255,255,255,.85)"}
+                  strokeWidth={isHot ? 2.6 : 1.8}
+                  strokeLinejoin="round"
+                  style={{ filter: "drop-shadow(0 1px 2px rgba(3,8,11,.85))" }}
+                />
+              </svg>
+              {hasPlan ? (
+                <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full border border-map bg-pine" />
+              ) : null}
             </span>
             <span
               aria-hidden="true"

@@ -9,7 +9,7 @@ Legenda: ✅ terpenuhi · ⚠️ sebagian / ada batasan · ❌ belum
 | Kriteria | Status | Bukti / catatan |
 | --- | --- | --- |
 | Semua marker berasal dari data gunung backend | ✅ | `HomePage` memetakan `state.data.volcanoes` dari `GET /api/volcanoes`; tidak ada koordinat ilustratif. |
-| Warna marker konsisten dengan level resmi | ⚠️ | Sesuai instruksi palet terbaru, warna status PVMBG hanya untuk badge. Marker netral; level resmi tertulis di label/kartu. |
+| Penanda gunung: segitiga berwarna level | ✅ | Penanda beranda berupa segitiga SVG (bukan lingkaran) dengan isi `var(--status-1..4)` sesuai level MAGMA terbaru (`levelColor()`), garis tepi putih 0,85 atau `--primary` saat dipilih, dan bayangan tipis agar terbaca di atas peta. Ukuran 22 px di desktop / 18 px di ponsel dengan area sentuh 44×44 px; badge hijau kecil tetap menandai gunung yang punya rencana aktif. Legenda kiri bawah ikut memakai bentuk segitiga. Terukur: 69 penanda, warna terpakai `--status-1/2/3` sesuai data; mode gelap dan mode tanpa tile tetap menampilkan segitiga berwarna. |
 | Hover desktop dan ketuk ponsel membuka kartu ringkas | ✅ | `OverviewMap` memanggil `onHover`; `HomePage` membuka `VolcanoHoverCard` (sheet di <1024 px). Diuji headless 1440 & 390. |
 | Kursor dapat berpindah marker → kartu tanpa flicker | ✅ | `onKeepOpen`/`scheduleClose` dengan jeda 200 ms; kartu memanggil `onMouseEnter`. |
 | Animasi ringan, tetap di viewport, hormati reduced-motion | ✅ | `AnimatePresence` + `useReducedMotion`; posisi `left/top` dijepit ke ukuran peta. |

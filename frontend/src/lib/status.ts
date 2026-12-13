@@ -70,6 +70,11 @@ const UNKNOWN_LEVEL: LevelMeta = {
   description: "Level tidak diketahui",
 }
 
+/** Warna level untuk elemen SVG (mis. penanda peta) di luar kelas Tailwind. */
+export function levelColor(level: number | null | undefined): string {
+  return levelMeta(level).color
+}
+
 export function levelMeta(level: number | null | undefined, label?: string | null): LevelMeta {
   const base = (level && LEVELS[level]) || UNKNOWN_LEVEL
   if (!label) return base

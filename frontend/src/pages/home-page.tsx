@@ -249,16 +249,14 @@ export function HomePage() {
               <p className="font-mono text-[0.5625rem] tracking-[0.16em] text-white/60">PETA CUACA &amp; MEDAN</p>
               <ul className="mt-2 space-y-1.5 text-[0.6875rem]">
                 <li className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 rounded-full bg-primary ring-2 ring-primary/25" />
-                  Dipilih
+                  <svg aria-hidden="true" viewBox="0 0 18 16" className="size-2.5 overflow-visible">
+                    <path d="M9 1.6 16.7 14.4H1.3Z" fill="var(--primary)" stroke="white" strokeWidth="1.6" strokeLinejoin="round" />
+                  </svg>
+                  Gunung · warna = level MAGMA
                 </li>
                 <li className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 rounded-full border border-white/60" />
-                  Gunung lain
-                </li>
-                <li className="flex items-center gap-2">
-                  <span aria-hidden="true" className="size-2.5 rounded-full bg-pine" />
-                  Punya rencana
+                  <span aria-hidden="true" className="size-2 rounded-full bg-pine ring-1 ring-white/40" />
+                  Punya rencana aktif
                 </li>
               </ul>
               <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-white/10 pt-2">
@@ -266,7 +264,9 @@ export function HomePage() {
                   const meta = levelMeta(level)
                   return (
                     <span key={level} className="flex items-center gap-1.5 text-[0.5625rem] text-white/75">
-                      <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: meta.color }} />
+                      <svg aria-hidden="true" viewBox="0 0 18 16" className="size-2 overflow-visible">
+                        <path d="M9 1.6 16.7 14.4H1.3Z" fill={meta.color} stroke="rgba(255,255,255,.75)" strokeWidth="1.4" strokeLinejoin="round" />
+                      </svg>
                       L{meta.short} {meta.description}
                     </span>
                   )
