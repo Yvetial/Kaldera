@@ -166,7 +166,7 @@ export function OfflinePackagesPage() {
       ) : state.error ? (
         <div className="mt-4"><ErrorState message={state.error.message} onRetry={state.reload} /></div>
       ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((volcano) => {
             const record = storedByCode.get(volcano.code)
             const job = progress[volcano.code]
