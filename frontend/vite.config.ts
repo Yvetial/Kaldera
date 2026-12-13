@@ -7,6 +7,29 @@ import { VitePWA } from "vite-plugin-pwa"
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version?: string }
 
+/**
+ * Alamat publik situs (mis. https://kaldera.id) untuk URL absolut di kepala
+ * dokumen. Tanpa ini, `og:image` tetap relatif dan sebagian perayap sosial
+ * tidak menampilkannya.
+ */
+const SITE_ORIGIN = (process.env.VITE_SITE_ORIGIN ?? "").replace(/\/+$/, "")
+
+function siteOriginPlugin() {
+  return {
+    name: "kaldera-site-origin",
+    transformIndexHtml(html: string) {
+      if (SITE_ORIGIN) return html.replaceAll("{{ORIGIN}}", SITE_ORIGIN)
+      // Tanpa alamat publik, URL absolut tidak bisa dibentuk: buang tag yang
+      // mensyaratkannya daripada meninggalkan placeholder di keluaran.
+      return html
+        .replace(' content="{{ORIGIN}}/og-image.png"', ' content="/og-image.png"')
+        .split("\n")
+        .filter((line) => !line.includes("{{ORIGIN}}"))
+        .join("\n")
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     __KALDERA_VERSION__: JSON.stringify(pkg.version ?? "0.0.0"),
@@ -15,6 +38,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    siteOriginPlugin(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png", "brand/kaldera-mark.png"],
@@ -142,7 +166,7 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     allowedHosts: [
-    "a3e4-157-85-211-97.ngrok-free.app",
+    '.trycloudflare.com'
     ],
     proxy: {
       "/api": {

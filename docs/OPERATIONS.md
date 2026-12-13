@@ -22,6 +22,7 @@ konfigurasi yang salah membuat proses menolak start, bukan jalan diam-diam.
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | kunci + `mailto:` nyata | Tanpa kunci, Web Push mati (endpoint melaporkan `enabled: false`). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | SMTP nyata | TLS diverifikasi (`ssl.create_default_context`). Kontak yang hanya punya telepon tidak menerima email. |
 | `DATABASE_URL` | `sqlite:///kaldera.db` | Relatif → `backend/instance/kaldera.db` (lokasi kanonik). |
+| `VITE_SITE_ORIGIN` (build frontend) | `https://kaldera.id` | URL absolut untuk `og:image`/`og:url`/`canonical`. |
 
 ## 2. Urutan rilis
 
@@ -34,7 +35,9 @@ flask --app run.py seed-trails       # jalur awal (sekali)
 gunicorn -w 1 --threads 4 --timeout 120 --chdir backend run:app
 ```
 
-Frontend: `cd frontend && npm ci && npm run build`, lalu sajikan `dist/`.
+Frontend: `cd frontend && npm ci && VITE_SITE_ORIGIN=https://kaldera.id npm run build`,
+lalu sajikan `dist/`. `VITE_SITE_ORIGIN` mengisi URL absolut untuk `og:image`,
+`og:url`, dan `canonical`; tanpa variabel itu ketiganya menjadi relatif/dihilangkan.
 Service worker dan `index.html` **harus** dikirim dengan `Cache-Control: no-cache`
 dari lapisan edge; aset ber-hash boleh `immutable`.
 
