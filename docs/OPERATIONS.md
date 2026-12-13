@@ -38,6 +38,14 @@ Frontend: `cd frontend && npm ci && npm run build`, lalu sajikan `dist/`.
 Service worker dan `index.html` **harus** dikirim dengan `Cache-Control: no-cache`
 dari lapisan edge; aset ber-hash boleh `immutable`.
 
+## 2b. Retensi data
+
+Job pemeliharaan (`MAINTENANCE_ENABLED`) menjalankan: alarm overdue, purge rencana
+lewat `PLAN_RETENTION_DAYS` (termasuk rencana `active` yang target turunnya sudah
+lama lewat, karena menyimpan kontak darurat), prune `RemoteRecord`, prune tabel
+CAP/VAR/VEN/VONA, dan prune cache cuaca. Semua berjalan tanpa perlu
+`POLLER_ENABLED=true`.
+
 ## 3. Healthcheck
 
 ```bash

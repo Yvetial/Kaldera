@@ -248,7 +248,11 @@ PYTHONPATH=. ../.venv/bin/python -m flask seed-trails   # katalog OSM + elevasi 
 | Paket offline | ✅ | Hapus paket membersihkan tile terkait dari Cache Storage (bukan menghapus antrean event yang tidak berkaitan); "Cek kesiapan" memverifikasi tile lewat `caches.match` sehingga laporan sesuai isi perangkat. |
 | Rute gagal / chunk usang | ✅ | `vite:preloadError` memuat ulang sekali; `errorElement` berbahasa Indonesia untuk rute root dan mode pendakian. |
 | Target sentuh | ✅ | Kontrol peta MapLibre 29 → 44 px, tombol bilah atas/lonceng 40 → 44 px, tombol "Muat ulang" spanduk data basi 36 → 44 px. |
-| Verifikasi akhir | ✅ | 14 rute di 1440 px dan 12 rute di 390 px: `scrollWidth - innerWidth = 0`, 0 console error; navigasi offline (`/peringatan`, `/gunung/MER`, `/bantuan`) tetap ter-render dari precache. tsc bersih, vitest 77/77, oxlint 0 error, build sukses, pytest 101/101. |
+| Detail rencana tanpa sinyal | ✅ | `/rencana/<token>` kini menyimpan salinan saat berhasil dibuka dan memakainya bila jaringan mati: halaman tetap menampilkan nama pendaki, jalur, kontak, dan riwayat check-in (terverifikasi dengan mode offline). Menutup rencana tanpa sinyal mengantrekan penutupan, bukan gagal. |
+| Antrean offline terbatas | ✅ | Percobaan dibatasi 10 kali; galat 4xx (selain 429) dibuang agar antrean tetap maju, sementara kegagalan jaringan tetap dicoba ulang. Batas ini sebelumnya tak ada sehingga antrean bisa berputar selamanya. |
+| Kuota penyimpanan | ✅ | Unduhan meminta `storage.persist()` lebih dulu dan bila `QuotaExceededError` muncul, paket tertua dibuang lalu disimpan ulang; pesan galat menyebut ruang penuh, bukan "gagal" generik. |
+| Kontak tanpa email | ✅ | Rencana dengan kontak telepon saja menampilkan peringatan eksplisit bahwa peringatan keterlambatan/SOS tidak dikirim otomatis (email satu-satunya kanal otomatis). |
+| Verifikasi akhir | ✅ | 13 rute di 1440 px dan 13 rute di 390 px: `scrollWidth - innerWidth = 0`, 0 console error; navigasi offline (`/peringatan`, `/gunung/MER`, `/bantuan`) tetap ter-render dari precache; unduh paket offline (cache `kaldera-terrain-demnas` terisi), hapus paket membersihkan tile (15 → 0 entri), dan Cek kesiapan melaporkan jumlah tile yang benar-benar ada di Cache Storage. tsc bersih, vitest 77/77, oxlint 0 error, build sukses, pytest 101/101. |
 
 ## Catatan deviasi sadar
 
