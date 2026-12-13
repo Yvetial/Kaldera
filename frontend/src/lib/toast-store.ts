@@ -56,13 +56,14 @@ export function pushToast(input: ToastInput): number {
   const identity = input.key ?? `${input.tone}|${input.title}|${input.description ?? ""}`
 
   // Notifikasi berulang (mis. izin lokasi ditolak berkali-kali) memperbarui
-  // kartu yang sama dan mengulang hitung mundur, bukan menumpuk kartu baru.
+  // kartu yang sama, mengulang hitung mundur, dan naik ke posisi terbaru —
+  // jadi kartu depan di tumpukan selalu yang paling akhir muncul.
   const existing = items.find((entry) => entry.identity === identity)
   if (existing) {
     clearTimeout(timers.get(existing.id))
     pausedAt.delete(existing.id)
     const refreshed: ToastItem = { ...existing, ...input, timeoutMs }
-    items = items.map((entry) => (entry.id === existing.id ? refreshed : entry))
+    items = [...items.filter((entry) => entry.id !== existing.id), refreshed].slice(-MAX_VISIBLE)
     arm(existing.id, timeoutMs)
     publish()
     return existing.id
@@ -102,6 +103,11 @@ function subscribe(listener: () => void) {
   return () => {
     listeners.delete(listener)
   }
+}
+
+/** Urutan tumpukan saat ini (paling lama → paling baru). */
+export function activeToasts(): ToastItem[] {
+  return items
 }
 
 /** Daftar notifikasi aktif; dipakai komponen `Toaster`. */
