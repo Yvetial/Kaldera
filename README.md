@@ -961,7 +961,7 @@ Sesuai ketentuan, berikut asisten AI yang dipakai dalam pengembangan:
 
 | Asisten | Kegunaan |
 |---|---|
-| Claude (Anthropic) melalui CodeBuddy Code | Penyusunan dan peninjauan kode backend/frontend, penulisan dokumentasi, diagnosis kegagalan deployment (MIME worker peta, kredensial MAGMA kedaluwarsa, SIGILL numpy), dan penyusunan berkas README ini |
+| Deepseek melalui CodeBuddy Code | Penyusunan dan peninjauan kode backend/frontend, penulisan dokumentasi, diagnosis kegagalan deployment (MIME worker peta, kredensial MAGMA kedaluwarsa, SIGILL numpy), dan penyusunan berkas README ini |
 
 Seluruh kode yang dihasilkan asisten ditinjau, diuji (`pytest` 117 tes,
 `vitest` 77 tes, `tsc`, `oxlint`), dan diverifikasi terhadap data live sebelum
