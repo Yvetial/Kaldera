@@ -365,11 +365,11 @@ export function PlanDetailPage() {
               {busy === "sync" ? "Mengirim…" : syncedAt ? "Kirim ulang" : "Kirim ke akun"}
             </Button>
           </div>
-          <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
-            {online
-              ? "Kirim ulang bila riwayat belum masuk akun."
-              : "Tanpa internet, riwayat menunggu di perangkat."}
-          </p>
+          {cachedTrack.length >= 2 ? (
+            <p className="mt-2 text-[0.625rem] leading-relaxed text-muted-foreground">
+              {online ? "Kirim ulang bila riwayat belum masuk akun." : "Tanpa internet, riwayat menunggu di perangkat."}
+            </p>
+          ) : null}
         </section>
       ) : null}
 

@@ -32,8 +32,8 @@ DEFAULT_CATALOG = (
 )
 
 SOURCE_BY_KIND = {
-    "osm": "OpenStreetMap (ODbL 1.0) · jalur hiking, belum diverifikasi KALDERA",
-    "osm_unnamed": "OpenStreetMap (ODbL 1.0) · rute tanpa nama, belum diverifikasi KALDERA",
+    "osm": "OpenStreetMap (ODbL 1.0) · jalur hiking, belum diverifikasi",
+    "osm_unnamed": "OpenStreetMap (ODbL 1.0) · rute tanpa nama, belum diverifikasi",
     "derived": "Estimasi garis lurus dari akses OSM ke puncak, bukan jalur resmi",
 }
 DEFAULT_SOURCE = "Estimasi KALDERA, belum diverifikasi, bukan jalur resmi"

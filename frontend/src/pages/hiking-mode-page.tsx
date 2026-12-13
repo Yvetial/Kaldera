@@ -406,7 +406,7 @@ export function HikingModePage() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center text-sm text-muted-foreground">
             <MapPin className="size-5" aria-hidden="true" />
             <p>Jalur belum tersimpan di perangkat ini.</p>
-            <p className="text-[0.6875rem] text-muted-foreground">Unduh paket offline dari halaman gunung sebelum berangkat.</p>
+            <p className="text-[0.6875rem] text-muted-foreground">Unduh paket offline dari halaman gunung.</p>
           </div>
         )}
 
@@ -423,7 +423,7 @@ export function HikingModePage() {
               className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-md border border-border bg-card/95 px-3 text-left text-xs text-foreground shadow-sm"
             >
               <LocateFixed className="size-4 text-status-2" aria-hidden="true" />
-              Aktifkan lokasi untuk menampilkan posisi dan jejak
+              Aktifkan lokasi
             </button>
           ) : (
             <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-border bg-card/95 px-2.5 py-1.5 font-mono text-[0.625rem] text-muted-foreground shadow-sm">
@@ -521,7 +521,7 @@ export function HikingModePage() {
               </>
             ) : (
               <p className="text-muted-foreground">
-                {geo.position ? "Menghitung posisi pada jalur…" : "Aktifkan lokasi untuk menghitung progres, sisa jarak, dan estimasi waktu."}
+                {geo.position ? "Menghitung posisi pada jalur…" : "Lokasi belum aktif."}
               </p>
             )}
             <div className="mt-1.5 grid grid-cols-2 gap-1.5 border-t border-border pt-1.5">
@@ -546,7 +546,7 @@ export function HikingModePage() {
             </div>
             <p className="mt-1.5 flex items-center gap-1 text-[0.625rem] leading-snug text-muted-foreground">
               <Timer className="size-3" aria-hidden="true" />
-              Perkiraan dari jalur tersimpan, bukan penilaian medan resmi.
+              Perkiraan dari jalur tersimpan.
             </p>
           </div>
 

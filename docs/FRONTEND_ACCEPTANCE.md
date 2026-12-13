@@ -231,7 +231,7 @@ PYTHONPATH=. ../.venv/bin/python -m flask seed-trails   # katalog OSM + elevasi 
 | Teks kartu bagikan | ✅ | Kalimat "Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG." dihapus dari dialog bagikan, kartu hover beranda, dan footer PNG. Keterangan kartu kini hanya menjelaskan peta relief dan garis jejak. |
 | Label dan status konsisten | ✅ | Status rencana memakai kata Indonesia ("aktif", "terlambat"), tombol riwayat memakai "Kirim ke akun"/"Kirim ulang", status paket memakai "Data per …", dan tanggal footer sumber diformat (bukan ISO mentah). |
 | Kredensial demo tidak tampil di produksi | ✅ | Catatan akun demo di halaman masuk pengelola hanya dirender saat `import.meta.env.DEV`. |
-| Verifikasi | ✅ | 11 rute diperiksa di 1440 px dan 390 px (`/`, `/gunung/AGU`, `/jalur/116`, `/bantuan`, `/sumber`, `/paket-offline`, `/peringatan`, `/rencana`, `/bandingkan`, `/masuk`, `/pengelola/masuk`): 0 kata terlarang, 0 em dash, `scrollWidth - innerWidth = 0`. tsc bersih, vitest 77/77, oxlint 0 error, build sukses, pytest 94/94. |
+| Verifikasi | ✅ | 14 rute diperiksa di 1440 px dan 390 px (`/`, `/gunung/AGU`, `/jalur/116`, `/bantuan`, `/sumber`, `/paket-offline`, `/peringatan`, `/rencana`, `/rencana/:token`, `/rencana/:token/pendakian`, `/bandingkan`, `/masuk`, `/pengelola/masuk`, `/pengelola`): 0 kata terlarang, 0 em dash, `scrollWidth - innerWidth = 0`. tsc bersih, vitest 77/77, oxlint 0 error, build sukses, pytest 94/94. |
 
 ## Catatan deviasi sadar
 

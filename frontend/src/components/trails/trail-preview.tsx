@@ -116,7 +116,7 @@ export function TrailPreview({ trail, mountain, className, fill = false }: Trail
         <p className="shrink-0 border-t border-border/70 px-3.5 py-1.5 text-[0.625rem] leading-relaxed text-muted-foreground">
           Jarak {trail.distance_km != null ? `${trail.distance_km} km` : "-"} · tanjakan{" "}
           {trail.ascent_m != null ? `${Math.round(trail.ascent_m)} m` : "-"} · sumber: {trail.data_source}
-          {trail.verified_at ? ` · diverifikasi ${trail.verified_at}` : " · belum diverifikasi"}
+          {trail.verified_at ? ` · diverifikasi ${trail.verified_at}` : ""}
         </p>
       ) : null}
     </section>
