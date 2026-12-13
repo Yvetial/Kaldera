@@ -116,7 +116,7 @@ export function OverviewMap({
     }
 
     const focus = selectedRef.current ?? hoveredRef.current
-    if (!focus || !canProject) return
+    if (!focus) return
     const volcano = volcanoesRef.current.find((item) => item.code === focus)
     if (!volcano) {
       onAnchorRef.current(null)
@@ -125,7 +125,9 @@ export function OverviewMap({
     const now = performance.now()
     if (now - anchorAtRef.current < 80) return
     anchorAtRef.current = now
-    const point = map!.project([volcano.longitude, volcano.latitude])
+    const point = canProject
+      ? map!.project([volcano.longitude, volcano.latitude])
+      : fallbackPosition(volcano.latitude, volcano.longitude, width, height)
     onAnchorRef.current({ x: point.x, y: point.y, width, height })
   }, [])
 
@@ -134,13 +136,21 @@ export function OverviewMap({
     const map = mapRef.current
     const node = containerRef.current
     const volcano = code ? volcanoesRef.current.find((item) => item.code === code) : null
-    if (!map || !node || !volcano || !readyRef.current) {
+    if (!node || !volcano) {
       onAnchorRef.current(null)
       return
     }
-    const point = map.project([volcano.longitude, volcano.latitude])
+    const width = node.clientWidth
+    const height = node.clientHeight
+    // Saat peta gagal dimuat, penanda digambar dengan proyeksi cadangan. Kartu
+    // harus tetap menempel di titik yang sama; tanpa ini hover mati total
+    // padahal penanda masih terlihat.
+    const point =
+      map && readyRef.current
+        ? map.project([volcano.longitude, volcano.latitude])
+        : fallbackPosition(volcano.latitude, volcano.longitude, width, height)
     anchorAtRef.current = performance.now()
-    onAnchorRef.current({ x: point.x, y: point.y, width: node.clientWidth, height: node.clientHeight })
+    onAnchorRef.current({ x: point.x, y: point.y, width, height })
   }, [])
 
 
@@ -356,6 +366,8 @@ export function OverviewMap({
             )}
             style={{ visibility: "hidden", willChange: "transform", pointerEvents: failed ? "auto" : "none" }}
             onFocus={() => {
+              // Kartu butuh anchor; tanpa ini fokus/hover tidak menampilkan apa pun.
+              reportAnchor(volcano.code)
               setHovered(volcano.code)
               onHover(volcano.code)
             }}
@@ -384,7 +396,9 @@ export function OverviewMap({
               aria-hidden="true"
               className={cn("relative flex size-7 items-center justify-center sm:size-9", failed && "pointer-events-auto")}
               onMouseEnter={() => {
+                // Peta yang berjalan menangani hover sendiri lewat layer.
                 if (!failed) return
+                reportAnchor(volcano.code)
                 setHovered(volcano.code)
                 onHover(volcano.code)
               }}
