@@ -27,6 +27,24 @@ Redis bila proses lebih dari satu. `FLASK_DEBUG` harus tetap `false`.
 
 Akun pengelola: `flask --app run.py create-manager --email ... --password ...`.
 
+## Cek lingkungan model
+
+Model hipotermia adalah artefak joblib dari scikit-learn. Versi pustaka yang
+berbeda dari saat pelatihan membuat sklearn memperingatkan
+`InconsistentVersionWarning`, dan prediksi bisa bergeser diam-diam. Periksa
+sebelum deploy atau setelah `pip install`:
+
+```bash
+.venv/bin/python tools/check_model_env.py            # 0 siap, 1 gagal, 2 peringatan
+.venv/bin/python tools/check_model_env.py --strict   # peringatan dihitung gagal (CI)
+.venv/bin/python tools/check_model_env.py --json     # keluaran mesin
+```
+
+Yang diperiksa: versi Python (>=3.11), setiap paket `requirements.txt` beserta
+batas versinya, impor numpy/joblib/sklearn, kontrak artefak (8 fitur, 4 kelas,
+urutan fitur sama dengan `app.ml.features.FEATURES`), versi sklearn saat model
+dilatih, dan uji prediksi dingin vs hangat.
+
 ## Mode MAGMA
 
 - `MAGMA_MODE=mock` (default): respons contoh dari `backend/tests/fixtures/magma`.
