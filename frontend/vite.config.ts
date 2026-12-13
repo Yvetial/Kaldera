@@ -41,7 +41,6 @@ export default defineConfig({
     siteOriginPlugin(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png", "brand/kaldera-mark.png"],
       manifest: {
         name: "KALDERA · Status Gunung & Rencana Pendakian",
         short_name: "KALDERA",
