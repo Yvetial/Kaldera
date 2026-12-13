@@ -29,11 +29,18 @@ konfigurasi yang salah membuat proses menolak start, bukan jalan diam-diam.
 ```bash
 pip install -r backend/requirements.txt
 flask --app run.py init-db           # skema; wajib saat AUTO_CREATE_DB=false
-flask --app run.py seed-mountains    # katalog gunung awal (sekali)
-flask --app run.py seed-trails       # jalur awal (sekali)
+# Sekali di instalasi baru: seed membaca tabel `volcano`, jadi sinkronkan dulu
+# (tanpa langkah ini seed-mountains/seed-trails melaporkan 0).
+flask --app run.py poll-magma        # butuh MAGMA_MODE=live + kredensial
+flask --app run.py seed-mountains    # baris `mountain` + bbox
+flask --app run.py seed-trails --catalog backend/data/trails/catalog.json
+flask --app run.py create-manager --email …   # akun pengelola pertama
 # Satu proses memegang penjadwal; tambah worker dengan RUN_SCHEDULER=false.
 gunicorn -w 1 --threads 4 --timeout 120 --chdir backend run:app
 ```
+
+Verifikasi urutan ini di basis data kosong: 3 gunung (mock) lalu 2 gunung/4 jalur/8 POI
+tersimpan, dan perintah CLI tidak menyalakan penjadwal (`FLASK_RUN_FROM_CLI`).
 
 Frontend: `cd frontend && npm ci && VITE_SITE_ORIGIN=https://kaldera.id npm run build`,
 lalu sajikan `dist/`. `VITE_SITE_ORIGIN` mengisi URL absolut untuk `og:image`,
