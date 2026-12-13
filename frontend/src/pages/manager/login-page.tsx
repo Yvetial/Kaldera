@@ -68,13 +68,6 @@ export function ManagerLoginPage() {
             {submitting ? "Memeriksa…" : "Masuk"}
           </Button>
         </form>
-        {/* Kredensial demo hanya muncul saat pengembangan, bukan di build produksi. */}
-        {import.meta.env.DEV ? (
-          <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
-            Akun demo: <span className="font-mono">manager@example.com</span> /{" "}
-            <span className="font-mono">rahasia12345</span>
-          </p>
-        ) : null}
       </div>
     </div>
   )

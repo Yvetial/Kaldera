@@ -98,6 +98,7 @@ dikosongkan atau dikarang.
 ### Tautan repository
 
 - Kode sumber: <https://github.com/Yvetial/Kaldera>
+- Demo daring: <https://kaldera.attacking.my.id/>
 - Branch pengembangan utama: `main` (riwayat pengembangan lengkap, termasuk
   branch `kaldera-v1.0` dan `account-sistem`)
 
@@ -111,6 +112,7 @@ Setiap keluaran AI ditinjau, diuji, dan dipertanggungjawabkan oleh tim.
 | Codex CLI (OpenAI) | Scaffolding modul backend dan komponen frontend, refactor, penulisan dokumentasi, dan debugging terarah |
 | DeepSeek 4.1 Flash 1017 (DeepSeek) via Keybit | Penyusunan awal modul ML hipotermia, skrip audit dependensi, dan pemeriksaan konsistensi kontrak JSON |
 | ChatGPT (OpenAI) | Diskusi desain antarmuka, penyuntingan teks, dan tinjauan alur pengguna |
+| DeepSeek melalui CodeBuddy Code | Peninjauan kode backend/frontend, diagnosis kegagalan deployment (MIME worker peta, kredensial MAGMA kedaluwarsa, SIGILL numpy), dan penyusunan dokumentasi |
 
 Asisten AI tidak dipakai untuk mengambil keputusan keselamatan, tidak menghasilkan
 data MAGMA, dan tidak menggantikan verifikasi terhadap sumber resmi.
@@ -135,6 +137,8 @@ hanya panduan teknis.
 8. [Memecahkan masalah](#8-memecahkan-masalah)
 9. [Struktur proyek](#9-struktur-proyek)
 10. [Batas yang disengaja](#10-batas-yang-disengaja)
+11. [Lisensi, komponen, dan audit dependensi](#11-lisensi-komponen-dan-audit-dependensi)
+12. [Penggunaan asisten AI](#12-penggunaan-asisten-ai)
 
 ---
 
@@ -270,7 +274,7 @@ Buka `http://127.0.0.1:5173`. Vite mem-proxy `/api` ke `http://127.0.0.1:5000`
 | Pengelola (dashboard) | `/pengelola/masuk` | `manager@kaldera.local` / `ganti-saya-123` |
 | Pendaki (akun opsional) | `/masuk` → tab **Daftar** | daftar sendiri |
 
-Buat pengelola tambahan:
+Buat akun pengelola:
 
 ```bash
 cd backend
@@ -280,6 +284,37 @@ PYTHONPATH=. ../.venv/bin/python -m flask --app run.py create-manager \
 
 Kosongkan `--password` agar sandi acak dibuat (tidak dicetak). `--volcano-codes`
 kosong = akses semua gunung.
+
+> **Penting untuk instalasi baru:** jangan pakai `seed-demo` di server yang
+> dipublikasikan. Perintah itu membuat akun `manager@kaldera.local` dan dua
+> jalur bertanda "data contoh" yang memicu banner **Mode demo** di beranda.
+> Urutan produksi: `init-db → poll-magma → seed-mountains → seed-trails →
+> create-manager`.
+
+Menghapus akun pengelola yang tidak dipakai:
+
+```bash
+cd backend
+PYTHONPATH=. ../.venv/bin/python - <<'EOF'
+from app import create_app
+from app.extensions import db
+from app.models import ManagerUser
+app = create_app()
+with app.app_context():
+    user = ManagerUser.query.filter(
+        db.func.lower(ManagerUser.email) == "manager@example.com"
+    ).first()
+    if user:
+        db.session.delete(user)
+        db.session.commit()
+        print("dihapus:", user.email)
+    else:
+        print("tidak ditemukan")
+EOF
+```
+
+Hapus juga akun demo yang sama dari basis data server produksi sebelum
+menyerahkan aplikasi.
 
 ---
 
@@ -362,6 +397,21 @@ PYTHONPATH=. ../.venv/bin/python -m flask --app run.py push-keygen
 
 **Jangan biarkan `vapid.json` hilang saat redeploy** — kunci baru membuat semua
 langganan lama tidak valid.
+
+### Aturan penyimpanan rahasia
+
+`SECRET_KEY`, `MAGMA_SECRET_KEY`, token MAGMA, dan kunci VAPID **tidak boleh**
+masuk kode sumber, repositori, atau bundel frontend. Semuanya dibaca dari
+lingkungan server:
+
+- `.env` ada di `.gitignore`; `.env.example` disertakan sebagai contoh kosong.
+- Token MAGMA ditulis ke `backend/.cache/magma_token.json` dengan izin `0600`.
+- Kunci VAPID ditulis ke `backend/instance/vapid.json` dengan izin `0600`.
+- Berkas frontend hanya berbicara ke `/api` di origin yang sama; tidak ada
+  kredensial yang ikut terkirim ke peramban.
+
+Bila sebuah kredensial terlanjur terbuka, ganti nilainya lalu hapus cache token
+lama (`rm backend/.cache/magma_token.json`).
 
 ---
 
@@ -822,19 +872,204 @@ kaldera/
 
 ---
 
-## Lisensi aset pihak ketiga
+## 11. Lisensi, komponen, dan audit dependensi
 
-MapLibre GL JS (BSD-3) · OpenFreeMap & OpenStreetMap (ODbL) · DEMNAS/BIG ·
-terrarium Mapzen · Open-Meteo (CC-BY 4.0) · data MAGMA/PVMBG (Badan Geologi) ·
-Prompt, Geist, IBM Plex Mono (SIL OFL). Rincian di
+Seluruh komponen runtime berbasis open source dengan lisensi yang jelas. Tidak
+ada layanan proprietary berbayar: peta memakai OpenFreeMap, cuaca memakai
+Open-Meteo, dan basis data memakai SQLite.
+
+### 11.1 Backend (Python)
+
+| Komponen | Versi | Lisensi | Kegunaan |
+|---|---|---|---|
+| Flask | 3.1.3 | BSD-3-Clause | Kerangka web |
+| Flask-SQLAlchemy | 3.1.1 | BSD-3-Clause | ORM |
+| Flask-Limiter | 4.1.1 | MIT | Batas laju per IP |
+| SQLAlchemy | 2.1.10 | MIT | Lapisan basis data |
+| httpx | 0.29.0 | BSD-3-Clause | Klien HTTP MAGMA/Open-Meteo |
+| pydantic | 2.14.4 | MIT | Validasi masukan |
+| APScheduler | 3.11.3 | MIT | Penjadwal poller & pemeliharaan |
+| python-dotenv | 1.2.4 | BSD-3-Clause | Pembacaan `.env` |
+| PyYAML | 6.0.4 | MIT | `weather_rules.yaml` |
+| gunicorn | 27.0.1 | MIT | Server WSGI produksi |
+| numpy | 2.5.5 | BSD-3-Clause | Matriks fitur |
+| pandas | 3.1.2 | BSD-3-Clause | Dataset pelatihan |
+| scikit-learn | 1.10.0 | BSD-3-Clause | Model hipotermia (HGB) |
+| joblib | 1.6.0 | BSD-3-Clause | Serialisasi artefak model |
+| pywebpush | 2.5.0 | MPL-2.0 | Tanda tangan & enkripsi Web Push |
+| py-vapid | 1.9.6 | MPL-2.0 | Pasangan kunci VAPID |
+| http_ece | 1.2.2 | MIT | Enkripsi payload push (dependensi pywebpush) |
+| aiohttp | 3.14.5 | Apache-2.0 AND MIT | Transport push (dependensi pywebpush) |
+| cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | Primitif kriptografi |
+| limits | 5.8.0 | MIT | Penyimpanan kuota (dependensi Flask-Limiter) |
+| ordered-set | 4.1.0 | MIT | Struktur data (dependensi Flask-Limiter) |
+| scipy | 1.18.1 | BSD-3-Clause | Dependensi scikit-learn |
+| threadpoolctl | 3.8.0 | BSD-3-Clause | Kendali thread BLAS (dependensi scikit-learn) |
+| pytest | 9.2.0 | MIT | Pengujian |
+
+### 11.2 Frontend (JavaScript/TypeScript)
+
+| Komponen | Versi | Lisensi |
+|---|---|---|
+| react / react-dom | 19.3.1 | MIT |
+| react-router-dom | 7.18.7 | MIT |
+| vite | 8.4.2 | MIT |
+| vite-plugin-pwa | 2.0.0 | MIT |
+| typescript | 7.0.2 | Apache-2.0 |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | MIT |
+| tailwind-merge | 3.7.3 | MIT |
+| framer-motion | 15.0.2 | MIT |
+| dexie | 4.4.7 | Apache-2.0 |
+| maplibre-gl | 6.22.0 | BSD-3-Clause |
+| radix-ui | 1.8.4 | MIT |
+| @radix-ui/react-checkbox | 1.4.4 | MIT |
+| @radix-ui/react-dialog | 1.3.4 | MIT |
+| @radix-ui/react-label | 2.1.20 | MIT |
+| @radix-ui/react-progress | 1.2.4 | MIT |
+| @radix-ui/react-scroll-area | 1.4.3 | MIT |
+| @radix-ui/react-select | 2.4.4 | MIT |
+| @radix-ui/react-separator | 1.2.3 | MIT |
+| @radix-ui/react-slot | 1.5.3 | MIT |
+| @radix-ui/react-switch | 1.4.4 | MIT |
+| @radix-ui/react-tabs | 1.2.4 | MIT |
+| @radix-ui/react-tooltip | 1.4.4 | MIT |
+| class-variance-authority | 0.7.1 | Apache-2.0 |
+| clsx | 2.1.1 | MIT |
+| lucide-react | 1.90.0 | ISC |
+| shadcn | 4.24.1 | MIT |
+| tw-animate-css | 1.4.0 | MIT |
+| @fontsource/prompt | 5.3.1 | OFL-1.1 |
+| @fontsource-variable/geist | 5.3.1 | OFL-1.1 |
+| @fontsource/ibm-plex-mono | 5.3.2 | OFL-1.1 |
+| @vitejs/plugin-react | 6.3.1 | MIT |
+| @types/react | 19.3.3 | MIT |
+| @types/react-dom | 19.3.0 | MIT |
+| @types/node | 26.6.12 | MIT |
+| vitest | 5.1.2 | MIT |
+| oxlint | 1.97.0 | MIT |
+| fake-indexeddb | 6.2.9 | Apache-2.0 |
+
+### 11.3 Data dan layanan pihak ketiga
+
+| Sumber | Lisensi / ketentuan | Dipakai untuk |
+|---|---|---|
+| MAGMA Indonesia, PVMBG | Data publik Badan Geologi | Status resmi, VAR/VEN/VONA, gempa, gerakan tanah |
+| OpenStreetMap | ODbL 1.0 | Geometri jalur dan data peta |
+| OpenFreeMap | Layanan tile gratis (data OSM) | Tile vektor peta |
+| DEMNAS — BIG | Data publik BIG | Tile elevasi terrain 3D |
+| Mapzen terrarium | CC-BY / public domain | Cadangan tile elevasi |
+| Open-Meteo | CC-BY 4.0 | Prakiraan cuaca per jam |
+| Wikimedia Commons | CC0 / PD / CC-BY / CC-BY-SA | 65 foto gunung (`credits.json`) |
+
+Atribusi lengkap, termasuk penulis tiap foto, ada di
 [`docs/LICENSES_AND_DEPS.md`](docs/LICENSES_AND_DEPS.md).
 
-## Hasil pemindaian kerentanan dependensi
+**Layanan eksternal yang tidak menjadi bagian dari kode:** Cloudflare (proxy,
+TLS, dan DNS untuk demo daring) dan layanan Web Push milik peramban
+(FCM/APNs/Mozilla). Keduanya hanya infrastruktur penyajian, bukan komponen yang
+didistribusikan bersama aplikasi. Semua layanan data yang ikut membentuk isi
+aplikasi (peta, elevasi, cuaca, foto) sudah tercantum di tabel di atas dan
+berlisensi terbuka.
 
-`pip-audit -r requirements.txt` (13 Desember 2026) memeriksa 62 paket Python dan
-menemukan **0 kerentanan diketahui**. `npm audit` hanya menyisakan 4 temuan
-*moderate* pada rantai tool build (`glob`, `minimatch`, `workbox-build`,
-`vite-plugin-pwa`) yang perbaikannya butuh downgrade breaking. Tabel lengkap,
-cap waktu, dan log mentah ada di
-[`docs/OPERATIONS.md`](docs/OPERATIONS.md#6-hasil-pemindaian-kerentanan-dependensi-security-audit)
-dan [`docs/security_audit.txt`](docs/security_audit.txt).
+### 11.3b Dependensi transitif
+
+Paket berikut tidak dipanggil langsung oleh kode KALDERA, tetapi ikut terpasang
+sebagai dependensi dan tetap tercatat lisensinya:
+
+| Komponen | Versi | Lisensi | Ditarik oleh |
+|---|---|---|---|
+| werkzeug | 3.1.9 | BSD-3-Clause | Flask |
+| jinja2 | 3.1.6 | BSD-3-Clause | Flask |
+| click | 8.5.1 | BSD-3-Clause | Flask |
+| itsdangerous | 2.2.0 | BSD-3-Clause | Flask |
+| blinker | 1.9.0 | MIT | Flask |
+| markupsafe | 3.0.4 | BSD-3-Clause | Jinja2 |
+| certifi | 2026.11.20 | MPL-2.0 | httpx |
+| httpcore | 1.0.9 | BSD-3-Clause | httpx |
+| anyio | 4.16.0 | MIT | httpx |
+| h11 | 0.16.0 | MIT | httpcore |
+| idna | 3.21 | BSD-3-Clause | httpx |
+| pydantic_core | 2.50.5 | MIT | pydantic |
+| typing_extensions | 4.16.0 | PSF-2.0 | pydantic |
+| annotated-types | 0.8.0 | MIT | pydantic |
+| cloudpickle | 3.1.3 | BSD-3-Clause | scikit-learn |
+| aiohappyeyeballs | 2.7.1 | PSF-2.0 | aiohttp |
+| aiosignal | 1.4.0 | Apache-2.0 | aiohttp |
+| frozenlist | 1.8.0 | Apache-2.0 | aiohttp |
+| multidict | 7.2.1 | Apache-2.0 | aiohttp |
+| propcache | 0.5.4 | Apache-2.0 | aiohttp/yarl |
+| yarl | 1.25.1 | Apache-2.0 | aiohttp |
+| attrs | 26.1.0 | MIT | aiohttp |
+| wrapt | 2.5.2 | BSD-2-Clause | deprecated |
+| deprecated | 3.0.1 | MIT | pywebpush |
+| tzdata | 2026.6 | Apache-2.0 | APScheduler |
+| tzlocal | 5.4.5 | MIT | APScheduler |
+| python-dateutil | 4.0.0 | BSD-3-Clause | APScheduler |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | berbagai |
+| iniconfig / pluggy / pygments | — | MIT / MIT / BSD-2-Clause | pytest |
+
+Tidak ada komponen dengan lisensi proprietary atau yang melarang penggunaan
+komersial. Seluruhnya OSI-approved.
+
+### 11.4 Hasil pemindaian kerentanan dependensi
+
+Dipindai pada 13 Desember 2026.
+
+**Backend — `pip-audit`:**
+
+```bash
+uvx pip-audit -r requirements.txt
+# No known vulnerabilities found (61 paket)
+```
+
+**Frontend — `npm audit`:**
+
+```bash
+cd frontend && npm audit
+# 4 moderate, 0 high, 0 critical
+```
+
+Empat temuan moderate berasal dari rantai `vite-plugin-pwa → workbox-build →
+glob/minimatch`. Seluruhnya hanya dipakai **saat build** (bukan runtime
+produksi, tidak ikut terkirim ke browser) dan berupa DoS pada pemrosesan pola
+glob di mesin build. Perbaikannya menuntut `vite-plugin-pwa` 1.1.0 yang bersifat
+*breaking* terhadap konfigurasi PWA saat ini, sehingga diputuskan untuk
+mendokumentasikan dan memantau, bukan memaksa turun versi menjelang penilaian.
+
+| Tingkat | Jumlah |
+|---|---:|
+| Critical | 0 |
+| High | 0 |
+| Moderate | 4 (build-time saja) |
+| Low | 0 |
+
+Log mentah pemindaian (cap waktu, perintah, keluaran penuh) ada di
+[`docs/security_audit.txt`](docs/security_audit.txt) dan
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#6-hasil-pemindaian-kerentanan-dependensi-security-audit).
+
+### 11.5 Ringkasan kepatuhan ketentuan teknis
+
+| Ketentuan | Status |
+|---|---|
+| SecretKey/token tidak di kode sumber, repo, atau sisi klien | Terpenuhi — `.env` gitignored, bundle produksi bersih |
+| `.env.example` disertakan | Terpenuhi |
+| HTTPS untuk demo daring | Terpenuhi (Cloudflare, HSTS aktif) |
+| Validasi masukan & batas ukuran berkas | Terpenuhi — 2 MB, pydantic `extra=forbid` |
+| Tidak ada unggah berkas / admin tanpa autentikasi | Terpenuhi — `@require_manager` |
+| Hasil audit dependensi dilampirkan | Terpenuhi — §11.4 |
+| Atribusi "MAGMA Indonesia, PVMBG" + waktu + disclaimer | Terpenuhi di halaman detail, jalur, peringatan, sumber |
+| Status resmi tidak diubah/ditafsirkan ulang | Terpenuhi |
+| Cache disertai waktu & penanda kedaluwarsa | Terpenuhi — `fetched_at`, `stale` |
+| Tidak memakai logo PVMBG/ESDM | Terpenuhi |
+| Semua komponen open source | Terpenuhi |
+| Daftar komponen + lisensi | Terpenuhi — §11.1–11.3 |
+
+---
+
+## 12. Penggunaan asisten AI
+
+Ringkasan lengkap ada di bagian [Penggunaan asisten AI](#penggunaan-asisten-ai)
+di atas. Seluruh keluaran AI ditinjau, diuji (`pytest` 117 tes, `vitest` 77 tes,
+`tsc`, `oxlint`), dan diverifikasi terhadap data live sebelum diserahkan. Tim
+bertanggung jawab penuh atas kebenaran, keamanan, dan kepatuhan lisensi seluruh
+kode, termasuk bagian yang dibantu AI.
