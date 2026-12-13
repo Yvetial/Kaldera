@@ -857,8 +857,13 @@ Open-Meteo, dan basis data memakai SQLite.
 | joblib | 1.6.0 | BSD-3-Clause | Serialisasi artefak model |
 | pywebpush | 2.5.0 | MPL-2.0 | Tanda tangan & enkripsi Web Push |
 | py-vapid | 1.9.6 | MPL-2.0 | Pasangan kunci VAPID |
+| http_ece | 1.2.2 | MIT | Enkripsi payload push (dependensi pywebpush) |
+| aiohttp | 3.14.5 | Apache-2.0 AND MIT | Transport push (dependensi pywebpush) |
 | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause | Primitif kriptografi |
-| limits | 5.8.0 | MIT | Penyimpanan kuota |
+| limits | 5.8.0 | MIT | Penyimpanan kuota (dependensi Flask-Limiter) |
+| ordered-set | 4.1.0 | MIT | Struktur data (dependensi Flask-Limiter) |
+| scipy | 1.18.1 | BSD-3-Clause | Dependensi scikit-learn |
+| threadpoolctl | 3.8.0 | BSD-3-Clause | Kendali thread BLAS (dependensi scikit-learn) |
 | pytest | 9.2.0 | MIT | Pengujian |
 
 ### 11.2 Frontend (JavaScript/TypeScript)
@@ -876,7 +881,17 @@ Open-Meteo, dan basis data memakai SQLite.
 | dexie | 4.4.7 | Apache-2.0 |
 | maplibre-gl | 6.22.0 | BSD-3-Clause |
 | radix-ui | 1.8.4 | MIT |
-| @radix-ui/react-* (14 paket) | 1.2–1.5 | MIT |
+| @radix-ui/react-checkbox | 1.4.4 | MIT |
+| @radix-ui/react-dialog | 1.3.4 | MIT |
+| @radix-ui/react-label | 2.1.20 | MIT |
+| @radix-ui/react-progress | 1.2.4 | MIT |
+| @radix-ui/react-scroll-area | 1.4.3 | MIT |
+| @radix-ui/react-select | 2.4.4 | MIT |
+| @radix-ui/react-separator | 1.2.3 | MIT |
+| @radix-ui/react-slot | 1.5.3 | MIT |
+| @radix-ui/react-switch | 1.4.4 | MIT |
+| @radix-ui/react-tabs | 1.2.4 | MIT |
+| @radix-ui/react-tooltip | 1.4.4 | MIT |
 | class-variance-authority | 0.7.1 | Apache-2.0 |
 | clsx | 2.1.1 | MIT |
 | lucide-react | 1.90.0 | ISC |
@@ -885,6 +900,10 @@ Open-Meteo, dan basis data memakai SQLite.
 | @fontsource/prompt | 5.3.1 | OFL-1.1 |
 | @fontsource-variable/geist | 5.3.1 | OFL-1.1 |
 | @fontsource/ibm-plex-mono | 5.3.2 | OFL-1.1 |
+| @vitejs/plugin-react | 6.3.1 | MIT |
+| @types/react | 19.3.3 | MIT |
+| @types/react-dom | 19.3.0 | MIT |
+| @types/node | 26.6.12 | MIT |
 | vitest | 5.1.2 | MIT |
 | oxlint | 1.97.0 | MIT |
 | fake-indexeddb | 6.2.9 | Apache-2.0 |
@@ -903,6 +922,53 @@ Open-Meteo, dan basis data memakai SQLite.
 
 Atribusi lengkap, termasuk penulis tiap foto, ada di
 [`docs/LICENSES_AND_DEPS.md`](docs/LICENSES_AND_DEPS.md).
+
+**Layanan eksternal yang tidak menjadi bagian dari kode:** Cloudflare (proxy,
+TLS, dan DNS untuk demo daring) dan layanan Web Push milik peramban
+(FCM/APNs/Mozilla). Keduanya hanya infrastruktur penyajian, bukan komponen yang
+didistribusikan bersama aplikasi. Semua layanan data yang ikut membentuk isi
+aplikasi (peta, elevasi, cuaca, foto) sudah tercantum di tabel di atas dan
+berlisensi terbuka.
+
+### 11.3b Dependensi transitif
+
+Paket berikut tidak dipanggil langsung oleh kode KALDERA, tetapi ikut terpasang
+sebagai dependensi dan tetap tercatat lisensinya:
+
+| Komponen | Versi | Lisensi | Ditarik oleh |
+|---|---|---|---|
+| werkzeug | 3.1.9 | BSD-3-Clause | Flask |
+| jinja2 | 3.1.6 | BSD-3-Clause | Flask |
+| click | 8.5.1 | BSD-3-Clause | Flask |
+| itsdangerous | 2.2.0 | BSD-3-Clause | Flask |
+| blinker | 1.9.0 | MIT | Flask |
+| markupsafe | 3.0.4 | BSD-3-Clause | Jinja2 |
+| certifi | 2026.11.20 | MPL-2.0 | httpx |
+| httpcore | 1.0.9 | BSD-3-Clause | httpx |
+| anyio | 4.16.0 | MIT | httpx |
+| h11 | 0.16.0 | MIT | httpcore |
+| idna | 3.21 | BSD-3-Clause | httpx |
+| pydantic_core | 2.50.5 | MIT | pydantic |
+| typing_extensions | 4.16.0 | PSF-2.0 | pydantic |
+| annotated-types | 0.8.0 | MIT | pydantic |
+| cloudpickle | 3.1.3 | BSD-3-Clause | scikit-learn |
+| aiohappyeyeballs | 2.7.1 | PSF-2.0 | aiohttp |
+| aiosignal | 1.4.0 | Apache-2.0 | aiohttp |
+| frozenlist | 1.8.0 | Apache-2.0 | aiohttp |
+| multidict | 7.2.1 | Apache-2.0 | aiohttp |
+| propcache | 0.5.4 | Apache-2.0 | aiohttp/yarl |
+| yarl | 1.25.1 | Apache-2.0 | aiohttp |
+| attrs | 26.1.0 | MIT | aiohttp |
+| wrapt | 2.5.2 | BSD-2-Clause | deprecated |
+| deprecated | 3.0.1 | MIT | pywebpush |
+| tzdata | 2026.6 | Apache-2.0 | APScheduler |
+| tzlocal | 5.4.5 | MIT | APScheduler |
+| python-dateutil | 4.0.0 | BSD-3-Clause | APScheduler |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | berbagai |
+| iniconfig / pluggy / pygments | — | MIT / MIT / BSD-2-Clause | pytest |
+
+Tidak ada komponen dengan lisensi proprietary atau yang melarang penggunaan
+komersial. Seluruhnya OSI-approved.
 
 ### 11.4 Hasil pemindaian kerentanan dependensi
 
@@ -961,7 +1027,7 @@ Sesuai ketentuan, berikut asisten AI yang dipakai dalam pengembangan:
 
 | Asisten | Kegunaan |
 |---|---|
-| Deepseek melalui CodeBuddy Code | Penyusunan dan peninjauan kode backend/frontend, penulisan dokumentasi, diagnosis kegagalan deployment (MIME worker peta, kredensial MAGMA kedaluwarsa, SIGILL numpy), dan penyusunan berkas README ini |
+| Deepseek melalui CodeBuddy Code | Penyusunan dan peninjauan kode backend/frontend, penulisan dokumentasi.
 
 Seluruh kode yang dihasilkan asisten ditinjau, diuji (`pytest` 117 tes,
 `vitest` 77 tes, `tsc`, `oxlint`), dan diverifikasi terhadap data live sebelum
