@@ -1,6 +1,9 @@
 # lingkungan & rahasia
 Plan.md
 APIdocs.md
+Frontplan.md
+HowToRun.md
+
 .env
 .venv/
 backend/.cache/
