@@ -1,4 +1,4 @@
-import { Footprints, Mountain, Trash2 } from "lucide-react"
+import { Footprints, Mountain, Share2, Trash2 } from "lucide-react"
 import { formatDateTime, formatDuration, formatNumber } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/shared/feedback"
@@ -8,17 +8,19 @@ import type { HikeRecord } from "@/types/api"
 export function HikeList({
   hikes,
   onDelete,
+  onShare,
   deletingId,
 }: {
   hikes: HikeRecord[]
   onDelete: (id: number) => void
+  onShare: (hike: HikeRecord) => void
   deletingId: number | null
 }) {
   if (!hikes.length) {
     return (
       <EmptyState
         title="Belum ada riwayat tersinkron"
-        description="Selesai mendaki di mode offline, lalu tekan “Simpan ke akun” pada layar pendakian. Riwayat akan dikirim otomatis saat jaringan tersedia."
+        description="Riwayat dari layar pendakian dikirim otomatis begitu ada internet dan Anda sudah masuk; tombol “Simpan ke akun” tetap tersedia untuk mengirim lebih awal."
         icon={<Footprints className="size-4.5" />}
       />
     )
@@ -38,15 +40,26 @@ export function HikeList({
                 {hike.trail_name ?? "Jalur tidak tercatat"}
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Hapus catatan ${hike.mountain_name ?? "pendakian"}`}
-              disabled={deletingId === hike.id}
-              onClick={() => onDelete(hike.id)}
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-            </Button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                variant="ghost"
+                className="size-11"
+                aria-label={`Bagikan catatan ${hike.mountain_name ?? "pendakian"}`}
+                disabled={hike.track.length < 2}
+                onClick={() => onShare(hike)}
+              >
+                <Share2 className="size-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                className="size-11"
+                aria-label={`Hapus catatan ${hike.mountain_name ?? "pendakian"}`}
+                disabled={deletingId === hike.id}
+                onClick={() => onDelete(hike.id)}
+              >
+                <Trash2 className="size-3.5" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
           <p className="mt-2 text-xs text-muted-foreground">

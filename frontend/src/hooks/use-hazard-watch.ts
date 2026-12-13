@@ -152,6 +152,7 @@ export function enableHazardWatch(): void {
   }
   void syncPushSubscription()
   toast.info({
+    key: "hazard-watch-enabled",
     title: "Peringatan posisi aktif",
     description:
       "Anda akan diberi tahu (termasuk saat aplikasi tertutup) bila ada gempa M≥4,5 dalam 100 km/24 jam, status gunung naik, atau posisi Anda masuk jangkauan pemberitahuan KALDERA. Ini bukan kanal resmi; status PVMBG tetap acuan.",
@@ -190,6 +191,7 @@ function reportLocationError(message: string) {
   if (message === lastLocationError.message && now - lastLocationError.at < 5 * 60 * 1000) return
   lastLocationError = { message, at: now }
   toast.warning({
+    key: `hazard-watch-location:${message}`,
     title: "Peringatan posisi belum bisa membaca lokasi",
     description: message,
     meta: "Izin lokasi diperlukan agar peringatan radius bisa dihitung.",

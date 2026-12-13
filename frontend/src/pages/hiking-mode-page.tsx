@@ -20,15 +20,16 @@ import {
 } from "lucide-react"
 import { useApi } from "@/hooks/use-api"
 import { loadPlan, checkIn, sendSos } from "@/services/plans"
+import { isSignedIn } from "@/services/account"
 import { findStoredPackageForTrail, type StoredPackage } from "@/offline/db"
-import { enqueueCheckin, enqueueSos, pendingEventCount, saveHikeToAccount, syncPendingEvents } from "@/offline/sync"
+import { buildHikePayload, enqueueCheckin, enqueueSos, pendingEventCount, saveHikeToAccount, syncPendingEvents, type TrackPoint } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { useGeolocation } from "@/hooks/use-geolocation"
 import { useMagmaLayer } from "@/hooks/use-magma-layer"
 import { MagmaLayerToggle } from "@/components/map/magma-layer-control"
 import { formatDateTime, formatTime } from "@/lib/format"
 import { krbLabel } from "@/lib/status"
-import { cachePlan, cacheTrack, hikeRecordId, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
+import { cachePlan, cacheTrack, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
 import { ascentBetween, matchRoute, naismithMinutes, toRoutePoints } from "@/lib/route-progress"
 import { buildShareCardData, type ShareCardData } from "@/lib/share-card"
 import { nearestExposurePoint, nearestPoi, TrailMap } from "@/components/map/trail-map"
@@ -46,8 +47,6 @@ import {
 import { cn } from "@/lib/utils"
 import { EMERGENCY_CONTACTS, PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import type { Plan } from "@/types/api"
-
-type TrackPoint = { lat: number; lon: number; at: number }
 
 export function HikingModePage() {
   const { token = "" } = useParams()
@@ -161,6 +160,30 @@ export function HikingModePage() {
     }
   }, [])
 
+  // Sinkronisasi otomatis (bawaan, tanpa tombol): selama online dan sudah
+  // masuk, jejak yang sudah terekam ikut diunggah ke akun tiap menit bila
+  // bertambah ≥20 titik. Kunci idempoten membuat unggahan berulang hanya
+  // memperbarui catatan yang sama.
+  const trackRef = useRef(track)
+  const planRef = useRef(plan)
+  const autoSaved = useRef(0)
+  useEffect(() => {
+    trackRef.current = track
+    planRef.current = plan
+  }, [track, plan])
+  useEffect(() => {
+    if (!online) return
+    const timer = window.setInterval(() => {
+      const current = trackRef.current
+      if (!isSignedIn() || current.length < 2 || current.length - autoSaved.current < 20) return
+      const payload = buildHikePayload(token, planRef.current, current)
+      if (!payload) return
+      autoSaved.current = current.length
+      void saveHikeToAccount(payload).catch(() => undefined)
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [online, token])
+
   useEffect(() => {
     if (!online) return
     syncPendingEvents(token).then((result) => {
@@ -245,15 +268,15 @@ export function HikingModePage() {
   }
 
   const hikeWindow = () => {
-    const startedAt = track.length ? new Date(track[0].at).toISOString() : plan.start_at
-    const endedAt = track.length
-      ? new Date(track[track.length - 1].at).toISOString()
-      : new Date().toISOString()
-    const durationMin = Math.max(
-      0,
-      Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000),
-    )
-    return { startedAt, endedAt, durationMin }
+    const payload = buildHikePayload(token, plan, track)
+    if (payload) {
+      return {
+        startedAt: payload.started_at ?? plan.start_at,
+        endedAt: payload.ended_at ?? plan.start_at,
+        durationMin: Number(payload.stats?.duration_min ?? 0),
+      }
+    }
+    return { startedAt: plan.start_at, endedAt: new Date().toISOString(), durationMin: 0 }
   }
 
   const openShare = () => {
@@ -280,23 +303,15 @@ export function HikingModePage() {
   const doSaveHike = async () => {
     setBusy(true)
     setMessage(null)
-    const { startedAt, endedAt, durationMin } = hikeWindow()
+    const payload = buildHikePayload(token, plan, track)
+    if (!payload) {
+      setBusy(false)
+      setMessage("Belum ada jejak GPS yang bisa disimpan.")
+      return
+    }
+    payload.mountain_name = trail?.mountain ?? null
     try {
-      const result = await saveHikeToAccount({
-        client_record_id: hikeRecordId(token),
-        plan_token: token,
-        trail_id: plan.trail?.id ?? null,
-        mountain_name: trail?.mountain ?? null,
-        trail_name: plan.trail?.name ?? null,
-        started_at: startedAt,
-        ended_at: endedAt,
-        track: track.map((point) => ({ lat: point.lat, lon: point.lon, at: point.at })),
-        stats: {
-          distance_km: Number(trackKm.toFixed(3)),
-          duration_min: durationMin,
-          points: track.length,
-        },
-      })
+      const result = await saveHikeToAccount(payload)
       setMessage(
         result === "synced"
           ? "Riwayat pendakian tersimpan ke akun."

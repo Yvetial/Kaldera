@@ -12,7 +12,8 @@ import {
   removeHikeUpload,
   type QueuedEvent,
 } from "./db"
-import type { HikeRecordInput } from "@/types/api"
+import { hikeRecordId, readCachedPlan, readCachedTrack } from "@/lib/plan-store"
+import type { HikeRecordInput, Plan } from "@/types/api"
 
 export type SyncResult = { sent: number; failed: number; pending: number }
 
@@ -114,6 +115,66 @@ export async function saveHikeToAccount(
   }
   await queueHikeUpload(payload)
   return "queued"
+}
+
+export type TrackPoint = { lat: number; lon: number; at: number }
+
+function haversineKm(a: TrackPoint, b: TrackPoint): number {
+  const toRad = Math.PI / 180
+  const dLat = (b.lat - a.lat) * toRad
+  const dLon = (b.lon - a.lon) * toRad
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+
+/** Jarak dan durasi dari jejak yang benar-benar direkam perangkat. */
+export function trackSummary(track: TrackPoint[], fallbackStart: string | null) {
+  let km = 0
+  for (let index = 1; index < track.length; index += 1) km += haversineKm(track[index - 1], track[index])
+  const startedAt = track.length ? new Date(track[0].at).toISOString() : (fallbackStart ?? new Date().toISOString())
+  const endedAt = track.length ? new Date(track[track.length - 1].at).toISOString() : new Date().toISOString()
+  const durationMin = Math.max(0, Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000))
+  return { distanceKm: km, startedAt, endedAt, durationMin }
+}
+
+/** Payload riwayat dari rencana + jejak tersimpan; `null` bila jejak terlalu pendek. */
+export function buildHikePayload(
+  token: string,
+  plan: Plan | null,
+  track: TrackPoint[],
+): HikeRecordInput | null {
+  if (track.length < 2) return null
+  const { distanceKm, startedAt, endedAt, durationMin } = trackSummary(track, plan?.start_at ?? null)
+  return {
+    client_record_id: hikeRecordId(token),
+    plan_token: token,
+    trail_id: plan?.trail?.id ?? null,
+    mountain_name: null,
+    trail_name: plan?.trail?.name ?? null,
+    started_at: startedAt,
+    ended_at: endedAt,
+    track: track.map((point) => ({ lat: point.lat, lon: point.lon, at: point.at })),
+    stats: {
+      distance_km: Number(distanceKm.toFixed(3)),
+      duration_min: durationMin,
+      points: track.length,
+    },
+  }
+}
+
+/**
+ * Simpan riwayat dari cache perangkat (dipakai saat rencana ditutup dan saat
+ * aplikasi kembali online). Idempoten: kunci `client_record_id` tetap sama
+ * sehingga unggahan berulang memperbarui catatan yang sama.
+ */
+export async function archiveCachedHike(
+  token: string,
+  plan?: Plan | null,
+): Promise<"synced" | "queued" | "empty"> {
+  const payload = buildHikePayload(token, plan ?? readCachedPlan<Plan>(token), readCachedTrack<TrackPoint>(token))
+  if (!payload) return "empty"
+  return saveHikeToAccount(payload)
 }
 
 /** Kirim antrean unggahan riwayat; item gagal tetap menunggu percobaan berikutnya. */

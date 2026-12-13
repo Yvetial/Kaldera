@@ -1,4 +1,4 @@
-import type { HypothermiaRisk, Plan, TrailDetail, VolcanoSummary } from "@/types/api"
+import type { HikeRecord, HypothermiaRisk, Plan, TrailDetail, TrailSummary, VolcanoSummary } from "@/types/api"
 
 export const HYPOTHERMIA_DISCLAIMER =
   "Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status resmi PVMBG."
@@ -26,6 +26,8 @@ export type ShareCardData = {
   windChillC: number | null
   track: { lat: number; lon: number }[]
   profile: ElevationSample[]
+  /** Koordinat puncak gunung; dipakai penanda pada latar peta. */
+  summit?: { lat: number; lon: number } | null
 }
 
 export type ShareCardInput = {
@@ -146,6 +148,41 @@ export function buildShareCardData(input: ShareCardInput): ShareCardData {
     windChillC: windChillValues.length ? Math.min(...windChillValues) : null,
     track: track.map((point) => ({ lat: point.lat, lon: point.lon })),
     profile,
+    summit: volcano ? { lat: volcano.latitude, lon: volcano.longitude } : null,
+  }
+}
+
+/**
+ * Kartu bagikan untuk riwayat tersinkron: jejak, jarak, dan durasi berasal dari
+ * catatan akun; profil elevasi + tanjakan dari katalog jalur bila tersedia.
+ */
+export function buildShareCardFromHike(input: {
+  hike: HikeRecord
+  trail: TrailSummary | null
+  volcano: VolcanoSummary | null
+}): ShareCardData {
+  const { hike, trail, volcano } = input
+  const profile = buildElevationProfile(trail?.geometry ?? [])
+  const summitFromProfile = profile.reduce((max, sample) => Math.max(max, sample.elevationM), 0)
+  const distance = hike.stats?.distance_km
+  const duration = hike.stats?.duration_min
+  const ascent = hike.stats?.ascent_m ?? trail?.ascent_m ?? null
+  return {
+    mountain: hike.mountain_name ?? trail?.mountain ?? "Pendakian",
+    trailName: hike.trail_name ?? trail?.name ?? null,
+    province: volcano?.province ?? null,
+    elevationM: volcano?.elevation_m ?? (summitFromProfile > 0 ? Math.round(summitFromProfile) : null),
+    startedAt: hike.started_at ?? new Date().toISOString(),
+    finishedAt: hike.ended_at ?? hike.started_at ?? new Date().toISOString(),
+    distanceKm: typeof distance === "number" && Number.isFinite(distance) ? distance : 0,
+    ascentM: typeof ascent === "number" && Number.isFinite(ascent) ? ascent : null,
+    durationMin: typeof duration === "number" && Number.isFinite(duration) ? Math.round(duration) : 0,
+    riskCode: null,
+    riskLabel: null,
+    windChillC: null,
+    track: hike.track.map((point) => ({ lat: point.lat, lon: point.lon })),
+    profile,
+    summit: volcano ? { lat: volcano.latitude, lon: volcano.longitude } : null,
   }
 }
 

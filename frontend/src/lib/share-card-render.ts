@@ -1,5 +1,6 @@
 import type { ShareCardData, ShareCardVariant } from "@/lib/share-card"
 import { HYPOTHERMIA_DISCLAIMER, formatCardDate, formatCardDuration, mountainLabel } from "@/lib/share-card"
+import { renderTerrainBackdrop } from "@/lib/share-map"
 
 export const SHARE_CARD_SIZES: Record<ShareCardVariant, { width: number; height: number }> = {
   story: { width: 1080, height: 1920 },
@@ -86,13 +87,14 @@ function drawBackground(ctx: CanvasRenderingContext2D, width: number, height: nu
   ctx.restore()
 }
 
-function drawLegibility(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const top = ctx.createLinearGradient(0, 0, 0, height * 0.32)
-  top.addColorStop(0, "rgba(6,13,16,.88)")
-  top.addColorStop(0.45, "rgba(6,13,16,.34)")
+function drawLegibility(ctx: CanvasRenderingContext2D, width: number, height: number, terrain = false) {
+  // Latar peta relief tidak boleh tertutup gradasi gelap; cukup tipis di tepi.
+  const top = ctx.createLinearGradient(0, 0, 0, terrain ? height * 0.2 : height * 0.32)
+  top.addColorStop(0, terrain ? "rgba(6,13,16,.62)" : "rgba(6,13,16,.88)")
+  top.addColorStop(0.45, terrain ? "rgba(6,13,16,.16)" : "rgba(6,13,16,.34)")
   top.addColorStop(1, "rgba(6,13,16,0)")
   ctx.fillStyle = top
-  ctx.fillRect(0, 0, width, height * 0.32)
+  ctx.fillRect(0, 0, width, terrain ? height * 0.2 : height * 0.32)
 
   const bottom = ctx.createLinearGradient(0, height * 0.4, 0, height)
   bottom.addColorStop(0, "rgba(5,11,13,0)")
@@ -110,7 +112,7 @@ function drawLegibility(ctx: CanvasRenderingContext2D, width: number, height: nu
     Math.max(width, height) * 0.72,
   )
   vignette.addColorStop(0, "rgba(3,8,10,0)")
-  vignette.addColorStop(1, "rgba(3,8,10,.55)")
+  vignette.addColorStop(1, terrain ? "rgba(3,8,10,.35)" : "rgba(3,8,10,.55)")
   ctx.fillStyle = vignette
   ctx.fillRect(0, 0, width, height)
 }
@@ -486,10 +488,16 @@ function climbValue(metres: number | null): string {
   return `+${new Intl.NumberFormat("id-ID").format(Math.round(metres))}`
 }
 
+export type ShareCardOptions = {
+  /** Latar peta relief gunung (jaringan) alih-alih pola kontur abstrak. */
+  terrain?: boolean
+}
+
 export async function renderShareCard(
   canvas: HTMLCanvasElement,
   data: ShareCardData,
   variant: ShareCardVariant,
+  options: ShareCardOptions = {},
 ): Promise<void> {
   const { width, height } = SHARE_CARD_SIZES[variant]
   canvas.width = width
@@ -500,10 +508,34 @@ export async function renderShareCard(
   await ensureFonts()
   const mark = await loadMark()
 
+  const band = variant === "story" ? Math.round(height * 0.6) : Math.round(height * 0.58)
+  const backdrop =
+    options.terrain === false
+      ? null
+      : await renderTerrainBackdrop({
+          track: data.track,
+          summit: data.summit ?? null,
+          width,
+          height: band,
+        }).catch(() => null)
+
   ctx.clearRect(0, 0, width, height)
-  drawBackground(ctx, width, height)
-  drawRoute(ctx, data, width, height, variant)
-  drawLegibility(ctx, width, height)
+  if (backdrop) {
+    // Peta relief + jejak GPS sudah digambar seukuran bingkai; bagian bawah
+    // melebur ke warna kartu agar teks tetap terbaca.
+    ctx.drawImage(backdrop.canvas, 0, 0)
+    const fade = ctx.createLinearGradient(0, band * 0.62, 0, band)
+    fade.addColorStop(0, "rgba(8,17,20,0)")
+    fade.addColorStop(1, "rgba(8,17,20,1)")
+    ctx.fillStyle = fade
+    ctx.fillRect(0, band * 0.62, width, band * 0.38)
+    ctx.fillStyle = "#081114"
+    ctx.fillRect(0, band, width, height - band)
+  } else {
+    drawBackground(ctx, width, height)
+    drawRoute(ctx, data, width, height, variant)
+  }
+  drawLegibility(ctx, width, height, Boolean(backdrop))
   drawBrand(ctx, width, `Selesai · ${formatCardDate(data.finishedAt)}`, mark)
 
   const stats: Stat[] = [

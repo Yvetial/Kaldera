@@ -190,13 +190,26 @@ Legenda: ✅ terpenuhi · ⚠️ sebagian / ada batasan · ❌ belum
 | Sumber (mobile): swipe + navigasi alternatif | ✅ | Drag Framer Motion (ambang 60 px atau kecepatan 420 px/s) terbukti mengubah kartu Agung → Ambang → Anak Krakatau; tersedia tombol panah 44 px (sebelumnya/berikutnya, membungkus daftar), tombol panah kiri/kanan di keyboard, dan penanda pagination berjendela (6 titik, masing-masing area sentuh 44×44 px) dengan penghitung "3 / 69". `aria-roledescription="carousel"`, `aria-live` mengumumkan "Ambang, kartu 2 dari 69". |
 | Sumber: kartu depan identik dengan sebelumnya | ✅ | Isi kartu diekstrak ke `SourceVolcanoCard` dan dipakai apa adanya oleh daftar desktop maupun kartu depan carousel: badge status + kode + provinsi, foto dengan gradasi, nama + badge level, delapan bullet data, catatan VAR, "Label visual KALDERA", kredit foto, dan tombol Detail. Di ≥1024 px halaman tetap berupa daftar vertikal (69 kartu, terukur 1280 px tanpa carousel). |
 
+## Iterasi 13 Desember 2026 (perbaikan pengelola, toast, riwayat)
+
+| Perubahan | Status | Bukti / catatan |
+| --- | --- | --- |
+| Pengelola: Back tidak lagi meminta login ulang | ✅ | Halaman masuk memakai `navigate("/pengelola", { replace: true })`, jadi halaman formulir keluar dari riwayat. Bila token tab masih ada, `/pengelola/masuk` dialihkan ke dashboard (`<Navigate replace>`). Terukur: login → Back tetap di `/pengelola`, formulir tidak muncul, token sesi tidak dihapus. Token hanya dibuang saat server menjawab 401 (sesi memang kedaluwarsa). |
+| Pengelola: ukuran kartu stabil di ponsel | ✅ | Penyebab luapan 33 px saat SOS masuk: `<li>` berisi `min-w-0` tapi kolom grid belum bisa menyusut (`grid` tanpa `minmax(0,1fr)`). Semua panel kini `min-w-0 overflow-hidden`, teks koordinat `break-words`, tombol "Tandai selesai" 44 px dan tidak lagi memaksa lebar. Terukur 390 px dengan 1 SOS: `scrollWidth = innerWidth`, empat seksi semuanya 366 px, tile 179×88 px. |
+| Pengelola: dashboard bento | ✅ | `rounded-2xl` untuk kepala (email + cakupan + Muat ulang/Keluar), enam tile angka (2 kolom ponsel, 3 kolom ≥sm) dengan angka mono 2xl dan warna status hanya saat ada masalah, panel SOS di kolom 340 px, sesi aktif + status jalur di kolom utama. Terukur 1280 px: tile 368×88 px, SOS 340 px di `x=894`, tanpa luapan; 390 px: tile 179×88 px. |
+| Toast: tumpuk ke bawah, bukan ke atas | ✅ | Desktop dan ponsel sama-sama berjangkar di atas (`top-4` / `top-[4.25rem]`) lalu tumbuh ke bawah; yang terbaru di paling atas. Ponsel maksimal 2 kartu, desktop 3. Terukur 390 px: kartu di `top` 68 dan 161 px; 1280 px: `top` 16 dan 125 px — tidak ada tumpukan yang naik menutupi layar. |
+| Toast: notifikasi kembar digabung | ✅ | `pushToast` memakai kunci identitas (tone+judul+deskripsi atau `key` eksplisit); notifikasi yang sama memperbarui kartu dan mengulang hitung mundur. Peringatan posisi memakai `key` tetap, sehingga menekan sakelar dua kali tetap menghasilkan satu kartu. |
+| Rencana ditutup: riwayat tidak hilang | ✅ | `close()` menyimpan riwayat lebih dulu (`archiveCachedHike`) baru menutup rencana; entri daftar perangkat ditandai `closed_at` lewat `markSavedPlanClosed`, bukan dihapus, dan jejak `kaldera.track.v1.<token>` tetap ada. Terukur: menutup rencana dengan 12 titik mengunggah riwayat 0,78 km / 11 menit ke akun dan pesan "Rencana ditutup; riwayat pendakian sudah tersimpan ke akun." |
+| Sinkronisasi otomatis bawaan | ✅ | `AppShell` mengirim antrean riwayat setiap kali online + sudah masuk (tanpa membuka halaman Akun), dan mode pendakian mengunggah jejak tiap menit bila bertambah ≥20 titik dengan kunci `client_record_id` yang sama (tidak menduplikasi). Teks state kosong diperbarui agar tidak menyuruh pengguna menekan tombol. |
+| Bagikan riwayat: latar peta relief + jejak GPS | ✅ | Tombol bagikan 44 px di setiap baris riwayat; kartu memakai `renderTerrainBackdrop` — tile terrarium DEMNAS dari `/api/terrain/demnas` (origin sama, canvas tidak tercemar), warna hipsometrik + hillshade + kontur 100 m, garis jejak oranye, penanda mulai/selesai, dan segitiga puncak. Terukur: kanvas 1080×1920, 156 bucket warna pada 60% atas (bukan gradasi datar), 178 piksel oranye; tanpa jaringan tile, kartu kembali ke pola kontur lama (70 bucket). Dialog memakai lebar 358 px di ponsel tanpa luapan. |
+
 ## Perintah verifikasi
 
 ```bash
 cd frontend
 npx tsc -b          # bersih
 npm run lint        # hanya warning fast-refresh/ref yang sudah ada
-npm test            # 72 test, 14 berkas
+npm test            # 76 test, 15 berkas
 npm run build       # sukses, PWA 55 entri (termasuk /push-sw.js)
 
 cd ../backend

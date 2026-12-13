@@ -37,6 +37,8 @@ import {
 import { AppRail } from "@/components/layout/app-rail"
 import { HomeControls } from "@/components/layout/home-controls"
 import { setListOpen } from "@/lib/home-filter"
+import { syncPendingHikes } from "@/offline/sync"
+import { isSignedIn } from "@/services/account"
 import { useHikerAccount } from "@/hooks/use-hiker-account"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import {
@@ -234,6 +236,15 @@ export function AppShell() {
   usePushInbox()
   const isHome = pathname === "/"
   const isDesktop = useMediaQuery("(min-width: 1024px)")
+  const { online } = useOnlineStatus()
+  const account = useHikerAccount()
+
+  // Sinkronisasi bawaan: begitu ada internet dan pengguna sudah masuk, antrean
+  // riwayat pendakian dikirim tanpa perlu membuka halaman Akun.
+  useEffect(() => {
+    if (!online || !account || !isSignedIn()) return
+    void syncPendingHikes().catch(() => undefined)
+  }, [online, account])
   const reduced = useReducedMotion()
   const outlet = useOutlet()
   const [slots, setSlots] = useState<Record<BrandSlotId, BrandRect | null>>({ rail: null, topbar: null })

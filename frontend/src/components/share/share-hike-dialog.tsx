@@ -112,7 +112,8 @@ export function ShareHikeDialog({ open, onOpenChange, data }: Props) {
         <DialogHeader>
           <DialogTitle>Bagikan pendakian</DialogTitle>
           <DialogDescription>
-            Kartu memakai jejak GPS, durasi, dan data cuaca yang tersimpan di perangkat.
+            Latar kartu adalah peta relief gunung yang didaki; garis oranye adalah jejak GPS perangkat.
+            Bila tile medan tidak dapat dimuat (luring), kartu memakai pola kontur.
           </DialogDescription>
         </DialogHeader>
 

@@ -5,10 +5,10 @@ import { useApi } from "@/hooks/use-api"
 import { checkIn, closePlan, loadPlan, sendSos } from "@/services/plans"
 import { loadTrail } from "@/services/trails"
 import { loadVolcano } from "@/services/volcanoes"
-import { enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
+import { archiveCachedHike, enqueueCheckin, enqueueSos, syncPendingEvents } from "@/offline/sync"
 import { useOnlineStatus } from "@/hooks/use-online"
 import { formatDateTime, formatRelative } from "@/lib/format"
-import { removeSavedPlan } from "@/lib/plan-store"
+import { markSavedPlanClosed } from "@/lib/plan-store"
 import { PRIMARY_EMERGENCY_NUMBER } from "@/lib/emergency"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -148,9 +148,19 @@ export function PlanDetailPage() {
     setCloseOpen(false)
     setBusy("close")
     try {
+      // Riwayat disimpan LEBIH DULU: menutup rencana tidak boleh membuat jejak
+      // GPS yang sudah direkam hilang sebelum sempat disinkronkan ke akun.
+      const archived = await archiveCachedHike(token, plan)
       await closePlan(token)
-      removeSavedPlan(token)
-      setMessage("Rencana ditutup. Status ditampilkan kembali setelah data dimuat.")
+      // Entri tetap ada di daftar perangkat, hanya ditandai selesai.
+      markSavedPlanClosed(token)
+      setMessage(
+        archived === "synced"
+          ? "Rencana ditutup; riwayat pendakian sudah tersimpan ke akun."
+          : archived === "queued"
+            ? "Rencana ditutup; riwayat tersimpan di perangkat dan dikirim otomatis saat online."
+            : "Rencana ditutup. Belum ada jejak GPS yang bisa disimpan ke akun.",
+      )
       state.reload()
     } catch {
       setMessage("Rencana tidak dapat ditutup. Coba lagi saat terhubung.")

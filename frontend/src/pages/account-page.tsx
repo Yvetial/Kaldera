@@ -13,7 +13,9 @@ import { loadVolcanoCatalog } from "@/services/volcanoes"
 import { listTrails } from "@/services/trails"
 import { pendingHikeUploads, type QueuedHikeUpload } from "@/offline/db"
 import { syncPendingHikes } from "@/offline/sync"
-import { summarizeSummits } from "@/lib/summits"
+import { findMountainFromList, summarizeSummits } from "@/lib/summits"
+import { buildShareCardFromHike, type ShareCardData } from "@/lib/share-card"
+import { ShareHikeDialog } from "@/components/share/share-hike-dialog"
 import {
   compactDuration,
   currentWeekDays,
@@ -69,6 +71,8 @@ export function AccountPage() {
   const [pending, setPending] = useState<QueuedHikeUpload[]>([])
   const [syncing, setSyncing] = useState(false)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [shareData, setShareData] = useState<ShareCardData | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
   const tabs = isDesktop ? DESKTOP_TABS : MOBILE_TABS
   // Resize bisa menyisakan tab yang tidak ada di set aktif (mis. "Jalur" di
   // ponsel); panel jatuh ke Ringkasan alih-alih kosong.
@@ -185,6 +189,13 @@ export function AccountPage() {
     if (online && pending.length) void syncPendingHikes().then(() => setVersion((v) => v + 1))
   }, [online, pending.length])
 
+  const handleShare = (hike: HikeRecord) => {
+    const trail = (trailsState.data ?? []).find((item) => item.id === hike.trail_id) ?? null
+    const volcano = findMountainFromList(volcanoes, hike.mountain_name ?? trail?.mountain ?? null)
+    setShareData(buildShareCardFromHike({ hike, trail, volcano }))
+    setShareOpen(true)
+  }
+
   const handleDelete = async (id: number) => {
     setDeletingId(id)
     try {
@@ -222,7 +233,7 @@ export function AccountPage() {
         onRetry={hikesState.reload}
       />
     ) : (
-      <HikeList hikes={hikes} deletingId={deletingId} onDelete={handleDelete} />
+      <HikeList hikes={hikes} deletingId={deletingId} onDelete={handleDelete} onShare={handleShare} />
     )
 
   return (
@@ -436,6 +447,7 @@ export function AccountPage() {
           </div>
         ) : null}
       </div>
+      <ShareHikeDialog open={shareOpen} onOpenChange={setShareOpen} data={shareData} />
     </div>
   )
 }

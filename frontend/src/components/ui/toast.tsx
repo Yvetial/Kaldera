@@ -8,9 +8,11 @@ import { useMediaQuery } from "@/hooks/use-media-query"
 /**
  * Tumpukan notifikasi sementara.
  *
- * Ponsel: menempel di bawah bilah atas dan bertumpuk ke bawah (bukan ke atas),
- * maksimal dua kartu ringkas agar tidak menutupi layar. Desktop: tumpukan di
- * kanan bawah. `role="alert"` hanya untuk peringatan mendesak.
+ * Keduanya menempel di bawah bilah atas dan bertumpuk KE BAWAH (tidak tumbuh ke
+ * atas menutupi layar): yang terbaru di paling atas, maksimal dua kartu ringkas
+ * di ponsel dan tiga di desktop. Notifikasi dengan judul sama digabung oleh
+ * `pushToast`, jadi peringatan berulang tidak menumpuk. `role="alert"` hanya
+ * untuk pesan mendesak.
  */
 const TONE = {
   info: { icon: Info, accent: "border-l-primary", iconClass: "text-primary", role: "status" as const },
@@ -20,23 +22,25 @@ const TONE = {
 }
 
 const MOBILE_VISIBLE = 2
+const DESKTOP_VISIBLE = 3
 
 export function Toaster() {
   const all = useToasts()
   const reduced = useReducedMotion()
   const isDesktop = useMediaQuery("(min-width: 640px)")
-  // Di ponsel: yang terbaru di atas, tumpukan tumbuh ke bawah.
-  const toasts = isDesktop ? all : all.slice(-MOBILE_VISIBLE).reverse()
+  // Yang terbaru selalu di paling atas; kartu lama turun, bukan naik ke atas.
+  const toasts = all.slice(-(isDesktop ? DESKTOP_VISIBLE : MOBILE_VISIBLE)).reverse()
 
   return (
     <div
       role="region"
       aria-label="Notifikasi"
       className={cn(
-        "pointer-events-none fixed z-40 flex flex-col gap-1.5",
-        isDesktop
-          ? "bottom-4 right-4 w-[26rem]"
-          : "inset-x-2 top-[4.25rem] max-h-[calc(100dvh-6rem)]",
+        "pointer-events-none fixed flex flex-col gap-1.5",
+        // Di bawah bilah atas (ponsel) atau di bawah tepi atas (desktop), lalu
+        // tumbuh ke bawah sehingga tidak menutupi bagian tengah layar.
+        isDesktop ? "right-4 top-4 w-[26rem]" : "inset-x-2 top-[4.25rem]",
+        "z-40 max-h-[calc(100dvh-6rem)] overflow-hidden",
       )}
     >
       <AnimatePresence initial={false}>

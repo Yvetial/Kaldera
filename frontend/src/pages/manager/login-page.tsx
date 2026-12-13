@@ -1,8 +1,8 @@
 import { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, Navigate, useNavigate } from "react-router-dom"
 import { ArrowLeft, KeyRound, Shield } from "lucide-react"
 import { managerLogin } from "@/services/manager"
-import { ApiError } from "@/services/api"
+import { ApiError, getManagerToken } from "@/services/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,13 +15,19 @@ export function ManagerLoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  // Sesi pengelola disimpan di tab ini; halaman masuk tidak boleh meminta
+  // kredensial lagi hanya karena tombol Back peramban ditekan.
+  if (getManagerToken()) return <Navigate to="/pengelola" replace />
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setSubmitting(true)
     setError(null)
     try {
       await managerLogin(email.trim(), password)
-      navigate("/pengelola")
+      // `replace` membuang halaman masuk dari riwayat: Back kembali ke halaman
+      // sebelumnya, bukan ke formulir login.
+      navigate("/pengelola", { replace: true })
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : "Login gagal.")
     } finally {

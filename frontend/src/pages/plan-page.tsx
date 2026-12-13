@@ -197,6 +197,7 @@ export function PlanPage() {
                           </span>
                           <span className="block truncate text-[0.625rem] text-muted-foreground">
                             {plan.mountain} · {formatDateTime(plan.start_at)}
+                            {plan.closed_at ? " · ditutup, riwayat bisa disimpan" : ""}
                           </span>
                         </Link>
                         <button

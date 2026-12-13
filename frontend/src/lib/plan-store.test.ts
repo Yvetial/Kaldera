@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { hikeRecordId, listSavedPlans, removeSavedPlan, savePlan } from "./plan-store"
+import { hikeRecordId, listSavedPlans, markSavedPlanClosed, removeSavedPlan, savePlan } from "./plan-store"
 
 const store = new Map<string, string>()
 
@@ -40,6 +40,18 @@ describe("indeks rencana lokal", () => {
     savePlan(plan)
     removeSavedPlan("abc")
     expect(listSavedPlans()).toEqual([])
+  })
+
+  it("menandai selesai tanpa menghapus entri", () => {
+    savePlan(plan)
+    markSavedPlanClosed("abc")
+    const saved = listSavedPlans()
+    expect(saved).toHaveLength(1)
+    expect(saved[0].closed_at).toBeTypeOf("string")
+    // Penandaan berulang tidak mengubah waktu tutup pertama.
+    const first = saved[0].closed_at
+    markSavedPlanClosed("abc")
+    expect(listSavedPlans()[0].closed_at).toBe(first)
   })
 
   it("mengabaikan data rusak", () => {

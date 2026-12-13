@@ -6,6 +6,8 @@ export type SavedPlan = {
   mountain: string
   created_at: string
   start_at: string
+  /** Diisi saat rencana ditutup; entri tetap disimpan agar riwayat bisa disinkronkan. */
+  closed_at?: string | null
 }
 
 const KEY = "kaldera.plans.v1"
@@ -36,6 +38,17 @@ export function savePlan(plan: SavedPlan): void {
   } catch {
     /* penyimpanan penuh/diblokir: tautan tetap bisa disalin dari halaman rencana */
   }
+}
+
+/**
+ * Tandai rencana selesai tanpa membuang entrinya: jejak GPS dan tombol
+ * "Simpan ke akun" masih perlu dijangkau dari daftar perangkat.
+ */
+export function markSavedPlanClosed(token: string): void {
+  const current = listSavedPlans()
+  const target = current.find((item) => item.token === token)
+  if (!target || target.closed_at) return
+  savePlan({ ...target, closed_at: new Date().toISOString() })
 }
 
 export function removeSavedPlan(token: string): void {

@@ -11,6 +11,8 @@ export type ToastInput = {
   tone: ToastTone
   title: string
   description?: string
+  /** Kunci penggabung: notifikasi dengan kunci sama tidak ditumpuk ulang. */
+  key?: string
   /** Tautan internal, mis. halaman gunung terkait. */
   action?: { label: string; href: string }
   /** Baris kecil di bawah deskripsi, mis. "MAGMA/PVMBG · 12 Des 01.22 WIB". */
@@ -18,7 +20,7 @@ export type ToastInput = {
   timeoutMs?: number
 }
 
-export type ToastItem = ToastInput & { id: number; timeoutMs: number }
+export type ToastItem = ToastInput & { id: number; identity: string; timeoutMs: number }
 
 const MAX_VISIBLE = 3
 const DEFAULT_TIMEOUT = 9000
@@ -50,8 +52,24 @@ export function dismissToast(id: number) {
 }
 
 export function pushToast(input: ToastInput): number {
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT
+  const identity = input.key ?? `${input.tone}|${input.title}|${input.description ?? ""}`
+
+  // Notifikasi berulang (mis. izin lokasi ditolak berkali-kali) memperbarui
+  // kartu yang sama dan mengulang hitung mundur, bukan menumpuk kartu baru.
+  const existing = items.find((entry) => entry.identity === identity)
+  if (existing) {
+    clearTimeout(timers.get(existing.id))
+    pausedAt.delete(existing.id)
+    const refreshed: ToastItem = { ...existing, ...input, timeoutMs }
+    items = items.map((entry) => (entry.id === existing.id ? refreshed : entry))
+    arm(existing.id, timeoutMs)
+    publish()
+    return existing.id
+  }
+
   const id = (sequence += 1)
-  const item: ToastItem = { ...input, id, timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT }
+  const item: ToastItem = { ...input, id, identity, timeoutMs }
   const next = [...items, item]
   for (const dropped of next.slice(0, -MAX_VISIBLE)) {
     clearTimeout(timers.get(dropped.id))
