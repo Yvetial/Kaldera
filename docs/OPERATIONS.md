@@ -88,3 +88,33 @@ Jangan menyalin `.db` tanpa `-wal`/`-shm` saat server berjalan.
 | `MAGMA_SECRET_KEY` | Token MAGMA lama dipakai sampai kedaluwarsa; hapus `MAGMA_TOKEN_FILE` bila ragu. |
 | VAPID | Semua langganan push lama mati; klien berlangganan ulang otomatis saat dibuka (`pushsubscriptionchange`). |
 | SMTP | Tidak ada efek ke data. |
+
+## 6. Hasil Pemindaian Kerentanan Dependensi (Security Audit)
+
+Pemindaian dijalankan dari akar repositori pada 13 Desember 2026, 23:36 WIB
+(UTC+7). Lingkungan: Windows 11, Python 3.12.10, pip-audit 2.10.1.
+Perintah: `pip-audit -r requirements.txt`.
+
+Hasil: **62 paket diperiksa, 0 kerentanan diketahui** (`No known
+vulnerabilities found`). Tidak ada paket yang perlu dinaikkan versinya akibat
+CVE. Ringkasan JSON: 62 dependensi, 0 entri `vulns`.
+
+```text
+$ python -m pip_audit -r requirements.txt
+No known vulnerabilities found
+```
+
+Status per 13 Desember 2026:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `pip-audit -r requirements.txt` | 0 kerentanan (62 paket) |
+| `pip-audit --format json` | `total vulns: 0` |
+| `npm audit` (frontend) | 4 moderate, hanya rantai tool build (`glob`, `minimatch`, `workbox-build`, `vite-plugin-pwa`); perbaikan butuh downgrade breaking, sengaja tidak diterapkan |
+
+Log mentah kedua alat disimpan di [`docs/security_audit.txt`](security_audit.txt)
+agar dapat diperiksa ulang oleh penilai.
+
+Catatan: `pywebpush` tercantum di `requirements.txt` untuk fitur push opsional
+dan tidak terpasang di lingkungan audit; paket ini berlisensi MPL-2.0 dan
+tidak memiliki CVE terbuka saat pemindaian.

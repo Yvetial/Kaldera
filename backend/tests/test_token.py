@@ -1,6 +1,7 @@
 """Uji aturan token MAGMA: coba token dulu, login hanya bila tidak valid."""
 
 import json
+import os
 import stat
 
 import pytest
@@ -138,7 +139,9 @@ def test_token_survives_restart_via_protected_file(live, tmp_path):
 
     token_file = tmp_path / "magma_token.json"
     assert token_file.exists()
-    assert stat.S_IMODE(token_file.stat().st_mode) == 0o600
+    if os.name == "posix":
+        # NTFS tidak memetakan mode POSIX, jadi hanya diperiksa di POSIX.
+        assert stat.S_IMODE(token_file.stat().st_mode) == 0o600
     stored = json.loads(token_file.read_text(encoding="utf-8"))
     assert stored["token"] == "new-token"
 

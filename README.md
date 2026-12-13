@@ -14,9 +14,116 @@ resmi selalu ditampilkan terpisah dari analisis internal.
 | PWA | Service worker (Workbox) · paket offline · Web Push (VAPID) |
 | Model | scikit-learn HistGradientBoosting (`backend/app/ml/`) |
 
+## Ringkasan produk (untuk juri)
+
+**KALDERA** (Kaldera Alam Nusantara: Data, Edukasi, Rencana, Aksi) adalah
+aplikasi web/PWA pemantauan gunung api Indonesia yang menggabungkan tiga hal
+dalam satu alur kerja: **status resmi MAGMA/PVMBG**, **perencanaan pendakian
+dengan jalur dan cuaca per jam**, serta **analisis internal risiko hipotermia
+berbasis cuaca dan medan**. KALDERA tidak membuat skor gabungan, tidak
+menyebut gunung mana pun "aman", dan tidak pernah mengubah status resmi.
+
+### Permasalahan yang diselesaikan
+
+1. Informasi status gunung api tersebar di banyak kanal dan sulit dibaca cepat
+   oleh pendaki awam; pendaki butuh satu tempat yang jelas membedakan **status
+   resmi** dari **analisis internal**.
+2. Pendaki sering berangkat tanpa gambaran kondisi jalur: elevasi tiap pos,
+   estimasi durasi, dan cuaca di ketinggian yang berbeda jauh dari kota.
+3. Di atas 2.600 mdpl dengan angin kencang, hujan, dan pakaian basah, risiko
+   hipotermia naik drastis tetapi tidak pernah dihitung secara kuantitatif.
+4. Sinyal seluler hilang di jalur pendakian, sedangkan data yang dibutuhkan
+   harus sudah tersedia **sebelum** berangkat.
+
+### Fitur utama dan cara kerja
+
+| Fitur | Cara kerja |
+|---|---|
+| Beranda peta | Peta MapLibre dengan penanda gunung, ringkasan nasional, dan kejadian terdekat; hover menampilkan kartu ringkas dan pratinjau 3D |
+| Detail gunung | Status resmi MAGMA (level, rekomendasi, waktu ambil, penanda `stale`) ditampilkan terpisah dari aktivitas dan analisis internal |
+| Jalur & profil elevasi | Katalog jalur OSM berlabel "bukan jalur resmi", profil elevasi, estimasi durasi per pos, dan kondisi cuaca per jam |
+| Rencana pendakian | Rencana dengan tautan token, check-in, mode pendakian (GPS, SOS), dan kartu bagikan |
+| Peringatan | Umpan CAP, VONA, VEN, gempa, gerakan tanah, dan siaran pers dengan waktu perbarui |
+| Paket offline | Bundel status, jalur, cuaca, dan risiko hipotermia per segmen disimpan ke IndexedDB agar terbaca tanpa sinyal |
+| Akun | Sinkronisasi rencana dan riwayat pendakian ke server; tetap bisa dipakai tanpa akun |
+
+**Alur offline.** Pengguna membuka detail gunung/jalur saat masih ada sinyal,
+lalu menekan *Unduh paket offline*. Backend merakit satu JSON
+(`GET /api/v1/mountains/{id}/offline-bundle`) berisi status resmi terakhir,
+geometri jalur, prakiraan cuaca per jam, dan `segment_hypothermia_risk` per pos.
+Frontend menyimpannya di IndexedDB (Dexie) beserta waktu unduh. Saat offline,
+semua halaman membaca paket lokal, menampilkan label "data per <waktu>", dan
+memberi tanda kedaluwarsa bila paket lebih tua dari ambang. Check-in dan SOS
+diantrekan lokal lalu dikirim saat jaringan kembali.
+
+**Disclaimer keselamatan.** Setiap objek risiko memuat teks tetap:
+*"Indikator risiko cuaca & medan (analisis internal KALDERA). Bukan status
+resmi PVMBG."* KALDERA bukan kanal peringatan resmi; keputusan beraktivitas
+tetap mengikuti PVMBG, pengelola gunung, dan pemandu.
+
+### Pemanfaatan API MAGMA Indonesia
+
+Autentikasi dilakukan **hanya di server**: `POST /api/login/stakeholder` dengan
+App ID dan Secret Key dari variabel lingkungan, lalu bearer token disimpan di
+berkas terlindungi (`MAGMA_TOKEN_FILE`) dan dipakai ulang. Tidak ada kredensial
+maupun token di kode klien.
+
+| Endpoint MAGMA | Dipakai untuk | Interval tarik |
+|---|---|---|
+| `/api/v2/volcano/list` | Katalog dan koordinat gunung api | 24 jam |
+| `/api/v2/volcano/list/status-date` | Status resmi per gunung + waktu | 10 menit |
+| `/api/v2/volcano/var/{code}` | Aktivitas vulkanik terkini | 30 menit |
+| `/api/v2/volcano/ven/latest`, `/vona/latest` | Notifikasi abu vulkanik | 5 menit |
+| `/api/v2/press-release` | Siaran pers resmi | 30 menit |
+| `/api/v2/ground-movement`, `/latest` | Gerakan tanah | 10 menit |
+| `/api/v2/earthquake-tsunami` | Gempa dan tsunami | 10 menit |
+| `/api/v2/geohazard-dashboard/statistics`, `/rektek` | Statistik dan rekap tektonik | 1 jam |
+| `/api/v2/volcano/visual`, `/helicorder` | Citra visual dan seismik | 15 menit |
+| `/api/public/cap/feed` | Umpan CAP | 60 detik |
+| `/api/public/geohazard/my-location` | Bahaya di sekitar titik pengguna | sesuai permintaan |
+
+**Caching server-side.** Setiap hasil tarikan disimpan di SQLite beserta
+`fetched_at`. Permintaan pengguna dilayani dari basis data, bukan langsung ke
+MAGMA, sehingga satu tarikan melayani banyak pengguna. Interval tercepat adalah
+60 detik (CAP) — jauh di atas larangan polling < 3 detik — dan login dibatasi
+maksimum sekali per jam.
+
+**Penanganan data kedaluwarsa.** Ambang `STALE_THRESHOLDS` per jenis data
+(contoh: status gunung 30 menit, CAP 5 menit, VEN/VONA 2 jam). Bila data
+melewati ambang, respons diberi `stale: true` dan UI menampilkan waktu ambil
+serta peringatan; `/api/health` berubah menjadi `degraded` (HTTP 503). Bila
+MAGMA gagal, data terakhir tetap disajikan dengan penanda kedaluwarsa, bukan
+dikosongkan atau dikarang.
+
+### Tautan repository
+
+- Kode sumber: <https://github.com/Yvetial/Kaldera>
+- Branch pengembangan utama: `main` (riwayat pengembangan lengkap, termasuk
+  branch `kaldera-v1.0` dan `account-sistem`)
+
+### Penggunaan asisten AI
+
+Sesuai ketentuan kompetisi, seluruh penggunaan asisten AI diungkapkan berikut.
+Setiap keluaran AI ditinjau, diuji, dan dipertanggungjawabkan oleh tim.
+
+| Asisten | Kegunaan spesifik |
+|---|---|
+| Codex CLI (OpenAI) | Scaffolding modul backend dan komponen frontend, refactor, penulisan dokumentasi, dan debugging terarah |
+| DeepSeek 4.1 Flash 1017 (DeepSeek) via Keybit | Penyusunan awal modul ML hipotermia, skrip audit dependensi, dan pemeriksaan konsistensi kontrak JSON |
+| ChatGPT (OpenAI) | Diskusi desain antarmuka, penyuntingan teks, dan tinjauan alur pengguna |
+
+Asisten AI tidak dipakai untuk mengambil keputusan keselamatan, tidak menghasilkan
+data MAGMA, dan tidak menggantikan verifikasi terhadap sumber resmi.
+
+---
+
 ---
 
 ## Daftar isi
+
+Ringkasan produk, pemanfaatan API MAGMA, dan penggunaan asisten AI ada di
+bagian [Ringkasan produk](#ringkasan-produk-untuk-juri) di atas; nomor di bawah
+hanya panduan teknis.
 
 1. [Prasyarat](#1-prasyarat)
 2. [Menjalankan cepat (5 menit)](#2-menjalankan-cepat-5-menit)
@@ -721,3 +828,13 @@ MapLibre GL JS (BSD-3) · OpenFreeMap & OpenStreetMap (ODbL) · DEMNAS/BIG ·
 terrarium Mapzen · Open-Meteo (CC-BY 4.0) · data MAGMA/PVMBG (Badan Geologi) ·
 Prompt, Geist, IBM Plex Mono (SIL OFL). Rincian di
 [`docs/LICENSES_AND_DEPS.md`](docs/LICENSES_AND_DEPS.md).
+
+## Hasil pemindaian kerentanan dependensi
+
+`pip-audit -r requirements.txt` (13 Desember 2026) memeriksa 62 paket Python dan
+menemukan **0 kerentanan diketahui**. `npm audit` hanya menyisakan 4 temuan
+*moderate* pada rantai tool build (`glob`, `minimatch`, `workbox-build`,
+`vite-plugin-pwa`) yang perbaikannya butuh downgrade breaking. Tabel lengkap,
+cap waktu, dan log mentah ada di
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#6-hasil-pemindaian-kerentanan-dependensi-security-audit)
+dan [`docs/security_audit.txt`](docs/security_audit.txt).

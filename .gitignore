@@ -37,3 +37,15 @@ data/terrain/
 *:Zone.Identifier
 .DS_Store
 Thumbs.db
+
+# lingkungan virtual & rahasia tambahan
+venv/
+.env.*
+!.env.example
+*.pem
+*.key
+backend/.cache/
+backend/instance/*.db
+backend/instance/*.db-wal
+backend/instance/*.db-shm
+vapid.json
