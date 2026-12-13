@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button"
  * jangkauan pemberitahuan KALDERA. Tidak ada klaim "aman" di sini — hanya
  * status apakah posisi berada di dalam jangkauan radius pemberitahuan.
  */
-export function PushSettings() {
+export function PushSettings({ className }: { className?: string }) {
   const watch = useHazardWatchStatus()
   const zone = useZoneReport()
   const [config, setConfig] = useState<PushConfig | null>(null)
@@ -47,7 +47,7 @@ export function PushSettings() {
   const enabled = watch.enabled
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
+    <section className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5", className)} aria-labelledby="push-settings-title">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
@@ -57,7 +57,9 @@ export function PushSettings() {
             <BellRing className="size-4.5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Notifikasi HP</p>
+            <h2 id="push-settings-title" className="text-sm font-semibold">
+              Notifikasi HP
+            </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               Peringatan gempa &amp; status gunung dikirim ke perangkat, termasuk saat aplikasi
               tertutup. Kanal ini bukan pengganti informasi resmi PVMBG/BMKG.
@@ -102,7 +104,11 @@ export function PushSettings() {
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => refresh()} disabled={busy || !watch.supported}>
+        <Button
+          className="min-h-11 rounded-xl px-3.5"
+          onClick={() => refresh()}
+          disabled={busy || !watch.supported}
+        >
           {busy ? (
             <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
           ) : (
@@ -112,7 +118,7 @@ export function PushSettings() {
         </Button>
         <Button
           variant="outline"
-          size="sm"
+          className="min-h-11 rounded-xl px-3.5"
           onClick={() => {
             if (enabled) {
               disableHazardWatch()

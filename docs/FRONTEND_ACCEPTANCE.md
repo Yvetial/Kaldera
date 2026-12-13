@@ -176,13 +176,27 @@ Legenda: ✅ terpenuhi · ⚠️ sebagian / ada batasan · ❌ belum
 | Perbaikan bug saat uji hidup | ✅ | (1) Aturan gempa mencampur datetime naive (SQLite) dengan aware (`utcnow()`) → `TypeError`; kini dinormalkan lewat `_aware()` dan dijaga 2 test regresi. (2) `pywebpush` tidak menerima PEM mentah sebagai string → `TypeError`; kunci kini diubah ke `py_vapid.Vapid` sebelum dikirim. |
 | Teks bantuan jujur | ✅ | `/bantuan` tidak lagi menyatakan "posisi tidak dikirim ke server" atau "tidak berjalan saat aplikasi ditutup"; dijelaskan bahwa titik kasar dikirim hanya saat peringatan posisi dinyalakan dan bisa dihapus dengan mematikannya. |
 
+## Iterasi 13 Desember 2026 (bento Akun, carousel Sumber)
+
+| Perubahan | Status | Bukti / catatan |
+| --- | --- | --- |
+| Akun (desktop): bento 2 kolom | ✅ | Header kartu `rounded-2xl` berisi avatar 64 px, nama, email, "Anggota sejak", rutinitas minggu ini (titik Sen–Min), dan tombol Bagikan/Keluar; grid `lg:grid-cols-[minmax(0,1fr)_360px]`. Terukur 1440 px: kolom kiri 910 px (promo peta jejak, Aktivitas, Notifikasi HP), kanan 360 px (Statistik saya, Gunung yang sudah di-summit, Jalur pernah didaki); `scrollWidth = innerWidth`. |
+| Akun (desktop): tabel statistik nyata | ✅ | Tiga seksi: **4 minggu terakhir** (jendela 28 hari), **tahun berjalan**, **sepanjang waktu**, masing-masing Pendakian/Waktu/Jarak/Elevasi. Terukur pada akun uji berisi 4 riwayat: 4 minggu → 4 pendakian, 20j 15m, 2.756 m; sepanjang waktu → 21,5 km. |
+| Akun (mobile): bento "You" | ✅ | Tab Ringkasan/Riwayat/Lainnya. Kartu Minggu ini (jarak, waktu, elevasi gain + garis 12 minggu), baris Runtutan ("2 minggu berturut-turut ada pendakian"), kartu Notifikasi HP, grid 2 kolom (cincin Gunung disummit 3/69 dan Total elevasi 2.756 m), lalu Riwayat pendakian bergaya training log dengan titik Sen–Min. Terukur 390 px: 7 seksi, tanpa luapan mendatar, jarak bawah 104 px di atas navigasi. |
+| Akun: konten Notifikasi HP dipertahankan | ✅ | Komponen `PushSettings` yang sudah ada dipakai ulang apa adanya (peringatan posisi, izin notifikasi perangkat, notifikasi latar belakang server, tombol Perbarui posisi & Nyalakan/Matikan peringatan, status jangkauan + sumber); hanya pembungkusnya disamakan ke `rounded-2xl` dan tombol dinaikkan ke 44 px. |
+| Akun: state kosong tetap | ✅ | Akun tanpa riwayat: "Belum ada gunung yang di-summit. Simpan riwayat pendakian dari mode offline…", "Belum ada jejak tersimpan. Simpan pendakian dari mode offline agar peta ini terisi.", dan ringkasan riwayat "Belum ada riwayat tersinkron. Selesai mendaki di mode offline, lalu tekan “Simpan ke akun”…" — semuanya masih teks yang sama. |
+| Akun: kejujuran data statistik | ✅ | Elevasi **tidak** direkam GPS; nilai dijumlahkan dari `ascent_m` profil jalur katalog yang dicocokkan lewat `trail_id`. Bila tidak ada jalur yang cocok, tile menampilkan "—" dan catatan cakupan ("N dari M pendakian punya data elevasi jalur"), bukan nol. Tab sosial/lencana/favorit tidak dibuat karena backend tidak menyimpannya; dijelaskan di tab Lainnya. |
+| Sumber (mobile): carousel bertumpuk | ✅ | `SourceCardStack` menampilkan tiga lapisan (0 px/`scale 1`, −34 px/`0.965`/`1.5°`/`opacity .8`, −64 px/`0.93`/`3°`/`opacity .6`); kartu belakang hanya badge kode+provinsi. Transisi 280 ms `cubic-bezier(0.22,1,0.36,1)`, berhenti total saat `prefers-reduced-motion`. Terukur 390 px: lapisan di `top` 564/538/516 px, lebar 366 px, tanpa luapan. |
+| Sumber (mobile): swipe + navigasi alternatif | ✅ | Drag Framer Motion (ambang 60 px atau kecepatan 420 px/s) terbukti mengubah kartu Agung → Ambang → Anak Krakatau; tersedia tombol panah 44 px (sebelumnya/berikutnya, membungkus daftar), tombol panah kiri/kanan di keyboard, dan penanda pagination berjendela (8 titik) dengan penghitung "3 / 69". `aria-roledescription="carousel"`, `aria-live` mengumumkan "Ambang, kartu 2 dari 69". |
+| Sumber: kartu depan identik dengan sebelumnya | ✅ | Isi kartu diekstrak ke `SourceVolcanoCard` dan dipakai apa adanya oleh daftar desktop maupun kartu depan carousel: badge status + kode + provinsi, foto dengan gradasi, nama + badge level, delapan bullet data, catatan VAR, "Label visual KALDERA", kredit foto, dan tombol Detail. Di ≥1024 px halaman tetap berupa daftar vertikal (69 kartu, terukur 1280 px tanpa carousel). |
+
 ## Perintah verifikasi
 
 ```bash
 cd frontend
 npx tsc -b          # bersih
 npm run lint        # hanya warning fast-refresh/ref yang sudah ada
-npm test            # 61 test, 13 berkas
+npm test            # 72 test, 14 berkas
 npm run build       # sukses, PWA 55 entri (termasuk /push-sw.js)
 
 cd ../backend

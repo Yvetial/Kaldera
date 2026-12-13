@@ -25,9 +25,9 @@ export function HikeList({
   }
 
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
       {hikes.map((hike) => (
-        <li key={hike.id} className="rounded-xl border border-border bg-card p-4">
+        <li key={hike.id} className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
@@ -70,6 +70,7 @@ export function HikeList({
 
           <p className="mt-2 text-[0.6875rem] text-muted-foreground">
             {hike.track.length} titik jejak tersimpan
+            {hike.stats.ascent_m ? ` · ${formatNumber(hike.stats.ascent_m)} m tanjakan` : ""}
           </p>
         </li>
       ))}
