@@ -43,7 +43,7 @@ Status kriteria penerimaan Frontplan §13 beserta bukti dan deviasi ada di
 
 - Header gelap (Basalt Slate) berisi pencarian, filter wilayah (Semua/Jawa/Sumatra/Bali & Nusa Tenggara/Sulawesi/Maluku & Papua), cuaca ringkas, dan CTA **Buat rencana**.
 - Klik wilayah memfilter marker **dan** memindahkan peta ke batas wilayah tersebut. Zoom-out dibatasi sampai seluruh Indonesia; pengguna tidak bisa keluar dari cakupan ini.
-- Rail kiri berisi logo (aset Frame 2278), navigasi ikon, tautan pengelola, dan avatar. Di layar kecil rail diganti bottom navigation.
+- Rail kiri berisi logo (`public/brand/kaldera-mark.png`), navigasi ikon, tautan pengelola, dan avatar. Di layar kecil rail diganti bottom navigation.
 - Marker netral (bukan warna status); marker aktif memakai Magma Ember + halo. Titik Alpine Pine menandai gunung yang sudah punya rencana tersimpan.
 - Kartu pratinjau memisahkan **Status resmi MAGMA** (warna status PVMBG) dari **Analisis KALDERA** (skala biru–ungu hipotermia). Bila model belum tersedia untuk gunung itu, kartu menulis “Belum dinilai” — tidak menebak.
 - Legenda, skala, kontrol peta, dan atribusi selalu tampil. Warna diambil dari token CSS (`--brand-*`, `--status-*`, `--risk-*`), tidak hardcode di komponen.

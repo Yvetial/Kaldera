@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-/** Logo resmi KALDERA (Frame 2278). */
+/** Logo resmi KALDERA (`public/brand/kaldera-mark.png`). */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <img
